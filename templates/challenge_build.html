@@ -1,0 +1,3723 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Build a Profile - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        padding: 0;
+      }
+
+      /* ── SCREENS ── */
+      .screen {
+        display: none;
+        width: 100%;
+      }
+      .screen.active {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* ── STAGE WRAPPER ── */
+/* Profile screen: the card holds a chart plus several explainer blocks, so it
+         is capped and scrolls internally instead of stretching the page. Its
+         button sits outside the card, the way the guided lessons do. */
+      .stage.stage-capped {
+        max-height: calc(100vh - 190px);
+        overflow-y: auto;
+        margin-bottom: 0;
+      }
+      .stage.stage-capped::-webkit-scrollbar {
+        width: 9px;
+      }
+      .stage.stage-capped::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 5px;
+      }
+      .btn-row-outside {
+        width: 100%;
+        max-width: 960px;
+        margin: 14px auto 24px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+            .stage {
+        position: relative;
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 20px;
+        box-shadow: 0 8px 40px rgba(0, 0, 0, 0.13);
+        width: 100%;
+        max-width: 960px;
+        margin: 24px auto;
+        padding: 30px 32px 28px;
+        overflow: visible;
+        animation: stageIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      /* Top accent strip: ties the page to the orange/blue challenge palette */
+      .stage::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 24px;
+        right: 24px;
+        height: 5px;
+        border-radius: 0 0 6px 6px;
+        background: linear-gradient(
+          90deg,
+          #f97316,
+          #f59e0b 35%,
+          #3b82f6 70%,
+          #2563eb
+        );
+      }
+
+      /* ── HEADER / BADGE ── */
+      .screen-header {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .badge {
+        display: inline-block;
+        background: #3b82f6;
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 800;
+        padding: 3px 14px;
+        border-radius: 50px;
+        margin-bottom: 6px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+      .badge.orange {
+        background: #f97316;
+      }
+      .screen-title {
+        font-size: 1.7rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 4px;
+      }
+      .screen-sub {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #666;
+      }
+
+      /* ── STEP INDICATOR ── */
+      .step-indicator {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .step-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        transition:
+          background 0.3s,
+          transform 0.3s;
+      }
+      .step-dot.done {
+        background: #3b82f6;
+      }
+      .step-dot.active {
+        background: #f97316;
+        transform: scale(1.25);
+        animation: dotPulse 1.6s ease-in-out infinite;
+      }
+      @keyframes dotPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45);
+        }
+        55% {
+          box-shadow: 0 0 0 7px rgba(249, 115, 22, 0);
+        }
+      }
+
+      /* ── CHARACTER GRID (screen-pick) ── */
+      .char-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+        margin-top: 8px;
+      }
+      .char-pick-card {
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 16px 10px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          transform 0.18s,
+          box-shadow 0.18s,
+          background 0.2s;
+      }
+      .char-pick-card:hover {
+        border-color: #3b82f6;
+        transform: translateY(-5px);
+        box-shadow: 0 10px 24px rgba(59, 130, 246, 0.2);
+      }
+      .char-pick-card:hover img {
+        transform: translateY(-4px) scale(1.06);
+      }
+      .char-pick-card.selected {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        box-shadow: 0 6px 18px rgba(59, 130, 246, 0.22);
+      }
+      .char-pick-card.selected img {
+        animation: charCheer 0.5s ease both;
+      }
+      @keyframes charCheer {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.18) rotate(-4deg);
+        }
+        70% {
+          transform: scale(0.96) rotate(2deg);
+        }
+        100% {
+          transform: scale(1.06);
+        }
+      }
+      .char-pick-card img {
+        height: 90px;
+        width: auto;
+        display: block;
+        margin: 0 auto 8px;
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.12));
+        transition: transform 0.25s ease;
+      }
+      .char-pick-name {
+        font-size: 1.05rem;
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+      .char-pick-desc {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #666;
+        margin-top: 4px;
+        line-height: 1.3;
+      }
+
+      /* ── HYPOTHESIS / INTEREST IDEAS ── */
+      .hypothesis-layout {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .hypothesis-char {
+        flex-shrink: 0;
+        text-align: center;
+      }
+      .hypothesis-char img {
+        height: 120px;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
+        animation: floatY 4s ease-in-out infinite;
+      }
+      .hypothesis-char .char-name-big {
+        font-size: 1.3rem;
+        font-weight: 900;
+        margin-top: 8px;
+      }
+      .interest-options {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .interest-card {
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .interest-card:hover {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(59, 130, 246, 0.16);
+      }
+      .interest-card.selected {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        animation: selectPop 0.3s ease both;
+      }
+      @keyframes selectPop {
+        0% {
+          transform: scale(0.97);
+        }
+        60% {
+          transform: scale(1.025);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .interest-card .interest-label {
+        font-size: 0.95rem;
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+      .interest-card .interest-desc {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #666;
+        margin-top: 2px;
+      }
+
+      /* ── VIDEO RATING (drag-drop) ── */
+      .rate-main-layout {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+      }
+      .rate-left {
+        flex: 1;
+        min-width: 0;
+      }
+      .rate-panel {
+        width: 170px;
+        flex-shrink: 0;
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 16px 12px;
+        text-align: center;
+        position: sticky;
+        top: 20px;
+      }
+      .rate-panel-img {
+        height: 100px;
+        width: auto;
+        display: block;
+        margin: 0 auto 8px;
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.12));
+        animation: floatY 4s ease-in-out infinite;
+      }
+      .rate-panel-name {
+        font-size: 1.1rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 10px;
+      }
+      .rate-panel-hypo {
+        background: #eff6ff;
+        border: 1.5px solid #bfdbfe;
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-bottom: 10px;
+      }
+      .rate-panel-hypo-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .rate-panel-hypo-value {
+        font-size: 0.83rem;
+        font-weight: 900;
+        color: #1e40af;
+        margin-top: 3px;
+        line-height: 1.3;
+      }
+      .rate-panel-tip {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #666;
+        line-height: 1.4;
+      }
+
+      .rating-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .signal-legend {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .signal-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .signal-like {
+        background: #dcfce7;
+        color: #166534;
+        border: 1.5px solid #86efac;
+      }
+      .signal-notsure {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1.5px solid #cbd5e1;
+      }
+      .signal-dislike {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1.5px solid #fca5a5;
+      }
+
+      .round-feedback {
+        background: #eff6ff;
+        border: 2px solid #bfdbfe;
+        border-radius: 12px;
+        padding: 10px 16px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #1e40af;
+        display: none;
+      }
+      .round-feedback.show {
+        display: block;
+        animation: riseIn 0.35s ease-out both;
+      }
+
+      .source-tray {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        min-height: 160px;
+        border: 2px dashed #cbd5e1;
+        border-radius: 14px;
+        padding: 12px;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .source-tray.drag-over {
+        border-color: #94a3b8;
+        background: #f8fafc;
+      }
+      .source-tray-label {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 8px;
+      }
+
+      .video-drag-card {
+        background: #fff;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: grab;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.18s,
+          opacity 0.2s,
+          transform 0.18s;
+        user-select: none;
+      }
+      .video-drag-card:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 6px 18px rgba(59, 130, 246, 0.22);
+        transform: translateY(-3px) rotate(-0.5deg);
+      }
+      .video-drag-card.dragging {
+        opacity: 0.45;
+        cursor: grabbing;
+        transform: scale(0.96) rotate(1.5deg);
+      }
+      .video-drag-card video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        display: block;
+        background: #000;
+        pointer-events: none;
+      }
+      .video-drag-card .vcard-title {
+        padding: 6px 8px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #334155;
+        line-height: 1.3;
+      }
+
+      .drop-zones {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+      }
+      .drop-zone {
+        border: 2px dashed #e2e8f0;
+        border-radius: 14px;
+        padding: 12px;
+        min-height: 130px;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .drop-zone.drag-over {
+        border-style: solid;
+        transform: scale(1.02);
+      }
+      .drop-zone-like {
+        border-color: #86efac;
+      }
+      .drop-zone-like.drag-over {
+        background: #f0fdf4;
+        border-color: #22c55e;
+        box-shadow: 0 6px 18px rgba(34, 197, 94, 0.2);
+      }
+      .drop-zone-notsure {
+        border-color: #e2e8f0;
+      }
+      .drop-zone-notsure.drag-over {
+        background: #f8fafc;
+        border-color: #94a3b8;
+        box-shadow: 0 6px 18px rgba(100, 116, 139, 0.16);
+      }
+      .drop-zone-dislike {
+        border-color: #fca5a5;
+      }
+      .drop-zone-dislike.drag-over {
+        background: #fef2f2;
+        border-color: #ef4444;
+        box-shadow: 0 6px 18px rgba(239, 68, 68, 0.2);
+      }
+
+      .drop-zone-header {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 10px;
+      }
+      /* Plain typographic markers instead of icon glyphs */
+      .zone-mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        font-weight: 900;
+        flex-shrink: 0;
+      }
+      .zone-mark-like {
+        background: #dcfce7;
+        color: #166534;
+        border: 1.5px solid #86efac;
+      }
+      .zone-mark-notsure {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1.5px solid #cbd5e1;
+      }
+      .zone-mark-dislike {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1.5px solid #fca5a5;
+      }
+      .drop-zone-label {
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+      .drop-zone-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .zone-chip {
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        animation: chipIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      @keyframes chipIn {
+        from {
+          opacity: 0;
+          transform: scale(0.7) translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+      .zone-chip-like {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .zone-chip-notsure {
+        background: #f1f5f9;
+        color: #475569;
+      }
+      .zone-chip-dislike {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .zone-chip-undo {
+        cursor: pointer;
+        font-size: 0.66rem;
+        opacity: 0.65;
+        background: none;
+        border: none;
+        font-family: inherit;
+        font-weight: 900;
+        color: inherit;
+        padding: 0 0 0 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .zone-chip-undo:hover {
+        opacity: 1;
+        text-decoration: underline;
+      }
+
+      /* ── FORMULA BOX ── */
+      .formula-box {
+        background: #fefce8;
+        border: 2px solid #fde68a;
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin-bottom: 14px;
+        font-size: 0.88rem;
+        color: #713f12;
+      }
+      .formula-examples {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .formula-eg {
+        padding: 3px 10px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .formula-eg.positive {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .formula-eg.negative {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .formula-eg.neutral {
+        background: #f1f5f9;
+        color: #475569;
+      }
+
+      /* ── CHART LEGEND ── */
+      .profile-legend {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 10px 0;
+      }
+      .legend-item {
+        padding: 4px 12px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .legend-pos {
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1.5px solid #93c5fd;
+      }
+      .legend-neg {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1.5px solid #fca5a5;
+      }
+      .legend-zero {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1.5px solid #cbd5e1;
+      }
+
+      /* ── PROFILE CHART ── */
+      .chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 6px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #475569;
+      }
+      .chart-legend .lg-dot {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .chart-legend .lg-dot.like {
+        background: #2e9b3f;
+      }
+      .chart-legend .lg-dot.dislike {
+        background: #e23c3c;
+      }
+
+      .profile-chart {
+        height: 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .profile-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        animation: riseIn 0.4s ease-out both;
+      }
+      .profile-tag {
+        width: 100px;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #334155;
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .profile-bar-wrap {
+        flex: 1;
+        height: 24px;
+        background: #f1f5f9;
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+      }
+      .profile-bar {
+        height: 100%;
+        border-radius: 6px;
+        width: 0;
+        transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .profile-bar.positive {
+        background: linear-gradient(90deg, #60a5fa, #3b82f6);
+      }
+      .profile-bar.negative {
+        background: linear-gradient(90deg, #f87171, #ef4444);
+      }
+      .profile-score {
+        width: 36px;
+        font-size: 0.82rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        flex-shrink: 0;
+      }
+      .profile-compare {
+        background: #eff6ff;
+        border: 2px solid #bfdbfe;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-top: 10px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1e40af;
+        animation: riseIn 0.45s ease-out 0.5s both;
+      }
+      .profile-compare .match-badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        margin-left: 6px;
+      }
+      .match-badge.good {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .match-badge.close {
+        background: #fef9c3;
+        color: #713f12;
+      }
+      .match-badge.miss {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      /* ── TUNE RECOMMENDER ── */
+      .tune-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+      }
+      .tune-card {
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px 16px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.18s,
+          box-shadow 0.18s;
+      }
+      .tune-card:hover {
+        transform: translateY(-4px);
+        border-color: #3b82f6;
+        background: #eff6ff;
+        box-shadow: 0 10px 24px rgba(59, 130, 246, 0.18);
+      }
+      .tune-card:hover .tune-bar {
+        animation: barBounce 0.5s ease both;
+      }
+      @keyframes barBounce {
+        0% {
+          transform: scaleY(1);
+        }
+        40% {
+          transform: scaleY(1.18);
+        }
+        100% {
+          transform: scaleY(1);
+        }
+      }
+      .tune-card.selected {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        animation: selectPop 0.3s ease both;
+      }
+      .tune-card .tune-title {
+        font-size: 1rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 6px;
+      }
+      .tune-recommended {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1.5px solid #93c5fd;
+        font-size: 0.62rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 2px 8px;
+        border-radius: 50px;
+        margin-left: 4px;
+        vertical-align: middle;
+      }
+      .tune-card .tune-bars {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        margin-bottom: 8px;
+        height: 30px;
+        align-items: flex-end;
+      }
+      .tune-bar {
+        width: 18px;
+        border-radius: 4px 4px 0 0;
+        transform-origin: bottom;
+      }
+      .tune-bar.exploit {
+        background: #f59e0b;
+      }
+      .tune-bar.explore {
+        background: #3b82f6;
+      }
+      .tune-card .tune-desc {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #666;
+        line-height: 1.4;
+      }
+
+      /* ── SMART EXPERIMENT ── */
+      .experiment-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+      }
+      .experiment-card {
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          transform 0.18s,
+          box-shadow 0.18s,
+          background 0.2s;
+        position: relative;
+      }
+      .experiment-card:hover {
+        border-color: #3b82f6;
+        transform: translateY(-4px);
+        box-shadow: 0 10px 24px rgba(59, 130, 246, 0.18);
+      }
+      .experiment-card.revealed-correct {
+        border-color: #22c55e;
+        background: #f0fdf4;
+        animation: selectPop 0.3s ease both;
+      }
+      .experiment-card.revealed-wrong {
+        border-color: #ef4444;
+        background: #fef2f2;
+        animation: cardShake 0.4s ease both;
+      }
+      .experiment-card.revealed-neutral {
+        border-color: #f59e0b;
+        background: #fffbeb;
+        animation: selectPop 0.3s ease both;
+      }
+      @keyframes cardShake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        50% {
+          transform: translateX(6px);
+        }
+        75% {
+          transform: translateX(-4px);
+        }
+      }
+      .experiment-card video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        display: block;
+        background: #000;
+        pointer-events: none;
+      }
+      .experiment-card .exp-title {
+        padding: 8px 10px 2px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #334155;
+      }
+      .experiment-card .exp-tags {
+        padding: 2px 10px 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #888;
+      }
+      .exp-click-hint {
+        padding: 5px 10px 8px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #3b82f6;
+        letter-spacing: 0.02em;
+      }
+      .exp-type-badge {
+        display: inline-block;
+        margin: 0 10px 8px;
+        padding: 3px 10px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        animation: chipIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      .exp-type-exploit {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .exp-type-good_explore {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .exp-type-bad_explore {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      /* ── COLLAB ── */
+      .collab-layout {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .collab-video-wrap {
+        flex-shrink: 0;
+        width: 340px;
+      }
+      .collab-video-wrap video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        border-radius: 12px;
+        background: #000;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+      }
+      .collab-video-title {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #334155;
+        margin-top: 6px;
+        text-align: center;
+      }
+      .collab-content {
+        flex: 1;
+      }
+      .collab-question {
+        font-size: 1.05rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 14px;
+      }
+      .collab-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .btn-collab {
+        background: #f8fafc;
+        border: 3px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #1a1a1a;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .btn-collab:hover {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        transform: translateX(4px);
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.14);
+      }
+      .btn-collab.selected {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        animation: selectPop 0.3s ease both;
+      }
+      .btn-collab:disabled {
+        cursor: default;
+      }
+
+      /* ── RESULTS ── */
+      .results-layout {
+        text-align: center;
+      }
+      .results-char-img {
+        height: 120px;
+        margin: 0 auto 12px;
+        display: block;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        animation:
+          charLand 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+          floatY 4s ease-in-out 1s infinite;
+      }
+      @keyframes charLand {
+        from {
+          opacity: 0;
+          transform: translateY(-30px) scale(0.7);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .results-title {
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 6px;
+        animation: riseIn 0.5s ease-out 0.15s both;
+      }
+      .results-lesson {
+        background: #eff6ff;
+        border: 2px solid #bfdbfe;
+        border-radius: 14px;
+        padding: 18px 22px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #1e3a8a;
+        line-height: 1.6;
+        text-align: left;
+        margin: 16px 0;
+        animation: riseIn 0.5s ease-out 0.55s both;
+      }
+      .results-score {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin: 16px 0;
+        flex-wrap: wrap;
+      }
+      .score-pill {
+        background: #f1f5f9;
+        border-radius: 50px;
+        padding: 8px 20px;
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: #334155;
+        animation: chipIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      .score-pill.green {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .score-pill.orange {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .score-pill.blue {
+        background: #eff6ff;
+        color: #1e40af;
+        border: 1.5px solid #93c5fd;
+      }
+      .score-pill.purple {
+        background: #fffbeb;
+        color: #78350f;
+        border: 1.5px solid #fcd34d;
+      }
+
+      /* ── HYPOTHESIS RESULT ── */
+      .hypo-result {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-top: 14px;
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      .hypo-result.correct {
+        background: #f0fdf4;
+        border: 2px solid #86efac;
+        color: #14532d;
+      }
+      .hypo-result.wrong {
+        background: #fff7ed;
+        border: 2px solid #fcd34d;
+        color: #78350f;
+      }
+      .hypo-result-icon {
+        font-size: 1.5rem;
+        flex-shrink: 0;
+      }
+      .hypo-result-text {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .hypo-result-text strong {
+        font-size: 0.92rem;
+        font-weight: 900;
+      }
+
+      /* ── REAL-WORLD CALLOUT ── */
+      .rw-callout {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #1d4ed8;
+        background: #eff6ff;
+        border-left: 3px solid #93c5fd;
+        padding: 5px 10px;
+        border-radius: 0 8px 8px 0;
+        margin: 8px 0 2px;
+      }
+
+      /* ── FEEDBACK LOOP DIAGRAM ── */
+      .loop-diagram {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 2px;
+        margin: 12px 0 4px;
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 10px 8px;
+      }
+      .loop-node {
+        font-size: 0.66rem;
+        font-weight: 800;
+        color: #1e40af;
+        background: #dbeafe;
+        border-radius: 8px;
+        padding: 4px 8px;
+        white-space: nowrap;
+      }
+      .loop-node.warn {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .loop-arrow {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        padding: 0 2px;
+      }
+      .loop-caption {
+        width: 100%;
+        text-align: center;
+        font-size: 0.65rem;
+        color: #6b7280;
+        font-weight: 700;
+        margin-top: 5px;
+      }
+
+      /* ── FILTER BUBBLE WARNING ── */
+      .filter-bubble-warn {
+        display: none;
+        background: #fff7ed;
+        border: 2px solid #fb923c;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-top: 8px;
+        font-size: 0.78rem;
+      }
+      .filter-bubble-warn .fb-title {
+        font-weight: 900;
+        color: #c2410c;
+        margin-bottom: 7px;
+        font-size: 0.86rem;
+      }
+      .fb-rounds {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .fb-round {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.75rem;
+        color: #92400e;
+      }
+      .fb-bar {
+        height: 8px;
+        background: #f97316;
+        border-radius: 4px;
+        flex-shrink: 0;
+        transition: width 0.6s ease;
+      }
+
+      /* ── COLLAB OVERLAP ── */
+      .collab-overlap {
+        background: #fffbeb;
+        border: 1.5px solid #c4b5fd;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+        font-size: 0.78rem;
+      }
+      .collab-overlap-title {
+        font-weight: 900;
+        color: #92400e;
+        margin-bottom: 4px;
+        font-size: 0.82rem;
+      }
+      .overlap-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 4px;
+      }
+      .overlap-chip {
+        background: #fef3c7;
+        color: #78350f;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+
+      /* ── TRANSFER TO SELF ── */
+      .transfer-box {
+        text-align: left;
+        margin-top: 14px;
+        background: linear-gradient(135deg, #fffbeb 0%, #f0f9ff 100%);
+        border: 2px solid #d946ef;
+        border-radius: 12px;
+        padding: 16px 20px;
+        animation: riseIn 0.5s ease-out 1.2s both;
+      }
+      .transfer-box strong {
+        color: #86198f;
+        font-size: 0.92rem;
+      }
+      .transfer-box p {
+        font-size: 0.84rem;
+        color: #4a044e;
+        margin: 8px 0 0;
+        line-height: 1.6;
+        font-weight: 700;
+      }
+
+      /* ── FEEDBACK BOX ── */
+      .feedback-box {
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        line-height: 1.5;
+        display: none;
+      }
+      .feedback-box.show {
+        display: block;
+        animation: riseIn 0.35s ease-out both;
+      }
+      .feedback-box.correct {
+        background: #dcfce7;
+        border: 2px solid #86efac;
+        color: #166534;
+      }
+      .feedback-box.wrong {
+        background: #fee2e2;
+        border: 2px solid #fca5a5;
+        color: #991b1b;
+      }
+      .feedback-box.neutral {
+        background: #eff6ff;
+        border: 2px solid #bfdbfe;
+        color: #1e40af;
+      }
+
+      /* ── BUTTONS ── */
+      .btn-primary {
+        display: inline-block;
+        background: #3b82f6;
+        color: #fff;
+        font-family: inherit;
+        font-size: 0.98rem;
+        font-weight: 900;
+        border: none;
+        border-radius: 10px;
+        padding: 11px 28px;
+        cursor: pointer;
+        transition:
+          background 0.18s,
+          transform 0.12s,
+          box-shadow 0.18s;
+        text-decoration: none;
+      }
+      .btn-primary:hover {
+        background: #2563eb;
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+      }
+      .btn-primary:active {
+        transform: translateY(0) scale(0.99);
+      }
+      .btn-primary:disabled {
+        background: #94a3b8;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+      .btn-primary.orange {
+        background: #f97316;
+      }
+      .btn-primary.orange:hover {
+        background: #ea6c0a;
+        box-shadow: 0 6px 16px rgba(234, 108, 10, 0.3);
+      }
+      .btn-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 16px;
+      }
+      .btn-row.center {
+        justify-content: center;
+      }
+
+      /* ── HOW-TO BOX ── */
+      .how-to-box {
+        background: #fff7ed;
+        border: 2px solid #fed7aa;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #7c2d12;
+        line-height: 1.5;
+        margin-bottom: 14px;
+      }
+
+      .back-link {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #555;
+        text-decoration: none;
+        margin-top: 14px;
+        margin-bottom: -8px;
+        align-self: flex-start;
+        margin-left: calc(50% - 480px);
+        transition:
+          color 0.15s,
+          transform 0.15s;
+      }
+      .back-link:hover {
+        color: #111;
+        transform: translateX(-3px);
+      }
+
+      /* ── SHARED MOTION ── */
+      @keyframes stageIn {
+        from {
+          opacity: 0;
+          transform: translateY(28px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes riseIn {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes floatY {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      /* Staggered entrance for grids: JS adds .stagger-in + a delay */
+      .stagger-in {
+        animation: riseIn 0.45s ease-out both;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .char-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .stage {
+          margin: 12px;
+          padding: 18px;
+        }
+        .source-tray {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .interest-options {
+          grid-template-columns: 1fr;
+        }
+        .tune-options.experiment-options {
+          grid-template-columns: 1fr;
+        }
+        .collab-layout {
+          flex-direction: column;
+        }
+        .collab-video-wrap {
+          width: 100%;
+        }
+        .back-link {
+          margin-left: 12px;
+        }
+        .hypothesis-layout {
+          flex-direction: column;
+          align-items: center;
+        }
+        .rate-main-layout {
+    flex-direction: column-reverse;
+  }
+  .rate-panel {
+    position: static;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .drop-zones {
+    grid-template-columns: 1fr;
+  }
+      }
+
+      /* ── SCENARIOS SCREEN ── */
+      .scenario-block {
+        background: #fff;
+        border: 2px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 18px;
+      }
+      .scenario-label {
+        font-size: 0.78rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #6b7280;
+        margin-bottom: 4px;
+      }
+      .scenario-title {
+        font-size: 1.05rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 4px;
+      }
+      .scenario-desc {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #374151;
+        margin-bottom: 12px;
+      }
+      .scenario-video-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      .scenario-mini-card {
+        flex: 1;
+        min-width: 120px;
+        max-width: 200px;
+        background: #f9fafb;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 2px solid #e5e7eb;
+        display: flex;
+        flex-direction: column;
+      }
+      .scenario-mini-card video {
+        width: 100%;
+        height: 80px;
+        object-fit: cover;
+        display: block;
+      }
+      .scenario-mini-card .mini-card-label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 4px 8px;
+        text-align: center;
+      }
+      .mini-label-exploit {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .mini-label-explore {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .mini-label-bad {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .scenario-question {
+        font-size: 0.9rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 10px;
+      }
+      .scenario-choices {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .scenario-choice-btn {
+        background: #f3f4f6;
+        border: 2px solid #d1d5db;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #374151;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .scenario-choice-btn:hover:not(:disabled) {
+        background: #e5e7eb;
+        border-color: #9ca3af;
+      }
+      .scenario-choice-btn.correct {
+        background: #dcfce7;
+        border-color: #22c55e;
+        color: #14532d;
+      }
+      .scenario-choice-btn.incorrect {
+        background: #fee2e2;
+        border-color: #ef4444;
+        color: #7f1d1d;
+      }
+      .scenario-feedback {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #374151;
+        padding: 8px 12px;
+        border-radius: 8px;
+        display: none;
+      }
+      .scenario-feedback.show {
+        display: block;
+      }
+      .scenario-feedback.correct {
+        background: #dcfce7;
+        color: #14532d;
+      }
+      .scenario-feedback.neutral {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      /* ── SCENARIO RESPONSE AREA (swaps choices ↔ feedback in-place) ── */
+      .sc-response {
+        min-height: 130px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .sc-response .scenario-choice-btn {
+        margin: 0;
+      }
+      .sc-response .scenario-feedback {
+        margin: 0;
+      }
+
+      /* ── 4-STEP SLIDER ── */
+      .slider4-wrap {
+        margin: 8px 0 4px;
+      }
+      .slider4-track-row {
+        padding: 0 4px;
+      }
+      .slider4-input {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(
+          to right,
+          #f97316 0%,
+          #f97316 33%,
+          #22c55e 50%,
+          #3b82f6 100%
+        );
+        outline: none;
+        cursor: pointer;
+        margin-bottom: 6px;
+      }
+      .slider4-input::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid #1a1a1a;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+      .slider4-tick-row {
+        display: flex;
+        justify-content: space-between;
+      }
+      .slider4-tick {
+        font-size: 0.7rem;
+        font-weight: 800;
+        color: #9ca3af;
+        text-align: center;
+        width: 25%;
+        line-height: 1.3;
+        transition: color 0.2s;
+        cursor: default;
+      }
+      .slider4-tick span {
+        font-weight: 700;
+        font-size: 0.62rem;
+      }
+      .slider4-tick.active {
+        color: #f97316;
+      }
+      .slider4-tick.active-bal {
+        color: #16a34a;
+      }
+      .slider4-tick.active-exp {
+        color: #3b82f6;
+      }
+      .slider4-status {
+        font-size: 0.85rem;
+        font-weight: 800;
+        text-align: center;
+        padding: 7px 14px;
+        border-radius: 8px;
+        margin: 8px 0 6px;
+        min-height: 34px;
+      }
+      .slider4-status.exploit {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .slider4-status.balanced {
+        background: #dcfce7;
+        color: #14532d;
+      }
+      .slider4-status.explore {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .slider4-preview-label {
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #374151;
+        margin-bottom: 8px;
+      }
+      .slider4-preview-grid {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+      .preview-card {
+        flex: 1;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 2px solid #e5e7eb;
+        position: relative;
+        transition: border-color 0.3s;
+        background: #f9fafb;
+      }
+      .preview-card video {
+        width: 100%;
+        height: 88px;
+        object-fit: cover;
+        display: block;
+      }
+      .preview-card-title {
+        font-size: 0.65rem;
+        font-weight: 800;
+        padding: 3px 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background: #f3f4f6;
+        color: #374151;
+      }
+      .preview-badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        font-size: 0.6rem;
+        font-weight: 900;
+        padding: 2px 6px;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .badge-exploit {
+        background: #f97316;
+        color: #fff;
+      }
+      .badge-explore {
+        background: #22c55e;
+        color: #fff;
+      }
+      .badge-random {
+        background: #ef4444;
+        color: #fff;
+      }
+      .preview-card.card-exploit {
+        border-color: #fed7aa;
+      }
+      .preview-card.card-explore {
+        border-color: #86efac;
+      }
+      .preview-card.card-random {
+        border-color: #fca5a5;
+      }
+
+      /* ── SLIDER LESSON ── */
+      .slider-lesson-inner {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: #f0fdf4;
+        border: 2px solid #86efac;
+        border-radius: 14px;
+        padding: 18px 20px;
+      }
+      .lesson-icon {
+        font-size: 1.8rem;
+        flex-shrink: 0;
+      }
+      .lesson-text {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #14532d;
+        line-height: 1.65;
+      }
+      .lesson-text strong {
+        color: #166534;
+      }
+
+      /* ── SLIDER SCREEN (old, keep for compat) ── */
+      .slider-wrap {
+        background: #fff;
+        border: 2px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 20px 24px;
+        margin-bottom: 18px;
+      }
+      .slider-track-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #6b7280;
+        margin-bottom: 8px;
+      }
+      .slider-bar-wrap {
+        position: relative;
+        height: 32px;
+        margin-bottom: 6px;
+      }
+      .slider-bar {
+        display: flex;
+        height: 18px;
+        border-radius: 9px;
+        overflow: hidden;
+        margin-top: 7px;
+        pointer-events: none;
+      }
+      .slider-fill-exploit {
+        background: #f97316;
+        transition: width 0.1s;
+      }
+      .slider-fill-explore {
+        background: #3b82f6;
+        transition: width 0.1s;
+      }
+      .slider-input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 32px;
+        opacity: 0;
+        cursor: pointer;
+        margin: 0;
+      }
+      .slider-pct-label {
+        text-align: center;
+        font-size: 1rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-top: 4px;
+      }
+      .slider-pct-label span:first-child {
+        color: #f97316;
+      }
+      .slider-pct-label span:last-child {
+        color: #3b82f6;
+      }
+      .slider-why-box {
+        background: #fff;
+        border: 2px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+      }
+      .slider-lesson-box {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: #f0fdf4;
+        border: 2px solid #86efac;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+      }
+      .lesson-icon {
+        font-size: 1.6rem;
+        flex-shrink: 0;
+      }
+      .lesson-text {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #14532d;
+        line-height: 1.6;
+      }
+      .lesson-text strong {
+        color: #166534;
+      }
+
+      .scenario-options {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .scenario-option-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f9fafb;
+        border: 2px solid #d1d5db;
+        border-radius: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .scenario-option-row:hover:not(.disabled) {
+        border-color: #9ca3af;
+        background: #f3f4f6;
+      }
+      .scenario-option-row.correct {
+        background: #dcfce7;
+        border-color: #22c55e;
+      }
+      .scenario-option-row.incorrect {
+        background: #fee2e2;
+        border-color: #ef4444;
+      }
+      .option-letter {
+        font-size: 1rem;
+        font-weight: 900;
+        color: #6b7280;
+        min-width: 22px;
+      }
+      .option-mini-videos {
+        display: flex;
+        gap: 5px;
+        flex: 1;
+      }
+      .option-mini-vid {
+        width: 52px;
+        height: 36px;
+        object-fit: cover;
+        border-radius: 5px;
+        border: 1.5px solid #e5e7eb;
+      }
+      .option-desc {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #374151;
+        min-width: 90px;
+      }
+    
+      /* Cards slide in from the side; don't show a sideways scrollbar meanwhile. */
+      body { overflow-x: hidden; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% include '_lab_styles.html' %}
+    <style>
+      /* ===== Same style as the Challenge Mode picker =====
+         Content starts at the top (under the Home button), panels are wide
+         white cards with an orange border, labels are orange pills, titles
+         are navy, main buttons are orange pills, and nothing floats.
+         A small script below raises any text under 13px to 13px. */
+      html body.challenge-build { justify-content: flex-start !important; padding-top: 64px !important; }
+      html body.challenge-build .screen { max-width: 1140px; margin: 0 auto; }
+      html body.challenge-build :is(.stage) {
+        background: rgba(255, 255, 255, 0.97);
+        border: 2.5px solid #fdba74;
+        border-radius: 20px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+        animation: none !important;
+      }
+      html body.challenge-build :is(.badge, .badge.orange) {
+        background: #ffedd5 !important;
+        color: #c2410c !important;
+        font-size: 0.875rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        border-radius: 50px;
+        padding: 4px 14px;
+        border: 0;
+      }
+      html body.challenge-build :is(.screen-title, .char-name-big) { color: #1e1b4b; font-weight: 900; }
+      html body.challenge-build :is(.btn-primary, .btn-primary.orange) {
+        display: inline-block;
+        border: 0;
+        border-radius: 50px !important;
+        padding: 11px 28px;
+        font-family: "Nunito", sans-serif;
+        font-size: 0.95rem;
+        font-weight: 900;
+        color: #fff !important;
+        background: linear-gradient(135deg, #f97316, #ea580c) !important;
+        box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+        cursor: pointer;
+        text-decoration: none;
+      }
+      html body.challenge-build :is(.btn-primary, .btn-primary.orange):disabled {
+        background: #cbd5e1 !important;
+        color: #64748b !important;
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      html body.challenge-build :is(.btn-row-outside .btn-primary.secondary) {
+        border-radius: 50px !important;
+        background: #fff !important;
+        color: #c2410c !important;
+        border: 2px solid #fdba74 !important;
+        font-weight: 900;
+        box-shadow: none;
+      }
+      html body.challenge-build :is(img) { animation: none !important; }
+      html body.challenge-build .stage { max-width: 1140px; margin: 0 auto; }
+      html body.challenge-build .stage::before { background: linear-gradient(90deg, #f97316, #f59e0b) !important; }
+      html body.challenge-build .step-dot.active, html body.challenge-build .step-dot.done { background: #f97316 !important; }
+      /* character picker: white tiles like the Challenge cards, orange when
+         picked, bigger pictures, no jumping on hover */
+      html body.challenge-build .char-pick-card { background: #fff; border: 2.5px solid #fed7aa; border-radius: 16px; }
+      html body.challenge-build .char-pick-card:hover { border-color: #fb923c; transform: none; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.18); }
+      html body.challenge-build .char-pick-card:hover img { transform: none; }
+      html body.challenge-build .char-pick-card.selected { border-color: #f97316; background: #fff7ed; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25); }
+      html body.challenge-build .char-pick-card img { height: clamp(110px, 18vh, 170px); }
+      html body.challenge-build .char-pick-name { font-size: 1.1rem; color: #1e1b4b; }
+      html body.challenge-build .char-pick-desc { font-size: 0.875rem; }
+      html body.challenge-build .back-link {
+        position: fixed;
+        top: 12px;
+        left: 16px;
+        z-index: 1000;
+        margin: 0;
+        background: #fff;
+        color: #c2410c;
+        border: 2px solid #fdba74;
+        border-radius: 50px;
+        padding: 5px 14px;
+        font-size: 0.875rem;
+        font-weight: 900;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body class="lab-page challenge-build">
+    {% include '_home_button.html' %}
+    <a href="{{ url_for('challenge_pick') }}" class="back-link"
+      >&larr; Back to challenges</a
+    >
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 1: Pick character                       -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-pick" class="screen active">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">Choose a character</div>
+          <div class="screen-sub">
+            You will act as the algorithm and build their recommendation profile
+            from scratch.
+          </div>
+          <div
+            class="screen-sub"
+            style="margin-top: 6px; color: #1e40af; font-size: 0.85rem"
+          >
+            <strong>Goal:</strong> Build a recommendation profile from feedback,
+            then decide when the algorithm should exploit, explore, or use clues
+            from similar users.
+          </div>
+        </div>
+        <div class="step-indicator" id="steps-pick">
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+        </div>
+        <div class="char-grid" id="char-grid"></div>
+        <div class="btn-row" style="margin-top: 20px">
+          <button
+            class="btn-primary"
+            id="btn-pick-next"
+            disabled
+            onclick="goToHypothesis()"
+          >
+            Next &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 2: Choose interest idea                 -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-hypothesis" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">Make a hypothesis</div>
+          <div class="screen-sub">
+            Make a first guess. Then test it using the videos this character
+            likes, dislikes, or is unsure about.
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="lp-seg"></div>
+        </div>
+        <div class="hypothesis-layout">
+          <div class="hypothesis-char">
+            <img id="hypo-char-img" src="" alt="" />
+            <div class="char-name-big" id="hypo-char-name"></div>
+            <div
+              class="char-pick-desc"
+              id="hypo-char-desc"
+              style="max-width: 110px; margin-top: 4px"
+            ></div>
+          </div>
+          <div>
+            <div class="how-to-box">
+              Choose what you think this character likes most. You will test
+              your hypothesis by rating videos in the next step.
+            </div>
+            <div class="interest-options" id="interest-options"></div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 20px">
+          <button
+            class="btn-primary"
+            id="btn-hypo-next"
+            disabled
+            onclick="goToRating()"
+          >
+            Start Rating Videos &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 3: Rate videos (drag-drop)              -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-rate" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge orange" id="rate-round-badge">Round 1 of 2</div>
+          <div class="screen-title" id="rate-title">Sort these videos</div>
+          <div class="screen-sub">
+            Drag each video into the box that matches how this character would
+            feel about it.
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+        </div>
+        <div class="rate-main-layout">
+          <!-- LEFT: drag-drop area -->
+          <div class="rate-left">
+            <div class="rating-layout">
+              <div class="signal-legend">
+                <span class="signal-item signal-like"
+                  >Like = algorithm <strong>adds</strong> tag points</span
+                >
+                <span class="signal-item signal-notsure"
+                  >Unknown / No Signal = profile
+                  <strong>unchanged</strong></span
+                >
+                <span class="signal-item signal-dislike"
+                  >Dislike = algorithm <strong>subtracts</strong> tag
+                  points</span
+                >
+              </div>
+              <div>
+                <div class="source-tray-label">
+                  Videos to sort: drag each one below
+                </div>
+                <div class="source-tray" id="source-tray"></div>
+              </div>
+              <div class="drop-zones">
+                <div class="drop-zone drop-zone-like" id="zone-like">
+                  <div class="drop-zone-header">
+                    <span class="zone-mark zone-mark-like">+</span>
+                    <span class="drop-zone-label">Likes</span>
+                  </div>
+                  <div class="drop-zone-cards" id="zone-like-cards"></div>
+                </div>
+                <div class="drop-zone drop-zone-notsure" id="zone-notsure">
+                  <div class="drop-zone-header">
+                    <span class="zone-mark zone-mark-notsure">0</span>
+                    <span class="drop-zone-label">Unknown / No Signal</span>
+                  </div>
+                  <div class="drop-zone-cards" id="zone-notsure-cards"></div>
+                </div>
+                <div class="drop-zone drop-zone-dislike" id="zone-dislike">
+                  <div class="drop-zone-header">
+                    <span class="zone-mark zone-mark-dislike">&minus;</span>
+                    <span class="drop-zone-label">Dislikes</span>
+                  </div>
+                  <div class="drop-zone-cards" id="zone-dislike-cards"></div>
+                </div>
+              </div>
+              <div class="round-feedback" id="round-feedback"></div>
+              <div class="btn-row" id="rate-btn-row" style="margin-top: 4px">
+                <button
+                  class="btn-primary orange"
+                  id="btn-rate-next"
+                  disabled
+                  onclick="onRateNext()"
+                >
+                  Next &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- RIGHT: character + hypothesis reminder panel -->
+          <div class="rate-panel">
+            <img id="rate-panel-img" src="" alt="" class="rate-panel-img" />
+            <div class="rate-panel-name" id="rate-panel-name"></div>
+            <div class="rate-panel-hypo">
+              <div class="rate-panel-hypo-label">Your hypothesis</div>
+              <div
+                class="rate-panel-hypo-value"
+                id="rate-panel-hypo-value"
+              ></div>
+            </div>
+            <div class="rate-panel-tip">
+              Rate each video as you think
+              <span id="rate-panel-char-tip"></span> would feel about it.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 4: Profile chart                        -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-profile" class="screen">
+      <div class="stage stage-capped">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title" id="profile-title">
+            Your profile for <span id="profile-char-name"></span>
+          </div>
+          <div class="screen-sub">
+            This chart shows the tags from videos you liked vs. disliked.
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+        </div>
+        <div class="formula-box">
+          <strong
+            >Profile score = liked tag points &minus; disliked tag
+            points</strong
+          >
+          <div class="formula-examples">
+            <span class="formula-eg positive"
+              >Ocean video liked &rarr; ocean +1, beach +1</span
+            >
+            <span class="formula-eg negative"
+              >Car video disliked &rarr; car &minus;1</span
+            >
+            <span class="formula-eg neutral"
+              >Unknown video &rarr; no change</span
+            >
+          </div>
+        </div>
+        <div class="profile-chart" id="profile-chart">
+          <canvas id="build-tag-chart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="lg-dot like"></i>Likes (+)</span>
+          <span><i class="lg-dot dislike"></i>Dislikes (&minus;)</span>
+        </div>
+        <div class="profile-legend">
+          <span class="legend-item legend-pos"
+            >Positive score = probably likes this tag</span
+          >
+          <span class="legend-item legend-neg"
+            >Negative score = probably dislikes this tag</span
+          >
+          <span class="legend-item legend-zero"
+            >Score near 0 = algorithm is unsure</span
+          >
+        </div>
+        <div id="profile-compare"></div>
+        <div id="loop-diagram" class="loop-diagram" style="display: none"></div>
+      </div>
+      <div class="btn-row-outside">
+        <button
+          class="btn-primary"
+          onclick="
+            showScreen('screen-scenarios');
+            initScenarios();
+          "
+        >
+          What Should the Algorithm Do? &rarr;
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 5: Exploit vs Explore scenarios         -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-scenarios" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">
+            What should the algorithm recommend for
+            <span id="sc-char-name"></span>?
+          </div>
+          <div class="screen-sub">
+            Look at three possible recommendation feeds and decide which
+            strategy works best.
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+        </div>
+
+        <!-- One block visible at a time; response area swaps choices→feedback in-place -->
+        <div class="scenario-block" id="sc-block-1">
+          <div class="scenario-label" id="sc1-label">
+            Strategy A, High Exploit
+          </div>
+          <div class="scenario-desc" id="sc1-desc"></div>
+          <div class="scenario-video-row" id="sc1-videos"></div>
+          <div class="scenario-question" id="sc1-question"></div>
+          <div class="sc-response" id="sc1-response"></div>
+          <div class="btn-row" style="margin-top: 14px">
+            <button
+              class="btn-primary"
+              id="sc1-next-btn"
+              disabled
+              onclick="showNextScenario(2)"
+            >
+              Next: Strategy B &rarr;
+            </button>
+          </div>
+        </div>
+
+        <div class="scenario-block" id="sc-block-2" style="display: none">
+          <div class="scenario-label" id="sc2-label">
+            Strategy B, High Explore
+          </div>
+          <div class="scenario-desc" id="sc2-desc"></div>
+          <div class="scenario-video-row" id="sc2-videos"></div>
+          <div class="scenario-question" id="sc2-question"></div>
+          <div class="sc-response" id="sc2-response"></div>
+          <div class="btn-row" style="margin-top: 14px">
+            <button
+              class="btn-primary"
+              id="sc2-next-btn"
+              disabled
+              onclick="showNextScenario(3)"
+            >
+              Next: Strategy C &rarr;
+            </button>
+          </div>
+        </div>
+
+        <div class="scenario-block" id="sc-block-3" style="display: none">
+          <div class="scenario-label" id="sc3-label">Strategy C, Balanced</div>
+          <div class="scenario-desc" id="sc3-desc"></div>
+          <div class="scenario-video-row" id="sc3-videos"></div>
+          <div class="scenario-question" id="sc3-question"></div>
+          <div class="sc-response" id="sc3-response"></div>
+          <div class="btn-row" style="margin-top: 14px">
+            <button
+              class="btn-primary"
+              id="btn-scenarios-next"
+              disabled
+              onclick="
+                showScreen('screen-slider');
+                initSlider();
+              "
+            >
+              Set the Algorithm &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 6: Exploit / Explore slider             -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-slider" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">
+            Set the algorithm for <span id="slider-char-name"></span>
+          </div>
+          <div class="screen-sub" id="slider-sub">
+            Drag the slider and watch the feed change. Then confirm your best
+            setting.
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+        </div>
+
+        <!-- Panel 1: slider + live preview -->
+        <div id="slider-panel-1">
+          <div class="slider4-wrap">
+            <div class="slider4-track-row">
+              <input
+                type="range"
+                id="exploit-slider"
+                class="slider4-input"
+                min="0"
+                max="3"
+                step="1"
+                value="0"
+                oninput="updateSlider(this.value)"
+              />
+            </div>
+            <div class="slider4-tick-row">
+              <div class="slider4-tick" data-pos="0">
+                All Exploit<br /><span>100% / 0%</span>
+              </div>
+              <div class="slider4-tick" data-pos="1">
+                Mostly Exploit<br /><span>70% / 30%</span>
+              </div>
+              <div class="slider4-tick" data-pos="2">
+                Balanced &#9733;<br /><span>60% / 40%</span>
+              </div>
+              <div class="slider4-tick" data-pos="3">
+                All Explore<br /><span>0% / 100%</span>
+              </div>
+            </div>
+          </div>
+          <div class="slider4-status" id="slider4-status"></div>
+          <div class="slider4-preview-label">
+            What <span id="slider-char-inline"></span> would see in their feed:
+          </div>
+          <div class="slider4-preview-grid" id="slider-preview-grid"></div>
+          <div id="filter-bubble-warn" class="filter-bubble-warn">
+            <div class="fb-title">&#9888;&#65039; Filter Bubble Alert!</div>
+            <div class="fb-rounds">
+              <div class="fb-round">
+                <div class="fb-bar" style="width: 100px"></div>
+                Round 1: Decent variety
+              </div>
+              <div class="fb-round">
+                <div class="fb-bar" style="width: 65px"></div>
+                Round 5: Getting narrower&hellip;
+              </div>
+              <div class="fb-round">
+                <div class="fb-bar" style="width: 30px"></div>
+                Round 10: Only 2&ndash;3 topics left
+              </div>
+            </div>
+            <div
+              style="
+                margin-top: 6px;
+                font-size: 0.75rem;
+                color: #c2410c;
+                font-weight: 800;
+              "
+            >
+              The feed gets trapped &mdash; this is a filter bubble. Pure
+              exploitation = no new discoveries, ever.
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top: 14px">
+            <button
+              class="btn-primary"
+              id="btn-slider-confirm"
+              disabled
+              onclick="confirmSlider()"
+            >
+              Confirm This Setting &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 2: Why question (replaces panel 1) -->
+        <div id="slider-panel-2" style="display: none">
+          <div class="how-to-box" id="slider-confirm-summary"></div>
+          <div class="scenario-question" id="slider-why-q"></div>
+          <div class="sc-response" id="slider-why-response"></div>
+          <div class="btn-row" style="margin-top: 14px">
+            <button
+              class="btn-primary"
+              id="btn-slider-next"
+              disabled
+              onclick="
+                showScreen('screen-experiment');
+                loadExperiment();
+              "
+            >
+              Smart Experiment &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 3: Lesson (replaces panel 2) -->
+        <div id="slider-panel-3" style="display: none">
+          <div class="slider-lesson-inner">
+            <div class="lesson-icon"></div>
+            <div class="lesson-text" id="slider-lesson-text"></div>
+          </div>
+          <div class="btn-row" style="margin-top: 20px">
+            <button
+              class="btn-primary"
+              onclick="
+                showScreen('screen-experiment');
+                loadExperiment();
+              "
+            >
+              Smart Experiment &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 7: Smart experiment                     -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-experiment" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">Pick the smart experiment</div>
+          <div class="screen-sub">
+            The algorithm wants to explore. Which video is the best smart
+            experiment for <span id="exp-char-name"></span>?
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+        </div>
+        <div class="how-to-box">
+          Click each video to reveal its type. A
+          <strong>smart exploration</strong> is new but still connected to
+          something the character already likes.
+          <div
+            style="
+              margin-top: 8px;
+              font-size: 0.82rem;
+              color: #374151;
+              display: flex;
+              flex-direction: column;
+              gap: 4px;
+            "
+          >
+            <span
+              ><strong>Exploitation:</strong> safe, but adds no new information.
+              Risk: filter bubble.</span
+            >
+            <span
+              ><strong>Good Exploration:</strong> new topic, but connected to
+              existing interests. Best choice.</span
+            >
+            <span
+              ><strong>Bad Exploration:</strong> unrelated to anything in the
+              profile. Confusing to the user.</span
+            >
+          </div>
+        </div>
+        <div class="experiment-options" id="experiment-options"></div>
+        <div
+          class="feedback-box neutral"
+          id="exp-feedback"
+          style="margin-top: 14px"
+        ></div>
+        <div class="btn-row" style="margin-top: 16px">
+          <button
+            class="btn-primary"
+            id="btn-exp-next"
+            disabled
+            onclick="
+              showScreen('screen-collab');
+              loadCollab();
+            "
+          >
+            Collaborative Filtering &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 8: Collaborative filtering              -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-collab" class="screen">
+      <div class="stage">
+        <div class="screen-header">
+          <div class="badge">Build a Profile</div>
+          <div class="screen-title">Collaborative filtering</div>
+          <div class="screen-sub">
+            Another character liked many of the same videos. Should the
+            algorithm use their choice as a clue?
+          </div>
+        </div>
+        <div class="step-indicator">
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot done"></div>
+          <div class="step-dot active"></div>
+        </div>
+        <div class="collab-layout">
+          <div class="collab-video-wrap">
+            <video id="collab-vid" autoplay muted loop playsinline>
+              <source id="collab-vid-src" src="" type="video/mp4" />
+            </video>
+            <div class="collab-video-title" id="collab-vid-title"></div>
+          </div>
+          <div class="collab-content">
+            <div class="collab-overlap" id="collab-overlap"></div>
+            <div class="collab-question" id="collab-question"></div>
+            <div class="collab-btns" id="collab-btns">
+              <button class="btn-collab" onclick="answerCollab('yes', this)">
+                Yes, recommend it
+              </button>
+              <button class="btn-collab" onclick="answerCollab('no', this)">
+                No, skip it
+              </button>
+              <button class="btn-collab" onclick="answerCollab('maybe', this)">
+                Maybe, depends on the person
+              </button>
+            </div>
+            <div class="feedback-box neutral" id="collab-feedback"></div>
+            <div class="btn-row" style="margin-top: 16px">
+              <button
+                class="btn-primary"
+                id="btn-collab-next"
+                style="visibility: hidden"
+                onclick="showResults()"
+              >
+                See Results &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ -->
+    <!-- SCREEN 8: Results                              -->
+    <!-- ══════════════════════════════════════════════ -->
+    <div id="screen-results" class="screen">
+      <div class="stage" style="text-align: center">
+        <div class="badge">Build a Profile: Complete!</div>
+        <br />
+        <img id="results-char-img" src="" alt="" class="results-char-img" />
+        <div class="results-title" id="results-title"></div>
+        <div class="results-score" id="results-score"></div>
+        <div class="results-lesson" id="results-lesson"></div>
+        <div
+          class="reflection-box"
+          id="reflection-box"
+          style="
+            text-align: left;
+            margin-top: 20px;
+            background: #f0f9ff;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            padding: 16px 20px;
+            animation: riseIn 0.5s ease-out 0.75s both;
+          "
+        >
+          <div
+            style="
+              font-weight: 900;
+              font-size: 0.95rem;
+              color: #0c4a6e;
+              margin-bottom: 10px;
+            "
+          >
+            Reflect on what you built:
+          </div>
+          <ol
+            style="
+              margin: 0;
+              padding-left: 20px;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              font-size: 0.88rem;
+              font-weight: 700;
+              color: #1e3a5f;
+              line-height: 1.5;
+            "
+          >
+            <li>
+              What tags did the algorithm learn this character likes? Look back
+              at the profile chart, which tags had the highest scores?
+            </li>
+            <li>
+              Which video was a good exploration? Why was it better than the
+              exploitation or bad exploration choice?
+            </li>
+            <li>
+              Why can too much exploitation create a filter bubble? What happens
+              when the algorithm only shows what it already knows the user
+              likes?
+            </li>
+          </ol>
+        </div>
+        <div class="transfer-box" id="transfer-box">
+          <strong> Think about your own feed&hellip;</strong>
+          <p id="transfer-text"></p>
+        </div>
+        <div class="btn-row center" style="margin-top: 12px; gap: 12px">
+          <a href="{{ url_for('challenge_build') }}" class="btn-primary"
+            >Try Another Character</a
+          >
+          <a href="{{ url_for('challenge_pick') }}" class="btn-primary orange"
+            >All Challenges</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const BUILD_SCENARIOS      = {{ build_scenarios | tojson }};
+      const BUILD_VIDEOS         = {{ build_videos | tojson }};
+      const INTEREST_IDEAS       = {{ interest_ideas | tojson }};
+      const INTEREST_VIDEO_POOLS = {{ interest_video_pools | tojson }};
+      const INTEREST_STEP6       = {{ interest_step6 | tojson }};
+      const INTEREST_STEP7       = {{ interest_step7 | tojson }};
+      const INTEREST_RESULTS     = {{ interest_results | tojson }};
+
+      // ── COLLAB CORRECT ANSWERS ───────────────────────
+      // Which answer is most defensible for each interest's collab video
+      const COLLAB_CORRECT = {
+        'ocean':   'maybe', // Seagull over ocean, connected but different type
+        'space':   'yes',   // Satellite Orbiting Earth, very close to core interest
+        'volcano': 'maybe', // Eagle over Mountains, mountain tag overlaps, different feel
+        'animals': 'no',    // Bear family crossing road, wildlife doc ≠ funny animals
+        'art':     'no',    // Green sprout timelapse, science/nature ≠ art/painting
+      };
+
+      // ── STATE ────────────────────────────────────────
+      let selectedChar     = null;
+      let selectedInterest = null;
+      let ratingRound      = 0;     // 0 = first 4 videos, 1 = second 4
+      let ratings          = {};    // videoId → 'like'|'notsure'|'dislike'
+      let tuneChoice       = null;
+      let experimentAnswer = null;  // videoId chosen
+      let collabAnswer     = null;
+      let score            = { hypothesis: false, scenarios: 0, slider: false, experiment: false, collab: false };
+
+      // ── MOTION HELPERS ──────────────────────────────
+      // Staggered entrance for any container of cards/rows
+      function staggerIn(containerId, step = 70, base = 0) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        Array.from(el.children).forEach((child, i) => {
+          child.classList.add('stagger-in');
+          child.style.animationDelay = (base + i * step) + 'ms';
+        });
+      }
+
+      // Re-trigger the stage entrance animation when switching screens
+      function replayStage(screenEl) {
+        const stage = screenEl.querySelector('.stage');
+        if (!stage) return;
+        stage.style.animation = 'none';
+        void stage.offsetWidth;
+        stage.style.animation = '';
+      }
+
+      // ── SCREEN HELPER ───────────────────────────────
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const target = document.getElementById(id);
+        target.classList.add('active');
+        replayStage(target);
+        window.scrollTo({ top: 0 });
+      }
+
+      // ── SCREEN 1: CHARACTER PICK ─────────────────────
+      function renderCharGrid() {
+        const grid = document.getElementById('char-grid');
+        const chars = ['ava', 'leo', 'mia', 'sam', 'zoe'];
+        grid.innerHTML = chars.map(key => {
+          const sc = BUILD_SCENARIOS[key];
+          return `<div class="char-pick-card" onclick="selectChar('${key}', this)">
+            <img src="/static/${sc.image}" alt="${sc.name}" />
+            <div class="char-pick-name">${sc.name}</div>
+            <div class="char-pick-desc">${sc.description}</div>
+          </div>`;
+        }).join('');
+        staggerIn('char-grid');
+      }
+
+      function selectChar(key, el) {
+        document.querySelectorAll('.char-pick-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedChar = key;
+        document.getElementById('btn-pick-next').disabled = false;
+      }
+
+      function goToHypothesis() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        document.getElementById('hypo-char-img').src = `/static/${sc.image}`;
+        document.getElementById('hypo-char-name').textContent = sc.name;
+        document.getElementById('hypo-char-desc').textContent = sc.description;
+        renderInterestOptions();
+        selectedInterest = null;
+        document.getElementById('btn-hypo-next').disabled = true;
+        showScreen('screen-hypothesis');
+      }
+
+      // ── SCREEN 2: HYPOTHESIS ────────────────────────
+      function renderInterestOptions() {
+        const wrap = document.getElementById('interest-options');
+        wrap.innerHTML = INTEREST_IDEAS.map(idea => `
+          <div class="interest-card" onclick="selectInterest('${idea.id}', this)">
+            <div class="interest-label">${idea.label}</div>
+            <div class="interest-desc">${idea.desc}</div>
+          </div>
+        `).join('');
+        staggerIn('interest-options');
+      }
+
+      function selectInterest(id, el) {
+        document.querySelectorAll('.interest-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedInterest = id;
+        document.getElementById('btn-hypo-next').disabled = false;
+      }
+
+      function goToRating() {
+        ratingRound = 0;
+        ratings = {};
+        // Populate character + hypothesis panel
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const idea = INTEREST_IDEAS.find(i => i.id === selectedInterest);
+        document.getElementById('rate-panel-img').src = `/static/${sc.image}`;
+        document.getElementById('rate-panel-name').textContent = sc.name;
+        document.getElementById('rate-panel-hypo-value').textContent = idea ? idea.label : selectedInterest;
+        document.getElementById('rate-panel-char-tip').textContent = sc.name;
+        loadRatingRound();
+        showScreen('screen-rate');
+      }
+
+      // Round IDs always come from the interest pool (same source as loadRatingRound)
+      function currentRoundIds() {
+        const pool = INTEREST_VIDEO_POOLS[selectedInterest] || {};
+        return ratingRound === 0 ? (pool.round1 || []) : (pool.round2 || []);
+      }
+
+      // ── SCREEN 3: DRAG-DROP RATING ───────────────────
+      function loadRatingRound() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const ids = currentRoundIds();
+
+        document.getElementById('rate-round-badge').textContent = `Round ${ratingRound + 1} of 2`;
+        document.getElementById('rate-title').textContent = `Sort these videos for ${sc.name}`;
+        document.getElementById('btn-rate-next').disabled = true;
+
+        // Clear drop zone chips (but keep labels)
+        ['like', 'notsure', 'dislike'].forEach(z => {
+          document.getElementById(`zone-${z}-cards`).innerHTML = '';
+        });
+
+        // Hide previous round feedback
+        document.getElementById('round-feedback').className = 'round-feedback';
+
+        // Render source tray
+        const tray = document.getElementById('source-tray');
+        tray.innerHTML = '';
+        ids.forEach(id => {
+          const v = BUILD_VIDEOS[id];
+          if (!v) return;
+          const card = document.createElement('div');
+          card.className = 'video-drag-card';
+          card.id = `vcard-${id}`;
+          card.draggable = true;
+          card.dataset.videoId = id;
+          card.innerHTML = `
+            <video autoplay muted loop playsinline>
+              <source src="/static/${v.filename}" type="video/mp4" />
+            </video>
+            <div class="vcard-title">${v.title}</div>`;
+          card.addEventListener('dragstart', onDragStart);
+          card.addEventListener('dragend', onDragEnd);
+          tray.appendChild(card);
+        });
+        staggerIn('source-tray');
+
+        setupDropZones(ids);
+      }
+
+      function setupDropZones(roundIds) {
+        // Source tray is also a drop zone
+        const tray = document.getElementById('source-tray');
+        setupZoneListeners(tray, 'source', roundIds);
+
+        ['like', 'notsure', 'dislike'].forEach(zone => {
+          const el = document.getElementById(`zone-${zone}`);
+          setupZoneListeners(el, zone, roundIds);
+        });
+      }
+
+      function setupZoneListeners(el, zone, roundIds) {
+        el.ondragover = (e) => { e.preventDefault(); el.classList.add('drag-over'); };
+        el.ondragleave = () => el.classList.remove('drag-over');
+        el.ondrop = (e) => {
+          e.preventDefault();
+          el.classList.remove('drag-over');
+          const videoId = e.dataTransfer.getData('text/plain');
+          if (!roundIds.includes(videoId)) return;
+
+          if (zone === 'source') {
+            // Remove rating, put card back in tray
+            delete ratings[videoId];
+            const card = document.getElementById(`vcard-${videoId}`);
+            if (card) document.getElementById('source-tray').appendChild(card);
+            // Remove any chip left behind in a zone
+            document.querySelectorAll(`.drop-zone-cards [data-vid="${videoId}"]`).forEach(c => c.remove());
+          } else {
+            ratings[videoId] = zone;
+            // Move card visually: replace with a chip in the zone
+            const old = document.getElementById(`vcard-${videoId}`);
+            if (old) old.remove();
+
+            addZoneChip(videoId, zone);
+          }
+          checkRoundComplete(roundIds);
+        };
+      }
+
+      function addZoneChip(videoId, zone) {
+        const v = BUILD_VIDEOS[videoId];
+        // Remove any existing chip for this video in ANY zone
+        document.querySelectorAll(`.drop-zone-cards [data-vid="${videoId}"]`).forEach(c => c.remove());
+
+        const container = document.getElementById(`zone-${zone}-cards`);
+        const chip = document.createElement('div');
+        chip.className = `zone-chip zone-chip-${zone}`;
+        chip.dataset.vid = videoId;
+        chip.innerHTML = `<span>${v ? v.title : videoId}</span>
+          <button class="zone-chip-undo" title="Undo" onclick="undoRating('${videoId}','${zone}')">Undo</button>`;
+        container.appendChild(chip);
+      }
+
+      function undoRating(videoId, zone) {
+        // Remove chip from zone
+        const chip = document.querySelector(`#zone-${zone}-cards [data-vid="${videoId}"]`);
+        if (chip) chip.remove();
+        delete ratings[videoId];
+
+        // Recreate card in source tray
+        const v = BUILD_VIDEOS[videoId];
+        if (!v) return;
+        const card = document.createElement('div');
+        card.className = 'video-drag-card stagger-in';
+        card.id = `vcard-${videoId}`;
+        card.draggable = true;
+        card.dataset.videoId = videoId;
+        card.innerHTML = `
+          <video autoplay muted loop playsinline>
+            <source src="/static/${v.filename}" type="video/mp4" />
+          </video>
+          <div class="vcard-title">${v.title}</div>`;
+        card.addEventListener('dragstart', onDragStart);
+        card.addEventListener('dragend', onDragEnd);
+        document.getElementById('source-tray').appendChild(card);
+
+        checkRoundComplete(currentRoundIds());
+      }
+
+      function onDragStart(e) {
+        e.dataTransfer.setData('text/plain', e.currentTarget.dataset.videoId);
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => e.currentTarget.classList.add('dragging'), 0);
+      }
+
+      function onDragEnd(e) {
+        e.currentTarget.classList.remove('dragging');
+      }
+
+      function checkRoundComplete(roundIds) {
+        const allRated = roundIds.every(id => ratings[id] !== undefined);
+        document.getElementById('btn-rate-next').disabled = !allRated;
+        const fb = document.getElementById('round-feedback');
+        if (allRated) {
+          fb.textContent = 'Nice! The algorithm is collecting signals. Likes increase tag scores, dislikes decrease tag scores, and unknown videos do not change the profile.';
+          fb.className = 'round-feedback show';
+        } else {
+          fb.className = 'round-feedback';
+        }
+      }
+
+      function onRateNext() {
+        if (ratingRound === 0) {
+          // Go to round 2
+          ratingRound = 1;
+          loadRatingRound();
+        } else {
+          // Both rounds done, show profile
+          showProfileChart();
+          showScreen('screen-profile');
+        }
+      }
+
+      // ── SCREEN 4: PROFILE CHART ──────────────────────
+      function showProfileChart() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        document.getElementById('profile-char-name').textContent = sc.name;
+
+        // Build tag scores from all ratings
+        const tagScores = {};
+        for (const [vidId, rating] of Object.entries(ratings)) {
+          if (rating === 'notsure') continue;
+          const v = BUILD_VIDEOS[vidId];
+          if (!v) continue;
+          const delta = rating === 'like' ? 1 : -1;
+          for (const tag of (v.tags || [])) {
+            tagScores[tag] = (tagScores[tag] || 0) + delta;
+          }
+        }
+
+        // Count likes and dislikes per tag separately, so the chart can show
+        // green above the line and red below it, exactly like the guided lessons.
+        const likeCount = {}, dislikeCount = {};
+        for (const [vidId, rating] of Object.entries(ratings)) {
+          if (rating === 'notsure') continue;
+          const v = BUILD_VIDEOS[vidId];
+          if (!v) continue;
+          const store = rating === 'like' ? likeCount : dislikeCount;
+          for (const tag of (v.tags || [])) store[tag] = (store[tag] || 0) + 1;
+        }
+        // most liked on the left, most disliked on the right
+        const labels = Object.keys(tagScores).sort(
+          (a, b) => (tagScores[b] || 0) - (tagScores[a] || 0));
+
+        const sorted = Object.entries(tagScores)
+          .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 8);
+
+        const canvas = document.getElementById('build-tag-chart');
+        if (window._buildChart) window._buildChart.destroy();
+        window._buildChart = new Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              { label: 'Likes',    data: labels.map(t => likeCount[t] || 0),
+                backgroundColor: '#2e9b3f', stack: 's' },
+              { label: 'Dislikes', data: labels.map(t => -(dislikeCount[t] || 0)),
+                backgroundColor: '#e23c3c', stack: 's' }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                stacked: true,
+                ticks: { autoSkip: false, maxRotation: 60, minRotation: 45, font: { size: 9 } },
+                grid: { display: false }
+              },
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: { precision: 0 },
+                grid: {
+                  color: (c) => (c.tick.value === 0 ? '#333' : '#e5e7eb'),
+                  lineWidth: (c) => (c.tick.value === 0 ? 3 : 1)
+                }
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        // ── Hypothesis closure ──────────────────────────
+        const trueId = sc.true_interest_id;
+        const idea = INTEREST_IDEAS.find(i => i.id === trueId);
+        const guessedIdea = INTEREST_IDEAS.find(i => i.id === selectedInterest);
+        const guessedCorrect = selectedInterest === trueId;
+        const topLikedTags = sorted.filter(([,s]) => s > 0).slice(0, 3).map(([t]) => t).join(', ');
+
+        if (guessedCorrect) score.hypothesis = true;
+
+        const resultCls  = guessedCorrect ? 'correct' : 'wrong';
+        const resultIcon = guessedCorrect ? '' : '';
+        const resultMsg  = guessedCorrect
+          ? `Your hypothesis was <strong>right!</strong> You predicted <em>${guessedIdea ? guessedIdea.label : selectedInterest}</em> and the profile confirms it, look at the top-scoring tags above.`
+          : `Your hypothesis was <strong>off.</strong> You predicted <em>${guessedIdea ? guessedIdea.label : selectedInterest}</em>, but the profile reveals <em>${idea ? idea.label : trueId}</em> as the strongest pattern. The algorithm found the truth in the data.`;
+
+        document.getElementById('profile-compare').innerHTML = `
+          <div class="hypo-result ${resultCls}">
+            <div class="hypo-result-icon">${resultIcon}</div>
+            <div class="hypo-result-text">
+              <strong>${guessedCorrect ? 'Hypothesis confirmed!' : 'Hypothesis revised by data'}</strong>
+              <span>${resultMsg}</span>
+              <span style="font-size:0.76rem;margin-top:2px;opacity:0.85;">Top liked tags: <strong>${topLikedTags || 'none yet'}</strong></span>
+            </div>
+          </div>
+          <div class="rw-callout">This is exactly how TikTok's For You Page works &mdash; every video you like trains its tag scores in real time.</div>`;
+
+        // ── Feedback loop diagram ────────────────────────
+        const loopEl = document.getElementById('loop-diagram');
+        if (loopEl) {
+          loopEl.style.display = 'flex';
+          loopEl.innerHTML = `
+            <div class="loop-node">You rate videos</div><div class="loop-arrow">&#8594;</div>
+            <div class="loop-node">Tags scored</div><div class="loop-arrow">&#8594;</div>
+            <div class="loop-node">Algorithm recommends</div><div class="loop-arrow">&#8594;</div>
+            <div class="loop-node">You watch more</div><div class="loop-arrow">&#8594;</div>
+            <div class="loop-node warn">Profile updates &#8635;</div>
+            <div class="loop-caption">&#9888;&#65039; The loop is self-reinforcing &mdash; your behavior shapes recommendations, which shapes future behavior.</div>`;
+        }
+      }
+
+      // ── SCREEN 5: SCENARIOS ──────────────────────────
+      // Personalized: uses the student's selected character + interest pool
+
+      function miniVid(id, labelText, labelCls) {
+        const v = BUILD_VIDEOS[id];
+        if (!v) return '';
+        const title = v.title.length > 22 ? v.title.slice(0,21)+'…' : v.title;
+        return `<div class="scenario-mini-card">
+          <video autoplay muted loop playsinline style="width:100%;height:80px;object-fit:cover;">
+            <source src="/static/${v.filename}" type="video/mp4" />
+          </video>
+          <div class="mini-card-label ${labelCls}">${title}</div>
+          <div class="mini-card-label" style="font-size:0.65rem;background:#f3f4f6;color:#6b7280;">${labelText}</div>
+        </div>`;
+      }
+
+      function buildPersonalizedSets() {
+        const pool  = INTEREST_VIDEO_POOLS[selectedInterest] || {};
+        const step6 = INTEREST_STEP6[selectedInterest] || {};
+        const decoys = new Set(['79', '66']);
+
+        // Interest videos (remove decoys from pool)
+        const interestVids = [...(pool.round1||[]),...(pool.round2||[])]
+          .filter(id => !decoys.has(id));
+
+        // Find good_explore and bad_explore ids from step6
+        let goodExploreId = null, badExploreId = '79';
+        for (const [id, vt] of Object.entries(step6.video_types || {})) {
+          if (vt.type === 'good_explore') goodExploreId = id;
+          if (vt.type === 'bad_explore' && id !== '79') badExploreId = id;
+        }
+
+        return {
+          // High Exploit: 3 same-interest videos, safe but narrow
+          exploitSet:  [interestVids[0], interestVids[1], interestVids[2]],
+          // High Explore: 1 interest + 2 completely unrelated
+          exploreSet:  [interestVids[0], badExploreId, '66'],
+          // Balanced: 2 interest + 1 smart new connection
+          balancedSet: [interestVids[0], interestVids[1], goodExploreId || interestVids[3]],
+        };
+      }
+
+      // helper: choices markup
+      function choicesBtns(num, choices) {
+        return choices.map((txt, i) => {
+          const letter = String.fromCharCode(65+i);
+          return `<button class="scenario-choice-btn" onclick="answerScenario(${num},'${letter}',this)">${letter}. ${txt}</button>`;
+        }).join('');
+      }
+
+      // helper: feedback markup (replaces choices in sc-response)
+      function feedbackMarkup(text, cls) {
+        return `<div class="scenario-feedback show ${cls}">${text}</div>`;
+      }
+
+      function initScenarios() {
+        const sc   = BUILD_SCENARIOS[selectedChar];
+        const idea = INTEREST_IDEAS.find(i => i.id === selectedInterest);
+        const sets = buildPersonalizedSets();
+        const charName = sc.name;
+        const interestLabel = idea ? idea.label : selectedInterest;
+
+        document.getElementById('sc-char-name').textContent = charName;
+
+        // Reset: show only block 1
+        ['sc-block-2','sc-block-3'].forEach(id =>
+          document.getElementById(id).style.display = 'none');
+        document.getElementById('sc-block-1').style.display = 'block';
+        ['sc1-next-btn','sc2-next-btn'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = true;
+        });
+        document.getElementById('btn-scenarios-next').disabled = true;
+        window.scrollTo({ top: 0 });
+
+        // ── Strategy A: High Exploit ──
+        document.getElementById('sc1-desc').textContent =
+          `The algorithm only shows ${charName} more videos that match their "${interestLabel}" profile:`;
+        document.getElementById('sc1-videos').innerHTML =
+          miniVid(sets.exploitSet[0], 'Exploitation', 'mini-label-exploit') +
+          miniVid(sets.exploitSet[1], 'Exploitation', 'mini-label-exploit') +
+          miniVid(sets.exploitSet[2], 'Exploitation', 'mini-label-exploit');
+        document.getElementById('sc1-question').textContent =
+          `What is the risk of this strategy for ${charName}?`;
+        document.getElementById('sc1-response').innerHTML = choicesBtns(1, [
+          `The feed becomes repetitive, ${charName} never discovers anything new (filter bubble)`,
+          `The videos are too random and don't match the profile`,
+          `Nothing, this is the best strategy`,
+        ]);
+
+        // ── Strategy B: High Explore, pick 2 DIFFERENT unrelated videos ──
+        const unrelated = getUnrelatedPool(selectedInterest);
+        document.getElementById('sc2-desc').textContent =
+          `Now the algorithm mixes in videos unrelated to ${charName}'s profile:`;
+        document.getElementById('sc2-videos').innerHTML =
+          miniVid(sets.exploreSet[0], 'Matches profile', 'mini-label-exploit') +
+          miniVid(unrelated[0] || sets.exploreSet[1], 'Random', 'mini-label-bad') +
+          miniVid(unrelated[1] || sets.exploreSet[2], 'Random', 'mini-label-bad');
+        document.getElementById('sc2-question').textContent =
+          `What is the risk of this strategy?`;
+        document.getElementById('sc2-response').innerHTML = choicesBtns(2, [
+          `The feed is too repetitive, no new ideas`,
+          `Most videos don't match the profile, feels random and may annoy ${charName}`,
+          `Nothing, this is the best strategy`,
+        ]);
+
+        // ── Strategy C: Balanced ──
+        document.getElementById('sc3-desc').textContent =
+          `The algorithm uses what it learned AND tries one new but connected video:`;
+        document.getElementById('sc3-videos').innerHTML =
+          miniVid(sets.balancedSet[0], 'Exploitation', 'mini-label-exploit') +
+          miniVid(sets.balancedSet[1], 'Exploitation', 'mini-label-exploit') +
+          miniVid(sets.balancedSet[2], 'Smart Exploration', 'mini-label-explore');
+        document.getElementById('sc3-question').textContent =
+          `Which strategy is best for ${charName}?`;
+        document.getElementById('sc3-response').innerHTML = choicesBtns(3, [
+          `High Exploit Strategy(only matching videos)`,
+          `High Explore Strategy (many unrelated videos)`,
+          `Balanced Strategy (uses known interests + one smart new connection)`,
+        ]);
+      }
+
+      // Returns shuffled pool of video IDs from OTHER interests
+      function getUnrelatedPool(interest) {
+        const myIds = new Set([
+          ...(INTEREST_VIDEO_POOLS[interest]?.round1 || []),...(INTEREST_VIDEO_POOLS[interest]?.round2 || []),
+        ]);
+        const pool = [];
+        for (const [key, pools] of Object.entries(INTEREST_VIDEO_POOLS)) {
+          if (key === interest) continue;
+          for (const id of [...(pools.round1||[]),...(pools.round2||[])]) {
+            if (!myIds.has(id) && id !== '66' && id !== '79' && BUILD_VIDEOS[id]) pool.push(id);
+          }
+        }
+        // Deduplicate + shuffle
+        return [...new Set(pool)].sort(() => Math.random() - 0.5);
+      }
+
+      function showNextScenario(n) {
+        document.getElementById(`sc-block-${n-1}`).style.display = 'none';
+        document.getElementById(`sc-block-${n}`).style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function answerScenario(num, letter, btn) {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const correctAnswers = { 1:'A', 2:'B', 3:'C' };
+        const feedbacks = {
+          1: {
+            correct: `Correct. High Exploit is safe but creates a filter bubble, ${sc.name} sees the same type of videos forever with no new discoveries.`,
+            wrong:   `Not quite. The risk is a filter bubble (A), ${sc.name} only sees the same type of videos and the algorithm never learns anything new.`,
+          },
+          2: {
+            correct: `Correct. High Explore tries too many random things. Most videos don't match ${sc.name}'s profile, which can feel irrelevant and frustrating.`,
+            wrong:   `Not quite. The risk is too much randomness (B), most videos don't match ${sc.name}'s profile, making the feed feel irrelevant.`,
+          },
+          3: {
+            correct: `Correct! Strategy C is balanced: it uses ${sc.name}'s known interests AND introduces one new connected video, avoiding filter bubbles while staying relevant.`,
+            wrong:   `Not quite. Strategy C (Balanced) is best, it uses what the algorithm already knows about ${sc.name} and adds one smart new connection, not too narrow and not too random.`,
+          },
+        };
+        const isCorrect = letter === correctAnswers[num];
+
+        // Track score
+        if (isCorrect) score.scenarios++;
+
+        // Replace choices with feedback IN SAME AREA (no height change)
+        const responseEl = document.getElementById(`sc${num}-response`);
+        responseEl.innerHTML = feedbackMarkup(
+          isCorrect ? feedbacks[num].correct : feedbacks[num].wrong,
+          isCorrect ? 'correct' : 'neutral'
+        );
+
+        // Enable the next/continue button
+        const nextId = num === 3 ? 'btn-scenarios-next' : `sc${num}-next-btn`;
+        document.getElementById(nextId).disabled = false;
+      }
+
+      // ── SCREEN 6: SLIDER ─────────────────────────────
+      let sliderUnrelatedPool = [];
+
+      function initSlider() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        document.getElementById('slider-char-name').textContent = sc.name;
+        document.getElementById('slider-char-inline').textContent = sc.name;
+
+        // Pre-shuffle unrelated pool for "all explore" position
+        sliderUnrelatedPool = getUnrelatedPool(selectedInterest);
+
+        // Reset panels
+        document.getElementById('slider-panel-1').style.display = 'block';
+        document.getElementById('slider-panel-2').style.display = 'none';
+        document.getElementById('slider-panel-3').style.display = 'none';
+
+        const slider = document.getElementById('exploit-slider');
+        slider.value = 0;
+        updateSlider(0);
+        document.getElementById('btn-slider-confirm').disabled = true;
+        window.scrollTo({ top: 0 });
+      }
+
+      function updateSlider(val) {
+        const pos = parseInt(val);
+
+        // Update tick highlights
+        document.querySelectorAll('.slider4-tick').forEach(t => {
+          t.classList.remove('active','active-bal','active-exp');
+        });
+        const tick = document.querySelector(`.slider4-tick[data-pos="${pos}"]`);
+        if (tick) tick.classList.add(pos === 2 ? 'active-bal' : pos === 3 ? 'active-exp' : 'active');
+
+        // Status text
+        const status = document.getElementById('slider4-status');
+        const statusMap = [
+          { text: '100% Exploit / 0% Explore, algorithm only shows familiar videos', cls: 'exploit' },
+          { text: '70% Exploit / 30% Explore, mostly familiar, some random new videos', cls: 'exploit' },
+          { text: '60% Exploit / 40% Explore, mostly familiar, plus one smart new connection', cls: 'balanced' },
+          { text: '0% Exploit / 100% Explore, algorithm tries everything random', cls: 'explore' },
+        ];
+        status.textContent = statusMap[pos].text;
+        status.className = `slider4-status ${statusMap[pos].cls}`;
+
+        // Filter bubble warning, only for All Exploit
+        const fbWarn = document.getElementById('filter-bubble-warn');
+        if (fbWarn) fbWarn.style.display = pos === 0 ? 'block' : 'none';
+
+        // Live video preview
+        updateSliderPreview(pos);
+
+        // Enable confirm once moved from starting position 0
+        if (pos > 0) document.getElementById('btn-slider-confirm').disabled = false;
+      }
+
+      function updateSliderPreview(pos) {
+        const pool  = INTEREST_VIDEO_POOLS[selectedInterest] || {};
+        const step6 = INTEREST_STEP6[selectedInterest] || {};
+        const myVids = [...(pool.round1||[]),...(pool.round2||[])]
+          .filter(id => id !== '79' && id !== '66');
+        let goodExploreId = null;
+        for (const [id, vt] of Object.entries(step6.video_types || {})) {
+          if (vt.type === 'good_explore') goodExploreId = id;
+        }
+
+        // Cards: [id, badge-label, card-class]
+        const configs = [
+          [ // pos 0: All Exploit
+            [myVids[0], 'Exploit', 'card-exploit'],
+            [myVids[1], 'Exploit', 'card-exploit'],
+            [myVids[2], 'Exploit', 'card-exploit'],
+          ],
+          [ // pos 1: Mostly Exploit, swap 3rd for a random unrelated
+            [myVids[0], 'Exploit', 'card-exploit'],
+            [myVids[1], 'Exploit', 'card-exploit'],
+            [sliderUnrelatedPool[0] || '79', 'Random', 'card-random'],
+          ],
+          [ // pos 2: Balanced, 2 exploit + 1 smart explore
+            [myVids[0], 'Exploit', 'card-exploit'],
+            [myVids[1], 'Exploit', 'card-exploit'],
+            [goodExploreId || myVids[3], 'Smart Explore', 'card-explore'],
+          ],
+          [ // pos 3: All Explore, 1 match + 2 DIFFERENT randoms
+            [myVids[0], 'Match', 'card-exploit'],
+            [sliderUnrelatedPool[1] || sliderUnrelatedPool[0] || '79', 'Random', 'card-random'],
+            [sliderUnrelatedPool[2] || sliderUnrelatedPool[0] || '66', 'Random', 'card-random'],
+          ],
+        ];
+
+        const grid = document.getElementById('slider-preview-grid');
+        grid.innerHTML = configs[pos].map(([id, badge, cardCls]) => {
+          const v = BUILD_VIDEOS[id];
+          if (!v) return '';
+          const title = v.title.length > 20 ? v.title.slice(0,19)+'…' : v.title;
+          const badgeCls = cardCls === 'card-exploit' ? 'badge-exploit' : cardCls === 'card-explore' ? 'badge-explore' : 'badge-random';
+          return `<div class="preview-card ${cardCls}">
+            <video autoplay muted loop playsinline><source src="/static/${v.filename}" type="video/mp4"></video>
+            <div class="preview-badge ${badgeCls}">${badge}</div>
+            <div class="preview-card-title">${title}</div>
+          </div>`;
+        }).join('');
+      }
+
+      function confirmSlider() {
+        const pos = parseInt(document.getElementById('exploit-slider').value);
+        const sc  = BUILD_SCENARIOS[selectedChar];
+        const posLabels = ['All Exploit (100% / 0%)', 'Mostly Exploit (70% / 30%)', 'Balanced (60% / 40%)', 'All Explore (0% / 100%)'];
+        // Balanced or Mostly Exploit = good setting
+        score.slider = (pos === 1 || pos === 2);
+
+        // Swap to panel 2
+        document.getElementById('slider-panel-1').style.display = 'none';
+        document.getElementById('slider-panel-2').style.display = 'block';
+        document.getElementById('btn-slider-next').disabled = true;
+
+        document.getElementById('slider-confirm-summary').textContent =
+          `You set the algorithm to: ${posLabels[pos]}. Now explain why a balanced setting works best.`;
+
+        document.getElementById('slider-why-q').textContent =
+          `Why does a balanced setting keep ${sc.name} happy?`;
+
+        document.getElementById('slider-why-response').innerHTML = choicesBtns('why', [
+          `Because it only shows ${sc.name} videos they already like`,
+          `Because it mostly uses what the algorithm learned, but also tries new connected videos`,
+          `Because it shows as many random new videos as possible`,
+        ]).replace(/answerScenario\('why'/g, "answerWhy(");
+        // Rebuild choices with answerWhy
+        document.getElementById('slider-why-response').innerHTML = `
+          <button class="scenario-choice-btn" onclick="answerWhy('A',this)">A. Because it only shows ${sc.name} videos they already like</button>
+          <button class="scenario-choice-btn" onclick="answerWhy('B',this)">B. Because it mostly uses what the algorithm learned, but also tries new connected videos</button>
+          <button class="scenario-choice-btn" onclick="answerWhy('C',this)">C. Because it shows as many random new videos as possible</button>`;
+      }
+
+      function answerWhy(letter, btn) {
+        const sc   = BUILD_SCENARIOS[selectedChar];
+        const idea = INTEREST_IDEAS.find(i => i.id === selectedInterest);
+        const isCorrect = letter === 'B';
+
+        // Replace choices with feedback
+        document.getElementById('slider-why-response').innerHTML = feedbackMarkup(
+          isCorrect
+            ? `Correct! A balanced setting keeps ${sc.name} happy with relevant videos while still letting the algorithm discover new connected interests.`
+            : `Not quite. The best reason is B: a balanced setting uses what the algorithm learned AND explores new connected videos, not too narrow, not too random.`,
+          isCorrect ? 'correct' : 'neutral'
+        );
+
+        // After short delay, swap to lesson panel
+        setTimeout(() => {
+          document.getElementById('slider-panel-2').style.display = 'none';
+          document.getElementById('slider-panel-3').style.display = 'block';
+          document.getElementById('slider-lesson-text').innerHTML =
+            `<strong>Key lesson:</strong> A good recommender algorithm mostly <strong>exploits</strong> what it knows, to keep ${sc.name} happy with relevant content.
+            But it also <strong>explores</strong> a little, to discover new interests and avoid a <em>filter bubble</em> (getting stuck showing the same thing forever).<br><br>
+            Around <strong>60% exploit / 40% explore</strong> is a good starting balance for a character like ${sc.name} who is interested in "${idea ? idea.label : selectedInterest}."<br>
+            Too much exploit: ${sc.name} sees the same videos forever. Too much explore: the feed feels random and irrelevant.`;
+        }, 1400);
+      }
+
+      // ── SCREEN 7: EXPERIMENT ─────────────────────────
+      function loadExperiment() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const step6 = INTEREST_STEP6[selectedInterest] || {};
+        document.getElementById('exp-char-name').textContent = sc.name;
+        const feedback = document.getElementById('exp-feedback');
+        feedback.className = 'feedback-box neutral';
+        feedback.textContent = '';
+        // Require at least one reveal before continuing
+        document.getElementById('btn-exp-next').disabled = true;
+
+        const wrap = document.getElementById('experiment-options');
+        wrap.innerHTML = (step6.videos || []).map(id => {
+          const v = BUILD_VIDEOS[id];
+          if (!v) return '';
+          return `<div class="experiment-card" id="exp-card-${id}" onclick="revealExperiment('${id}', this)">
+            <video autoplay muted loop playsinline>
+              <source src="/static/${v.filename}" type="video/mp4" />
+            </video>
+            <div class="exp-title">${v.title}</div>
+            <div class="exp-tags">${(v.tags || []).slice(0,3).join(', ')}</div>
+            <div class="exp-click-hint">Click to reveal type &rarr;</div>
+          </div>`;
+        }).join('');
+        staggerIn('experiment-options');
+      }
+
+      function revealExperiment(id, el) {
+        const step6 = INTEREST_STEP6[selectedInterest] || {};
+        const vt = (step6.video_types || {})[id];
+        if (!vt) return;
+
+        // Remove any existing badge on this card and re-add (toggle)
+        const existing = el.querySelector('.exp-type-badge');
+        if (existing) existing.remove();
+        const hint = el.querySelector('.exp-click-hint');
+
+        // Add type badge above the hint
+        const badge = document.createElement('div');
+        badge.className = `exp-type-badge exp-type-${vt.type}`;
+        badge.textContent = vt.label;
+        hint.before(badge);
+        hint.textContent = 'Click again to re-reveal';
+
+        // Highlight card border based on type
+        el.classList.remove('revealed-correct', 'revealed-wrong', 'revealed-neutral');
+        void el.offsetWidth; // restart the reveal animation
+        if (vt.type === 'good_explore') el.classList.add('revealed-correct');
+        else if (vt.type === 'bad_explore') el.classList.add('revealed-wrong');
+        else el.classList.add('revealed-neutral');
+
+        // Show explanation in feedback area
+        const feedback = document.getElementById('exp-feedback');
+        const cls = vt.type === 'good_explore' ? 'correct' : vt.type === 'bad_explore' ? 'wrong' : 'neutral';
+        feedback.textContent = vt.explanation;
+        feedback.className = `feedback-box ${cls} show`;
+
+        // Track last-clicked for scoring
+        experimentAnswer = id;
+        if (id === step6.correct) score.experiment = true;
+        else score.experiment = false;
+
+        // Unlock Continue after first reveal
+        document.getElementById('btn-exp-next').disabled = false;
+      }
+
+      // ── SCREEN 7: COLLAB ─────────────────────────────
+      function loadCollab() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const step7 = INTEREST_STEP7[selectedInterest] || {};
+        const v = BUILD_VIDEOS[step7.video];
+        if (!v) return;
+
+        document.getElementById('collab-vid-src').src = `/static/${v.filename}`;
+        document.getElementById('collab-vid').load();
+        document.getElementById('collab-vid').play().catch(() => {});
+        document.getElementById('collab-vid-title').textContent = v.title;
+        document.getElementById('collab-question').textContent =
+          `A similar user also liked this video. Should the algorithm recommend it to ${sc.name}?`;
+
+        // Overlap visualization: show 3 shared videos from round1 pool
+        const overlapEl = document.getElementById('collab-overlap');
+        const pool = INTEREST_VIDEO_POOLS[selectedInterest] || {};
+        const sharedIds = (pool.round1 || []).slice(0, 3);
+        const sharedVids = sharedIds.map(id => BUILD_VIDEOS[id]).filter(Boolean);
+        if (sharedVids.length) {
+          overlapEl.innerHTML = `
+            <div class="collab-overlap-title">Videos both users liked:</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+              ${sharedVids.map(sv => `<span class="overlap-chip">${sv.title}</span>`).join('')}
+            </div>
+            <div style="font-size:0.78rem;color:#92400e;margin-top:6px;">
+             This is how collaborative filtering finds the match &mdash; just like Spotify's "Fans Also Like"!
+            </div>`;
+          overlapEl.style.display = 'block';
+        } else {
+          overlapEl.style.display = 'none';
+        }
+
+        // Always re-enable and reset collab buttons
+        document.querySelectorAll('#collab-btns button').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('selected');
+        });
+        document.getElementById('collab-btns').style.display = 'flex';
+        document.getElementById('collab-feedback').className = 'feedback-box neutral';
+        document.getElementById('collab-feedback').textContent = '';
+        document.getElementById('btn-collab-next').style.visibility = 'hidden';
+        staggerIn('collab-btns', 90);
+      }
+
+      function answerCollab(answer, btn) {
+        collabAnswer = answer;
+        document.querySelectorAll('#collab-btns button').forEach(b => { b.disabled = true; b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        const step7 = INTEREST_STEP7[selectedInterest] || {};
+
+        // Differentiated correct answer per interest
+        const correctAnswer = COLLAB_CORRECT[selectedInterest] || 'maybe';
+        const isRight = answer === correctAnswer;
+        if (isRight) score.collab = true;
+
+        const baseHint = step7.hint || '';
+        let feedbackMsg = '';
+        if (isRight) {
+          const rightReasons = {
+            yes:   'Great call! The overlap is strong enough that this recommendation makes sense.',
+            maybe: 'Exactly right. Collaborative filtering is a useful clue, but should not be the only factor.',
+            no:    'Spot on! The shared videos are too different from this one &mdash; the match is misleading.'
+          };
+          feedbackMsg = (rightReasons[correctAnswer] || '') + (baseHint ? ' ' + baseHint : '');
+        } else {
+          const wrongReasons = {
+            yes_said_no:    'Not quite &mdash; these users actually share enough in common that this could work.',
+            yes_said_maybe: 'Close! But the overlap here is actually strong enough to say Yes confidently.',
+            maybe_said_yes: 'Almost! Collaborative filtering is useful, but it&rsquo;s not always right &mdash; &ldquo;Maybe&rdquo; is safer.',
+            maybe_said_no:  'Not quite &mdash; the shared interests do make this a reasonable suggestion.',
+            no_said_yes:    'Careful! Just because they share some videos doesn&rsquo;t mean all recommendations will fit.',
+            no_said_maybe:  'Good instinct to be cautious, but this one really doesn&rsquo;t fit &mdash; the match is too weak.'
+          };
+          const key = `${correctAnswer}_said_${answer}`;
+          feedbackMsg = (wrongReasons[key] || 'Not quite &mdash; think about whether the overlap really matches.') + (baseHint ? ' ' + baseHint : '');
+        }
+
+        const feedback = document.getElementById('collab-feedback');
+        feedback.innerHTML = feedbackMsg;
+        feedback.className = `feedback-box ${isRight ? 'correct' : 'wrong'} show`;
+        document.getElementById('btn-collab-next').style.visibility = 'visible';
+      }
+
+      // ── SCREEN 8: RESULTS ────────────────────────────
+      function showResults() {
+        const sc = BUILD_SCENARIOS[selectedChar];
+        const idea = INTEREST_IDEAS.find(i => i.id === selectedInterest);
+        document.getElementById('results-char-img').src = `/static/${sc.image}`;
+        document.getElementById('results-title').textContent = `Profile built for ${sc.name}!`;
+        document.getElementById('results-lesson').textContent = INTEREST_RESULTS[selectedInterest] || '';
+
+        // 5 score pills
+        const pills = [
+          { label: score.hypothesis  ? '&#10003; Hypothesis'   : '&#10007; Hypothesis',   cls: score.hypothesis  ? 'green'  : '' },
+          { label: `${score.scenarios}/3 Scenarios`, cls: score.scenarios >= 3 ? 'green' : score.scenarios >= 2 ? 'blue' : score.scenarios >= 1 ? 'orange' : '' },
+          { label: score.slider      ? '&#10003; Balance'      : '&#10007; Balance',      cls: score.slider      ? 'green'  : 'orange' },
+          { label: score.experiment  ? '&#10003; Experiment'   : '&#10007; Experiment',   cls: score.experiment  ? 'green'  : 'orange' },
+          { label: score.collab      ? '&#10003; Collab Filter': '&#10007; Collab Filter', cls: score.collab      ? 'green'  : 'orange' },
+        ];
+        document.getElementById('results-score').innerHTML =
+          pills.map((p, i) => `<div class="score-pill ${p.cls}" style="animation-delay:${300 + i * 150}ms">${p.label}</div>`).join('');
+
+        // Transfer-to-self prompt
+        const platformPrompts = {
+          ocean:   'Think about your own feeds &mdash; does TikTok or YouTube ever show you too many ocean/beach videos and forget about other things you like?',
+          space:   'Next time you open YouTube, notice: does it keep showing you space videos? Or does it mix in new topics? That&rsquo;s the exploit/explore balance at work.',
+          volcano: 'Have you ever felt &ldquo;stuck&rdquo; in a loop of similar videos? That&rsquo;s over-exploitation &mdash; now you know how to spot it!',
+          animals: 'Think about Spotify or YouTube: when you like pet videos, do you only get pet videos, or does it try new genres? That&rsquo;s the algorithm deciding how much to explore.',
+          art:     'Next time you see an unexpected recommendation on any app, ask yourself: is this explore mode? Was it a good or bad explore?'
+        };
+        const transferEl = document.getElementById('transfer-text');
+        if (transferEl) transferEl.innerHTML = platformPrompts[selectedInterest] || 'Think about your own feeds &mdash; when did the algorithm get it right or wrong for you?';
+
+        showScreen('screen-results');
+      }
+
+      // ── INIT ─────────────────────────────────────────
+      renderCharGrid();
+    </script>
+    <!-- ── Magic cursor + Three.js background ── -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+      <script>
+      /* No text under 13px: after the page draws (and whenever a step
+         changes), any text smaller than 13px is set to 13px. */
+      (function () {
+        function floor() {
+          document.querySelectorAll("body *").forEach(function (el) {
+            if (!el.childNodes.length) return;
+            var hasText = false;
+            el.childNodes.forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) hasText = true; });
+            if (!hasText) return;
+            if (parseFloat(getComputedStyle(el).fontSize) < 13) el.style.fontSize = "13px";
+          });
+        }
+        window.addEventListener("load", floor);
+        new MutationObserver(function () { clearTimeout(floor._t); floor._t = setTimeout(floor, 60); })
+          .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+      })();
+    </script>
+  </body>
+</html>

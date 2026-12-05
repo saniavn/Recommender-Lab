@@ -1,0 +1,90 @@
+{
+  "user_id": "zoe",
+  "name": "Zoe",
+  "demo": true,
+  "clicked_videos": [
+    "4",
+    "22",
+    "100",
+    "29",
+    "37"
+  ],
+  "disliked_videos": [
+    "5"
+  ],
+  "interaction_log": [
+    {
+      "title": "Volcano Erupting Ash and Lava",
+      "type": "like",
+      "video_path": "videos/4.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "eruption",
+        "lava",
+        "ash"
+      ]
+    },
+    {
+      "title": "Explosive Lava Eruption at Night",
+      "type": "like",
+      "video_path": "videos/22.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "eruption",
+        "lava",
+        "night"
+      ]
+    },
+    {
+      "title": "Glowing Lava Rivers on Volcano",
+      "type": "like",
+      "video_path": "videos/100.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "lava",
+        "eruption",
+        "magma"
+      ]
+    },
+    {
+      "title": "Meditating Before Snowy Mountain",
+      "type": "like",
+      "video_path": "videos/29.mp4",
+      "tags": [
+        "nature",
+        "mountain",
+        "people",
+        "meditation",
+        "snow",
+        "sunset"
+      ]
+    },
+    {
+      "title": "Serene Mountain Lake Landscape",
+      "type": "like",
+      "video_path": "videos/37.mp4",
+      "tags": [
+        "nature",
+        "mountain",
+        "lake",
+        "forest",
+        "landscape"
+      ]
+    },
+    {
+      "title": "Massive Translucent Green Ocean Wave",
+      "type": "dislike",
+      "video_path": "videos/5.mp4",
+      "tags": [
+        "nature",
+        "ocean",
+        "wave",
+        "beach",
+        "water"
+      ]
+    }
+  ]
+}

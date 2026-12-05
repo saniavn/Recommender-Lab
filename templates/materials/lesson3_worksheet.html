@@ -1,0 +1,127 @@
+<p>Name: ______________________ Date: ____________</p>
+<h2 id="part-a--find-the-people-like-mary-app-page-4">Part A – Find the people like Mary (App page 4)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Person</th>
+<th>Likes</th>
+<th>Dislikes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mary</td>
+<td>cat videos, space videos, funny videos</td>
+<td>dog videos</td>
+</tr>
+<tr class="even">
+<td>Leo</td>
+<td>cat videos, space videos, ocean videos, food videos</td>
+<td>–</td>
+</tr>
+<tr class="odd">
+<td>Ava</td>
+<td>cat videos, space videos, ocean videos, volcano videos</td>
+<td>food videos</td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li>Which two topics do Mary, Leo and Ava all like?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="2" type="1">
+<li>Which topic do both Leo and Ava like that Mary has never watched?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="3" type="1">
+<li>What will collaborative filtering try to recommend to Mary first? Why?</li>
+</ol>
+<div class="write"></div>
+
+<h2 id="part-b--calculate-collaborative-scores-app-page-6">Part B – Calculate collaborative scores (App page 6)</h2>
+<p><strong>The rule in this app:</strong> each similar person who liked the video adds the number of videos of that topic they liked. A person only counts if they liked <strong>at least 3</strong> videos of the topic. Topics group related tags: sea and beach videos count as ocean.</p>
+<p>Leo liked 5 ocean videos and 3 food videos. Ava liked 3 ocean videos and 3 volcano videos.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Video</th>
+<th>Topic</th>
+<th>Liked by</th>
+<th>Working</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ocean Turtle Adventure</td>
+<td>ocean</td>
+<td>Leo and Ava</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Coral Reef Adventure</td>
+<td>ocean</td>
+<td>Leo</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Pancakes Stacked with Syrup</td>
+<td>food</td>
+<td>Leo</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Glowing Lava Rivers</td>
+<td>volcano</td>
+<td>Ava</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li>Which video gets the highest score? Why?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="2" type="1">
+<li>When a purple card shows one of the videos in the table, open its score pop-up (red ?). Does the app’s score match yours? If not, which step was different?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="3" type="1">
+<li>Sam liked one art video and also liked this painting video. Does Sam add anything to its score? Why or why not?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="4" type="1">
+<li>What two things did you have to do before Next unlocked? After that, what kinds of videos did the purple cards show first?</li>
+</ol>
+<div class="write"></div>
+
+<h2 id="part-c--reflection">Part C – Reflection</h2>
+<ol type="1">
+<li>How is collaborative filtering different from content-based filtering?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="2" type="1">
+<li>Mary dislikes a music video that Leo and Ava liked. What does the recommender learn? (App page 8)</li>
+</ol>
+<div class="write"></div>
+
+<ol start="3" type="1">
+<li>Is it fair to recommend videos to you because of what other people liked? When could it be unfair?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="4" type="1">
+<li>Nia needs captions to follow videos. Collaborative filtering recommends what Leo and Ava liked, and they never check for captions. How could this serve Nia poorly? What could the app do?</li>
+</ol>
+<div class="write"></div>

@@ -1,0 +1,14 @@
+{# Pieces of a recommendation card shared by the lessons and Exploration,
+   so both sections show them the same way. Import with context:
+   {% from '_cards.html' import from_label with context %} #}
+
+{# "from Sam": who caused a Collaborative recommendation, on the card
+   itself (the score popup still gives the full breakdown). #}
+{% macro from_label(names, topic=None) -%}
+{% if names %}
+<div class="from-label" title="{{ names | join(' and ') }} liked {{ (topic ~ ' ') if topic else '' }}videos like this">
+  <span class="fl-avs" aria-hidden="true">{% for n in names[:3] %}<img src="{{ url_for('static', filename=n ~ '.png') }}" alt="" />{% endfor %}</span>
+  <span class="fl-text">from <strong>{{ names[:2] | join(' &amp; ')|safe }}</strong>{% if names|length > 2 %} +{{ names|length - 2 }}{% endif %}</span>
+</div>
+{% endif %}
+{%- endmacro %}

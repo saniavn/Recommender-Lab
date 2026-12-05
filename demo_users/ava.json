@@ -1,0 +1,145 @@
+{
+  "user_id": "ava",
+  "name": "Ava",
+  "demo": true,
+  "clicked_videos": [
+    "114",
+    "7",
+    "115",
+    "120",
+    "124",
+    "127",
+    "4",
+    "100",
+    "22"
+  ],
+  "disliked_videos": [
+    "136",
+    "138"
+  ],
+  "interaction_log": [
+    {
+      "title": "Cat Rescue Story",
+      "type": "like",
+      "video_path": "videos/Cat_Rescue_Story.mp4",
+      "tags": [
+        "cat",
+        "animal",
+        "rescue"
+      ]
+    },
+    {
+      "title": "Cat Taking City Selfie",
+      "type": "like",
+      "video_path": "videos/7.mp4",
+      "tags": [
+        "animal",
+        "cat",
+        "city",
+        "selfie",
+        "funny",
+        "urban"
+      ]
+    },
+    {
+      "title": "Space Rocket Launch",
+      "type": "like",
+      "video_path": "videos/Space_Rocket_Launch.mp4",
+      "tags": [
+        "space",
+        "rocket",
+        "science"
+      ]
+    },
+    {
+      "title": "Ocean Turtle Adventure",
+      "type": "like",
+      "video_path": "videos/Ocean_Turtle_Adventure.mp4",
+      "tags": [
+        "animal",
+        "ocean",
+        "sea",
+        "turtle"
+      ]
+    },
+    {
+      "title": "Dolphins Swimming Together",
+      "type": "like",
+      "video_path": "videos/Dolphins_Swimming_Together.mp4",
+      "tags": [
+        "ocean",
+        "sea",
+        "animal",
+        "dolphin"
+      ]
+    },
+    {
+      "title": "Clownfish Coral Home",
+      "type": "like",
+      "video_path": "videos/Clownfish_Coral_Home.mp4",
+      "tags": [
+        "ocean",
+        "fish",
+        "reef"
+      ]
+    },
+    {
+      "title": "Volcano Erupting Ash and Lava",
+      "type": "like",
+      "video_path": "videos/4.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "eruption",
+        "lava",
+        "ash"
+      ]
+    },
+    {
+      "title": "Glowing Lava Rivers on Volcano",
+      "type": "like",
+      "video_path": "videos/100.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "lava",
+        "eruption",
+        "magma"
+      ]
+    },
+    {
+      "title": "Explosive Lava Eruption at Night",
+      "type": "like",
+      "video_path": "videos/22.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "eruption",
+        "lava",
+        "night"
+      ]
+    },
+    {
+      "title": "Basketball Player Slam Dunk",
+      "type": "dislike",
+      "video_path": "videos/136.mp4",
+      "tags": [
+        "sport",
+        "basketball",
+        "player"
+      ]
+    },
+    {
+      "title": "Soccer Player Scoring Goal",
+      "type": "dislike",
+      "video_path": "videos/138.mp4",
+      "tags": [
+        "sport",
+        "soccer",
+        "football",
+        "athlete",
+        "goal"
+      ]
+    }
+  ]
+}

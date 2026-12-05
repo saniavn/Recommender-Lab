@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson {{ lesson_num }} Materials — Recommender Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Nunito", sans-serif;
+      color: #1e293b;
+      background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      padding: 0 16px 32px;
+    }
+
+    /* Top bar: back to the Table of Contents, the three sections, start the lesson */
+    .mat-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      border-radius: 14px;
+      padding: 10px 20px;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-toc { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.18); }
+    .btn-start { background: #3aaa35; color: #fff; box-shadow: 0 4px 14px rgba(40, 140, 36, 0.3); }
+    .btn-start:hover { background: #2f8f2b; }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 50px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+    }
+    .tabs button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #475569;
+      background: transparent;
+      border: none;
+      border-radius: 50px;
+      padding: 8px 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tabs button[aria-selected="true"] { background: #f97316; color: #fff; }
+    .tabs a.slides-link {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #475569;
+      text-decoration: none;
+      padding: 8px 18px;
+      border-radius: 50px;
+    }
+    .tabs a.slides-link:hover { background: #ffedd5; }
+
+    /* The page itself */
+    .sheet {
+      max-width: 1100px;
+      margin: 4px auto 0;
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      padding: clamp(20px, 3vw, 40px) clamp(20px, 4vw, 56px);
+    }
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .kicker {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 50px;
+      background: #22c55e;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 900;
+    }
+    h1 { margin: 8px 0 2px; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 900; color: #1e1b4b; }
+    .sub { margin: 0; color: #9a3412; font-size: 1.1rem; font-weight: 900; }
+    .btn-print { background: #fff7ed; color: #9a3412; border-color: #fdba74; font-size: 0.95rem; padding: 8px 16px; }
+
+    .section { display: none; margin-top: 18px; }
+    .section.active { display: block; }
+    .section h2 {
+      margin: 28px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 3px solid #fed7aa;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #9a3412;
+    }
+    .section h2:first-child { margin-top: 6px; }
+    .section h3 { margin: 20px 0 6px; font-size: 1.1rem; font-weight: 900; color: #1e1b4b; }
+    .section p, .section li { font-size: 1.02rem; line-height: 1.55; }
+    .section ul, .section ol { padding-left: 24px; }
+    .section li { margin-bottom: 4px; }
+    .section table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 0.98rem; }
+    .section th, .section td { border: 1.5px solid #e2e8f0; padding: 9px 12px; text-align: left; vertical-align: top; line-height: 1.45; }
+    .section thead th { background: #fff7ed; color: #9a3412; font-weight: 900; }
+    .section thead tr:has(th:empty:first-child + th:empty:last-child) { display: none; }   /* blank header of the overview table */
+    .section tbody tr:nth-child(even) td { background: #fafafa; }
+    .section td:first-child { white-space: nowrap; }
+    .section .write {
+      height: 34px;
+      border-bottom: 1.5px solid #94a3b8;
+      margin: 0 0 12px;
+    }
+    /* lesson plan: standards table and the activity table */
+    .section table.std td:first-child { white-space: normal; width: 24%; }
+    .section table.std td:last-child { width: 17%; }
+    .section table.flow { font-size: 0.9rem; }
+    .section table.flow th:nth-child(-n+3), .section table.flow td:nth-child(-n+3) { width: 1%; white-space: nowrap; }
+    .section table.flow td:nth-child(n+4) { min-width: 180px; }
+    .section table.flow p { font-size: inherit; margin: 0 0 6px; line-height: 1.45; }
+    .section table.flow p:last-child { margin-bottom: 0; }
+    .section .note { background: #fff7ed; border: 1.5px solid #fed7aa; padding: 10px 14px; border-radius: 10px; }
+    /* worksheet tables: room to write */
+    #sec-worksheet td { height: 40px; }
+    #sec-worksheet td:first-child { white-space: normal; }
+
+
+    /* Pre- and Post-Assessment: numbered questions, letter circles, pictures */
+    .section .q-name { font-weight: 800; }
+    .section .q-intro { font-weight: 700; color: #475569; }
+    .section ol.quiz { padding-left: 0; list-style: none; counter-reset: q; margin: 14px 0 0; }
+    .section ol.quiz > li.q {
+      counter-increment: q;
+      position: relative;
+      padding: 14px 16px 12px 56px;
+      margin: 0 0 14px;
+      border: 2px solid #fed7aa;
+      border-radius: 14px;
+      background: #fffaf5;
+    }
+    .section ol.quiz > li.q::before {
+      content: counter(q);
+      position: absolute;
+      left: 14px;
+      top: 13px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #f97316;
+      color: #fff;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .section .q-stem { margin: 2px 0 10px; font-size: 1.08rem; font-weight: 800; color: #1e1b4b; }
+    .section .q-pic { margin: 4px 0 12px; }
+    .section .q-pic img { display: block; max-width: min(100%, 620px); height: auto; border-radius: 10px; border: 1.5px solid #e2e8f0; }
+    .section .q-pic img[alt^="A picture from a video"],
+    .section .q-pic img[alt^="Mary's profile map"] { max-width: min(100%, 380px); }
+    .section table.q-data { width: auto; min-width: min(100%, 460px); margin: 4px 0 12px; font-size: 0.98rem; }
+    .section table.q-data th, .section table.q-data td { padding: 6px 14px; text-align: center; }
+    .section table.q-data th:first-child, .section table.q-data td:first-child { text-align: left; }
+    .section .q-box { margin: 2px 0 10px; padding: 8px 12px; background: #fff; border: 1.5px solid #fed7aa; border-radius: 10px; }
+    .section ul.q-opts { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .section ul.q-opts li { display: flex; align-items: center; gap: 10px; margin: 0; }
+    .section .q-letter {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border: 2px solid #94a3b8;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #334155;
+      background: #fff;
+    }
+    .section details.teacher-key {
+      margin-top: 22px;
+      border: 2px dashed #93c5fd;
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: #eff6ff;
+    }
+    .section details.teacher-key summary { cursor: pointer; font-weight: 900; color: #1d4ed8; }
+    .section details.teacher-key td:first-child { white-space: nowrap; }
+
+    @media (max-width: 700px) {
+      .mat-bar { justify-content: center; }
+      .section td:first-child { white-space: normal; }
+    }
+
+    /* Print: only the open section, no buttons, no background */
+    @media print {
+      body { background: none; padding: 0; }
+      .mat-bar, .btn-print { display: none !important; }
+      .sheet { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+      .section h2 { break-after: avoid; }
+      .section table { break-inside: auto; }
+      .section tr { break-inside: avoid; page-break-inside: avoid; }
+      .section thead { display: table-header-group; }
+      .section h2, .section h3 { break-after: avoid; page-break-after: avoid; }
+      .section p, .section li { orphans: 3; widows: 3; }
+      .section ol.quiz > li.q { break-inside: avoid; page-break-inside: avoid; background: none; }
+      .section details.teacher-key { display: none; }   /* students get the questions only */
+    }
+  </style>
+  {% include '_lab_styles.html' %}
+</head>
+<body class="lab-page lesson-materials">
+  <div class="mat-bar">
+    <a class="btn btn-toc" href="{{ toc_url }}">&#9776; Back to Table of Contents</a>
+    <div class="tabs" role="tablist" aria-label="Lesson materials">
+      <button type="button" role="tab" data-sec="plan" aria-selected="false">Lesson Plan</button>
+      <button type="button" role="tab" data-sec="pre" aria-selected="false">Pre-Assessment</button>
+      <button type="button" role="tab" data-sec="worksheet" aria-selected="false">Student Worksheet</button>
+      <button type="button" role="tab" data-sec="post" aria-selected="false">Post-Assessment</button>
+      <button type="button" role="tab" data-sec="rubric" aria-selected="false">Rubric</button>
+      {% if slides_url %}<a class="slides-link" href="{{ slides_url }}" target="_blank" rel="noopener">Slides &#8599;</a>{% endif %}
+    </div>
+    <a class="btn btn-start" href="{{ start_url }}">Start Lesson {{ lesson_num }} &#8594;</a>
+  </div>
+
+  <main class="sheet">
+    <div class="sheet-head">
+      <div>
+        <span class="kicker">Lesson {{ lesson_num }}</span>
+        <h1>{{ lesson_name }}</h1>
+        <p class="sub" id="sec-title">Lesson Plan</p>
+      </div>
+      <button type="button" class="btn btn-print" onclick="window.print()">&#128424;&#65039; Print this page</button>
+    </div>
+
+    <section class="section" id="sec-plan" data-title="Lesson Plan">
+      {% include 'materials/lesson' ~ lesson_num ~ '_plan.html' %}
+    </section>
+    <section class="section" id="sec-pre" data-title="Pre-Assessment (before the lesson)">
+      {% include 'materials/lesson' ~ lesson_num ~ '_pre.html' %}
+    </section>
+    <section class="section" id="sec-worksheet" data-title="Student Worksheet">
+      {% include 'materials/lesson' ~ lesson_num ~ '_worksheet.html' %}
+    </section>
+    <section class="section" id="sec-post" data-title="Post-Assessment (after the lesson)">
+      {% include 'materials/lesson' ~ lesson_num ~ '_post.html' %}
+    </section>
+    <section class="section" id="sec-rubric" data-title="Rubric and Answer Key">
+      {% include 'materials/lesson' ~ lesson_num ~ '_rubric.html' %}
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll(".tabs button[data-sec]");
+      function show(sec) {
+        tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.sec === sec)));
+        document.querySelectorAll(".section").forEach((s) => {
+          const on = s.id === "sec-" + sec;
+          s.classList.toggle("active", on);
+          if (on) document.getElementById("sec-title").textContent = s.dataset.title;
+        });
+        const url = new URL(location.href);
+        url.searchParams.set("section", sec);
+        history.replaceState(null, "", url);
+      }
+      tabs.forEach((t) => t.addEventListener("click", () => { show(t.dataset.sec); window.scrollTo(0, 0); }));
+      show({{ section | tojson }});
+    })();
+  </script>
+</body>
+</html>

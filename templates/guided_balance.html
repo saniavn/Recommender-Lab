@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Finding the Balance - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Nunito", sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #eef2ec;
+        /* background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed; */
+        background-size: cover;
+        /* Tighter padding to maximize screen space */
+        padding: 10px 14px;
+        padding-top: 42px;
+      }
+
+      /* ── PROGRESS BAR CSS ── */
+      .lesson-progress-bar {
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-text {
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+      }
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        border-radius: 3px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.4rem, 2vw, 1.8rem);
+        margin-top: 0;
+        margin-bottom: 8px;
+        font-weight: 900;
+        color: #1a1a1a;
+        text-align: center;
+      }
+
+      .big-panel {
+        width: 100%;
+        max-width: 1100px;
+        background: rgba(255, 248, 220, 0.94);
+        border: 1.5px solid #5a5a5a;
+        border-radius: 20px;
+        /* Significantly reduced padding to save vertical space */
+        padding: 14px 24px 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      }
+
+      .balance-title {
+        text-align: center;
+        font-size: clamp(1rem, 1.8vw, 1.25rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 12px;
+      }
+
+      .two-cards {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+      }
+      .concept-card {
+        flex: 1;
+        background: #fff;
+        border-radius: 12px;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .concept-card.exploit {
+        border: 2px solid #f59e0b;
+        background: #fff7ec;
+      }
+      .concept-card.explore {
+        border: 2px solid #2f6fb0;
+        background: #eef5fc;
+      }
+
+      .concept-card h3 {
+        font-size: clamp(1rem, 1.5vw, 1.15rem);
+        font-weight: 900;
+        margin-bottom: 6px;
+      }
+      .concept-card.exploit h3 {
+        color: #b45309;
+      }
+      .concept-card.explore h3 {
+        color: #1e40af;
+      }
+
+      .concept-card p {
+        font-size: clamp(0.85rem, 1.2vw, 0.95rem);
+        font-weight: 700;
+        color: #1a1a1a;
+        line-height: 1.35;
+        margin-bottom: 4px;
+      }
+      .face {
+        font-size: 1.3rem;
+        margin-top: 4px;
+      }
+
+      .tags-example {
+        margin-top: 14px;
+        background: #fff;
+        border: 2px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 12px 16px;
+      }
+      .tags-example h3 {
+        text-align: center;
+        font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 4px;
+      }
+      .tags-example .sub {
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 10px;
+      }
+      .ba-row {
+        display: flex;
+        /* stretch (not center) so both columns are always the same height */
+        align-items: stretch;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .ba-col {
+        flex: 1;
+        min-width: 220px;
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+      }
+      .ba-col .ba-label {
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #334155;
+        margin-bottom: 2px;
+      }
+      .ba-col .ba-vid {
+        font-weight: 800;
+        color: #64748b;
+        font-size: 0.8rem;
+        margin-bottom: 8px;
+      }
+      .ba-tags {
+        display: flex;
+        flex-wrap: wrap;
+        /* Row gap is larger so the "NEW" badge never overlaps the row above. */
+        gap: 12px 6px;
+        justify-content: center;
+        /* Capped height + scroll keeps both columns the same size however many
+           tags the student adds. Extra top/right padding so the absolutely
+           positioned NEW badge isn't clipped by the scroll container. */
+        max-height: 118px;
+        overflow-y: auto;
+        padding: 10px 6px 4px;
+        align-content: flex-start;
+        flex: 1;
+      }
+      .ba-tags::-webkit-scrollbar {
+        width: 8px;
+      }
+      .ba-tags::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+      .ba-tags::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .ba-tag {
+        padding: 1px 8px;
+        border-radius: 8px;
+        font-weight: 800;
+        font-size: 0.75rem;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+      }
+      /* Tags carried over from Lesson 1 are muted in the "after" column, so the
+         only thing that reads as green-and-bold is what the student just added. */
+      .ba-col.after .ba-tag {
+        background: #f1f5f9;
+        color: #94a3b8;
+        border-color: #e2e8f0;
+      }
+      .ba-col.after .ba-tag.new {
+        background: #bbf7d0;
+        color: #14532d;
+        border: 2px solid #22c55e;
+        position: relative;
+        animation: pulseNew 1.1s ease-in-out infinite;
+      }
+      /* Must re-state this here: the muting rule above has the same specificity
+         and would otherwise grey out the disliked tags too. */
+      .ba-col.after .ba-tag.new-dislike {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid #ef4444;
+        position: relative;
+        animation: pulseNew 1.1s ease-in-out infinite;
+      }
+      .ba-legend {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #64748b;
+        margin-bottom: 8px;
+      }
+      .ba-legend .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        margin-right: 3px;
+        vertical-align: -1px;
+      }
+      .ba-legend .dot.old {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+      }
+      .ba-legend .dot.fresh {
+        background: #bbf7d0;
+        border: 1px solid #22c55e;
+      }
+      .ba-legend .dot.avoid {
+        background: #fee2e2;
+        border: 1px solid #ef4444;
+      }
+      .ba-empty {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #94a3b8;
+        font-style: italic;
+        margin-bottom: 8px;
+      }
+      .ba-tag.new-dislike {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid #ef4444;
+        position: relative;
+        animation: pulseNew 1.1s ease-in-out infinite;
+      }
+      .ba-tag.new::after,
+      .ba-tag.new-dislike::after {
+        content: "NEW";
+        position: absolute;
+        top: -10px;
+        right: -8px;
+        background: #e11d48;
+        color: #fff;
+        font-size: 0.55rem;
+        font-weight: 900;
+        padding: 1px 5px;
+        border-radius: 6px;
+      }
+      @keyframes pulseNew {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+      .ba-arrow {
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: #2f6fb0;
+        flex: 0 0 auto;
+      }
+      .ba-caption {
+        text-align: center;
+        margin-top: 8px;
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #1e40af;
+      }
+
+      .balance-note {
+        margin-top: 14px;
+        background: #dcfce7;
+        border: 2px solid #4ade80;
+        border-radius: 10px;
+        padding: 10px 16px;
+        text-align: center;
+        font-size: clamp(0.9rem, 1.3vw, 1.05rem);
+        font-weight: 800;
+        color: #166534;
+        line-height: 1.35;
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 1100px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+      }
+
+      /* Same size / colour as the Back + Next buttons on every other page */
+      .nav-back-btn,
+      .btn-next {
+        display: inline-block;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 60px;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+      .nav-back-btn {
+        background: #8b5cf6;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        /* now an <a>, so kill the underline */
+        text-decoration: none;
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+      .btn-next {
+        background: #3aaa35;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 900px) {
+        .two-cards {
+          flex-direction: column;
+          gap: 10px;
+        }
+        .ba-arrow {
+          transform: rotate(90deg);
+        }
+        .ba-row {
+          flex-direction: column;
+        }
+      }
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding: 44px 14px 10px;
+      }
+
+      .lesson-progress-bar {
+        top: 8px;
+        max-width: calc(100vw - 20px);
+        padding: 5px 10px;
+      }
+
+      .lp-text {
+        font-size: 0.84rem;
+        white-space: nowrap;
+      }
+
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        flex-shrink: 1;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.35rem, 1.9vw, 1.75rem);
+        margin-top: 0;
+        margin-bottom: 7px;
+        line-height: 1.15;
+        flex-shrink: 0;
+      }
+
+      .big-panel {
+        width: 100%;
+        max-width: 1100px;
+        flex: 0 0 auto;
+        min-width: 0;
+        padding: 12px 20px 14px;
+        border-radius: 18px;
+      }
+
+      .balance-title {
+        font-size: clamp(0.95rem, 1.45vw, 1.12rem);
+        margin-bottom: 9px;
+        line-height: 1.25;
+      }
+
+      .two-cards {
+        gap: 12px;
+      }
+
+      .concept-card {
+        min-width: 0;
+        padding: 10px 13px;
+      }
+
+      .concept-card h3 {
+        font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+        margin-bottom: 4px;
+      }
+
+      .concept-card p {
+        font-size: clamp(0.82rem, 1.05vw, 0.92rem);
+        line-height: 1.28;
+      }
+
+      .face {
+        font-size: 1.15rem;
+        margin-top: 2px;
+      }
+
+      .tags-example {
+        margin-top: 10px;
+        padding: 9px 12px;
+      }
+
+      .tags-example h3 {
+        font-size: clamp(0.9rem, 1.25vw, 1rem);
+        margin-bottom: 3px;
+      }
+
+      .tags-example .sub {
+        font-size: 0.78rem;
+        margin-bottom: 7px;
+        line-height: 1.25;
+      }
+
+      .ba-row {
+        gap: 10px;
+        flex-wrap: nowrap;
+      }
+
+      .ba-col {
+        min-width: 0;
+        padding: 7px 10px;
+      }
+
+      .ba-col .ba-label {
+        font-size: 0.78rem;
+      }
+
+      .ba-col .ba-vid {
+        font-size: 0.74rem;
+        margin-bottom: 5px;
+      }
+
+      .ba-tags {
+        max-height: 94px;
+        gap: 10px 5px;
+        padding: 9px 5px 3px;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+      }
+
+      .ba-tag {
+        padding: 1px 7px;
+        font-size: 0.69rem;
+      }
+
+      .ba-legend {
+        font-size: 0.66rem;
+        margin-bottom: 5px;
+      }
+
+      .ba-empty {
+        font-size: 0.72rem;
+        margin-bottom: 5px;
+      }
+
+      .ba-arrow {
+        font-size: 1.25rem;
+      }
+
+      .ba-caption {
+        margin-top: 6px;
+        font-size: 0.76rem;
+        line-height: 1.25;
+      }
+
+      .balance-note {
+        margin-top: 9px;
+        padding: 8px 12px;
+        font-size: clamp(0.82rem, 1.1vw, 0.95rem);
+        line-height: 1.28;
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 1100px;
+        flex-shrink: 0;
+        margin-top: 7px;
+        padding-bottom: 2px;
+      }
+
+      .nav-back-btn,
+      .btn-next {
+        font-size: clamp(1.3rem, 1.55vw, 1.65rem);
+        padding: 9px 42px;
+        border-radius: 12px;
+        white-space: nowrap;
+        text-align: center;
+      }
+
+      @media (max-width: 1000px) and (min-width: 901px) {
+        .big-panel {
+          padding: 11px 16px 13px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding-left: 38px;
+          padding-right: 38px;
+        }
+      }
+
+      @media (max-width: 900px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          padding: 44px 10px 10px;
+        }
+
+        .big-panel {
+          flex: none;
+        }
+
+        .two-cards {
+          flex-direction: column;
+          gap: 9px;
+        }
+
+        .ba-row {
+          flex-direction: column;
+          flex-wrap: nowrap;
+        }
+
+        .ba-arrow {
+          transform: rotate(90deg);
+        }
+
+        .ba-col {
+          width: 100%;
+        }
+
+        .ba-tags {
+          max-height: 130px;
+        }
+
+        .footer-row {
+          gap: 10px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          flex: 1 1 0;
+          padding: 11px 18px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding: 43px 8px 10px;
+        }
+
+        h1.page-title {
+          font-size: 1.2rem;
+        }
+
+        .big-panel {
+          padding: 10px 9px 12px;
+          border-radius: 16px;
+        }
+
+        .balance-title {
+          font-size: 0.92rem;
+        }
+
+        .concept-card {
+          padding: 9px 10px;
+        }
+
+        .concept-card h3 {
+          font-size: 0.96rem;
+        }
+
+        .concept-card p {
+          font-size: 0.82rem;
+        }
+
+        .tags-example {
+          padding: 8px 9px;
+        }
+
+        .tags-example .sub {
+          font-size: 0.74rem;
+        }
+
+        .balance-note {
+          font-size: 0.82rem;
+        }
+
+        .footer-row {
+          gap: 8px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 10px 12px;
+          font-size: 1.16rem;
+        }
+
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 5px 8px;
+        }
+
+        .lp-seg {
+          width: clamp(14px, 5vw, 30px);
+        }
+
+        .lp-text {
+          font-size: 0.72rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        h1.page-title {
+          font-size: 1.08rem;
+        }
+
+        .footer-row {
+          gap: 6px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 9px 8px;
+          font-size: 1.04rem;
+        }
+
+        .lp-seg {
+          width: 13px;
+        }
+
+        .lp-text {
+          font-size: 0.66rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (min-width: 901px) and (max-height: 650px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        .nav-back-btn:hover,
+        .btn-next:hover {
+          transform: none;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .ba-arrow {
+          width: 100%;
+          height: 28px;
+          margin: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transform: none;
+          font-size: 0;
+          line-height: 1;
+          flex: 0 0 28px;
+        }
+
+        .ba-arrow::after {
+          content: "↓";
+          display: block;
+          font-size: 1.5rem;
+          font-weight: 900;
+          color: #2f6fb0;
+          line-height: 1;
+        }
+      }
+
+      /* Laptop and desktop: fill the window like the Lesson 1 pages. The two
+         sections share the spare height and the card text uses the shared
+         body size. */
+      @media (min-width: 901px) and (min-height: 651px) {
+        body.guided-balance > .big-panel {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        body.guided-balance .two-cards {
+          flex: 1 1 auto;
+          align-items: stretch;
+        }
+        body.guided-balance .concept-card {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 8px;
+          padding: 18px 22px;
+        }
+        body.guided-balance .concept-card h3 {
+          font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+        }
+        body.guided-balance .concept-card p {
+          font-size: var(--lab-text);
+          line-height: 1.45;
+        }
+        body.guided-balance .concept-card .face {
+          font-size: 2rem;
+        }
+        body.guided-balance .tags-example {
+          flex: 1.2 1 auto;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+        body.guided-balance .tags-example h3 {
+          font-size: clamp(1.1rem, 1.4vw, 1.3rem);
+        }
+        body.guided-balance .balance-note {
+          font-size: var(--lab-text);
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+    <style>
+      /* ===== Mary's faces + no empty bands =====
+         The two cards show sad Mary beside the text; the balance box shows
+         happy Mary. The profile panel fills the height that is left, and
+         its Before / After boxes grow with it, so there are no empty bands. */
+      html body.guided-balance.lab-guided .big-panel {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(8px, 1.4vh, 16px);
+      }
+      html body.guided-balance.lab-guided .balance-title { margin: 0; }
+      html body.guided-balance.lab-guided .two-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(10px, 1.4vw, 18px);
+        flex: 0 0 auto;
+        margin: 0;
+      }
+      html body.guided-balance.lab-guided .concept-card {
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        gap: clamp(10px, 1.4vw, 20px);
+        text-align: left;
+        height: auto;
+        min-height: 0;
+        padding: clamp(10px, 1.6vh, 20px) clamp(12px, 1.4vw, 22px);
+      }
+      html body.guided-balance.lab-guided .mary-face {
+        flex: 0 0 auto;
+        width: clamp(90px, 16vh, 180px);
+        height: clamp(90px, 16vh, 180px);
+        object-fit: contain;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.75);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+      html body.guided-balance.lab-guided .concept-card.exploit .mary-face { border: 3px solid #f59e0b; }
+      html body.guided-balance.lab-guided .concept-card.explore .mary-face { border: 3px solid #2563eb; }
+      html body.guided-balance.lab-guided .cc-text { min-width: 0; }
+      html body.guided-balance.lab-guided .concept-card h3 {
+        text-align: left;
+        font-size: clamp(1.1rem, 2.4vh, 1.45rem);
+        margin: 0 0 6px;
+      }
+      html body.guided-balance.lab-guided .concept-card p {
+        text-align: left;
+        font-size: clamp(0.875rem, 1.9vh, 1.1rem);
+        line-height: 1.4;
+        margin: 0;
+      }
+      html body.guided-balance.lab-guided .cc-mood {
+        margin-top: 8px;
+        font-size: clamp(0.8125rem, 1.7vh, 1rem);
+        font-weight: 800;
+        color: #475569;
+      }
+      html body.guided-balance.lab-guided .concept-card.exploit .cc-mood strong { color: #b45309; }
+      html body.guided-balance.lab-guided .concept-card.explore .cc-mood strong { color: #1d4ed8; }
+
+      html body.guided-balance.lab-guided .tags-example {
+        flex: 1 1 auto;
+        min-height: 190px;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      html body.guided-balance.lab-guided .ba-row {
+        flex: 1 1 auto;
+        min-height: 96px;
+        align-items: stretch;
+      }
+      html body.guided-balance.lab-guided .ba-col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      html body.guided-balance.lab-guided .ba-col .ba-tags {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        align-content: safe center;
+      }
+      html body.guided-balance.lab-guided .ba-arrow { align-self: center; }
+      html body.guided-balance.lab-guided .ba-tag {
+        font-size: clamp(0.8125rem, 1.7vh, 1.05rem);
+        padding: 2px clamp(7px, 0.9vh, 11px);
+      }
+      html body.guided-balance.lab-guided .ba-col .ba-tags { gap: clamp(10px, 1.4vh, 16px) clamp(5px, 0.7vh, 8px); }
+
+      html body.guided-balance.lab-guided .balance-note {
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 1.4vw, 20px);
+        text-align: left;
+        margin: 0;
+        flex: 0 0 auto;
+        padding: clamp(8px, 1.2vh, 14px) clamp(12px, 1.4vw, 22px);
+        font-size: clamp(0.875rem, 1.8vh, 1.05rem);
+        line-height: 1.4;
+      }
+      html body.guided-balance.lab-guided .balance-note .mary-face {
+        width: clamp(70px, 10vh, 120px);
+        height: clamp(70px, 10vh, 120px);
+        border: 3px solid #22c55e;
+      }
+      html body.guided-balance.lab-guided .balance-note .cc-mood strong { color: #15803d; }
+
+      @media (max-width: 700px) {
+        html body.guided-balance.lab-guided .two-cards { grid-template-columns: 1fr; }
+        html body.guided-balance.lab-guided .mary-face { width: 80px; height: 80px; }
+      }
+
+      /* Larger labels (they were 9-12px), and a bigger "balanced" picture:
+         the balance is the main point of this page. */
+      html body.guided-balance.lab-guided .ba-col .ba-label { font-size: 1.05rem; }
+      html body.guided-balance.lab-guided .ba-col .ba-vid { font-size: 0.95rem; }
+      html body.guided-balance.lab-guided .ba-legend { font-size: 0.875rem; }
+      html body.guided-balance.lab-guided .ba-legend .dot { width: 11px; height: 11px; }
+      html body.guided-balance.lab-guided .ba-tag.new::after,
+      html body.guided-balance.lab-guided .ba-tag.new-dislike::after {
+        font-size: 0.8125rem;
+        top: -13px;
+        padding: 1px 6px;
+      }
+      html body.guided-balance.lab-guided .ba-caption { font-size: 0.95rem; }
+      html body.guided-balance.lab-guided .ba-col .ba-tags { padding-top: 8px; }
+      /* The two "too much" faces get a little smaller and the balanced one
+         bigger, so the balanced one stands out without the page growing. */
+      html body.guided-balance.lab-guided .concept-card .mary-face {
+        width: clamp(72px, 12vh, 140px);
+        height: clamp(72px, 12vh, 140px);
+      }
+      html body.guided-balance.lab-guided .balance-note .mary-face {
+        width: clamp(100px, 16vh, 180px);
+        height: clamp(100px, 16vh, 180px);
+        border: 4px solid #22c55e;
+      }
+      html body.guided-balance.lab-guided .balance-note {
+        padding-top: clamp(6px, 1vh, 12px);
+        padding-bottom: clamp(6px, 1vh, 12px);
+      }
+      html body.guided-balance.lab-guided .balance-note .bn-text {
+        font-size: clamp(0.95rem, 1.9vh, 1.15rem);
+        line-height: 1.35;
+      }
+      html body.guided-balance.lab-guided .balance-note .cc-mood { font-size: 1rem; }
+    </style>
+  </head>
+  <body class="lab-page guided-balance lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 2</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title">Finding the Balance</h1>
+
+    <div class="big-panel">
+      <h2 class="balance-title">
+        Too much of either setting (Exploit or Explore) can hurt Mary's
+        experience.
+      </h2>
+
+      <div class="two-cards">
+        <div class="concept-card exploit">
+          <img class="mary-face" src="{{ url_for('static', filename='mary_sad.png') }}" alt="Mary looking bored" />
+          <div class="cc-text">
+            <h3>High Exploit</h3>
+            <p>
+              Mary only ever sees the same kinds of videos she already likes.
+              She's comfortable at first, but she never discovers anything new,
+              so she gets <strong>bored</strong> and might stop watching.
+            </p>
+            <div class="cc-mood">Mary feels: <strong>bored</strong></div>
+          </div>
+        </div>
+
+        <div class="concept-card explore">
+          <img class="mary-face" src="{{ url_for('static', filename='mary_sad.png') }}" alt="Mary looking disappointed" />
+          <div class="cc-text">
+            <h3>High Explore</h3>
+            <p>
+              Mary keeps getting brand-new videos that don't match her tastes.
+              Too many misses in a row and she gets <strong>disappointed</strong>
+              and might stop watching too.
+            </p>
+            <div class="cc-mood">Mary feels: <strong>disappointed</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tags-example">
+        <h3>What your experiment added to Mary's profile</h3>
+        {% if has_new %}
+        <p class="sub">
+          Because of the videos <strong>you</strong> liked, brand-new tags
+          joined Mary's profile — that's how the system discovers new interests.
+        </p>
+        {% else %}
+        <p class="sub">
+          You didn't add any new interests this time. Go back and
+          <strong>like an explore (blue) video</strong> to teach Mary something
+          new!
+        </p>
+        {% endif %}
+        <div class="ba-row">
+          <div class="ba-col">
+            <div class="ba-label">Before your experiment</div>
+            <div class="ba-vid">Mary's original profile</div>
+            <div class="ba-tags">
+              {% for t in before_tags %}<span class="ba-tag">{{ t }}</span>{%
+              endfor %}
+            </div>
+          </div>
+          <div class="ba-arrow">&#8594;</div>
+          <div class="ba-col after">
+            <div class="ba-label">After your experiment</div>
+            <div class="ba-vid">Mary's updated profile</div>
+            {% if has_new %}
+            <div class="ba-legend">
+              <span class="dot fresh"></span>green = you liked{% if
+              new_dislike_tags %} &nbsp;·&nbsp;
+              <span class="dot avoid"></span>red = you disliked{% endif %}
+              &nbsp;·&nbsp; <span class="dot old"></span>grey = already there
+            </div>
+            {% else %}
+            <div class="ba-empty">Nothing new yet — same as before</div>
+            {% endif %}
+            <div class="ba-tags">
+              {% for t in after_tags %}<span
+                class="ba-tag {{ 'new' if t.is_new }}"
+                >{{ t.tag }}</span
+              >{% endfor %} {% for t in new_dislike_tags %}<span
+                class="ba-tag new-dislike"
+                >{{ t }}</span
+              >{% endfor %}
+            </div>
+          </div>
+        </div>
+        {% if new_like_tags or new_dislike_tags %}
+        <div class="ba-caption">
+          {% if new_like_tags %}New interest{{ 's' if new_like_tags|length != 1
+          }}:
+          <strong>{{ new_like_tags | join(', ') }}</strong>{% endif %}{% if
+          new_like_tags and new_dislike_tags %} &nbsp;·&nbsp; {% endif %}{% if
+          new_dislike_tags %}Now avoids:
+          <strong>{{ new_dislike_tags | join(', ') }}</strong>{% endif %}, this
+          shapes what Mary gets recommended next.
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="balance-note">
+        <img class="mary-face" src="{{ url_for('static', filename='mary_happy.png') }}" alt="Mary looking happy" />
+        <div class="bn-text">
+          A recommender <strong>balances</strong> both: The goal is to keep Mary
+          happy by showing videos she is likely to enjoy (Exploit), while offering
+          just enough new choices to help the AI learn more about her (Explore)
+          and discover new interests, without disappointing her.
+          <div class="cc-mood">Mary feels: <strong>happy</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+    </div>
+  </body>
+</html>

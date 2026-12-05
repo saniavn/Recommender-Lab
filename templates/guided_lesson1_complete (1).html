@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lesson 1 Complete — BanditExplorer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        overflow: hidden;
+        padding: 44px 14px 12px;
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: calc(100vw - 20px);
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 10px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+        flex-shrink: 1;
+      }
+
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 1100px;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 24px;
+        box-shadow: 0 8px 48px rgba(0, 0, 0, 0.13);
+        padding: 24px 32px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+        animation: fadeUp 0.6s ease both;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .header {
+        text-align: left;
+        flex: 1.1 1 0;
+        min-width: 0;
+      }
+
+      .badge-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .check-circle {
+        width: 42px;
+        height: 42px;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+      }
+
+      .tag {
+        display: inline-block;
+        background: #f0fdf4;
+        color: #16a34a;
+        font-size: 0.82rem;
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 5px 14px;
+      }
+
+      .header h1 {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 4px;
+        margin-bottom: 10px;
+        font-weight: 900;
+        color: #1e1b4b;
+        line-height: 1.1;
+      }
+
+      .header .sub {
+        font-size: clamp(0.96rem, 1.2vw, 1.12rem);
+        color: #4b5563;
+        font-weight: 700;
+        line-height: 1.42;
+        margin-bottom: 16px;
+      }
+
+      .visual-key {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .key-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #f8fafc;
+        padding: 9px 13px;
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        transition: transform 0.2s;
+      }
+
+      .key-item:hover {
+        transform: translateX(4px);
+      }
+
+      .icon-box {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        flex-shrink: 0;
+      }
+
+      .icon-green {
+        background: #bbf7d0;
+        border: 3px solid #86efac;
+      }
+
+      .icon-red {
+        background: #fecaca;
+        border: 3px solid #fca5a5;
+      }
+
+      .icon-white {
+        background: #ffffff;
+        border: 3px solid #cbd5e1;
+      }
+
+      .key-text {
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        line-height: 1.22;
+      }
+
+      .key-text strong {
+        font-size: 1.05rem;
+        font-weight: 900;
+        display: block;
+        margin-bottom: 1px;
+      }
+
+      .text-green {
+        color: #16a34a;
+      }
+
+      .text-red {
+        color: #dc2626;
+      }
+
+      .text-gray {
+        color: #4b5563;
+      }
+
+      .map-container {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .map-wrap {
+        width: min(100%, 420px);
+        max-width: 420px;
+        max-height: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 0;
+        overflow: visible;
+        box-shadow: none;
+        border: none;
+        background: transparent;
+      }
+
+      #summary-map {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 1100px;
+        gap: 16px;
+        flex-shrink: 0;
+        margin-top: 0;
+        padding-bottom: 4px;
+      }
+
+      .btn-group-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .nav-back-btn,
+      .btn-next {
+        display: inline-block;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.35rem, 1.6vw, 1.75rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 48px;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        white-space: nowrap;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-next {
+        background: #3aaa35;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 1050px) and (min-width: 901px) {
+        .stage {
+          padding: 20px 24px;
+          gap: 22px;
+        }
+
+        .header .sub {
+          font-size: 0.96rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 380px);
+          max-width: 380px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (max-width: 900px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+          padding: 44px 12px 12px;
+        }
+
+        .stage {
+          flex: none;
+          flex-direction: column;
+          padding: 20px;
+          gap: 18px;
+        }
+
+        .header {
+          width: 100%;
+          text-align: center;
+        }
+
+        .badge-row {
+          justify-content: center;
+        }
+
+        .visual-key {
+          width: 100%;
+          text-align: left;
+        }
+
+        .map-container {
+          width: 100%;
+          flex: none;
+        }
+
+        .map-wrap {
+          flex: none;
+          width: min(100%, 400px);
+          max-width: 400px;
+          max-height: none;
+        }
+
+        .bottom {
+          gap: 12px;
+        }
+
+        .btn-group-right {
+          flex: 1 1 0;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          flex: 1 1 0;
+          padding: 12px 24px;
+        }
+
+        .btn-group-right .btn-next {
+          width: 100%;
+        }
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding: 43px 8px 10px;
+        }
+
+        .stage {
+          padding: 16px 12px;
+          gap: 14px;
+          border-radius: 18px;
+        }
+
+        .header h1 {
+          font-size: 1.4rem;
+          margin-bottom: 8px;
+        }
+
+        .header .sub {
+          font-size: 0.93rem;
+          line-height: 1.38;
+          margin-bottom: 12px;
+        }
+
+        .visual-key {
+          gap: 7px;
+        }
+
+        .key-item {
+          padding: 8px 10px;
+          gap: 9px;
+        }
+
+        .icon-box {
+          width: 30px;
+          height: 30px;
+        }
+
+        .key-text {
+          font-size: 0.86rem;
+        }
+
+        .key-text strong {
+          font-size: 0.96rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 340px);
+          max-width: 340px;
+        }
+
+        .bottom {
+          gap: 8px;
+        }
+
+        .btn-group-right {
+          gap: 8px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 11px 14px;
+          font-size: 1.25rem;
+        }
+
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 5px 8px;
+        }
+
+        .lp-seg {
+          width: clamp(15px, 5vw, 30px);
+        }
+
+        .lp-text {
+          font-size: 0.74rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .stage {
+          padding: 14px 10px;
+        }
+
+        .header h1 {
+          font-size: 1.25rem;
+        }
+
+        .header .sub {
+          font-size: 0.88rem;
+        }
+
+        .key-text {
+          font-size: 0.82rem;
+        }
+
+        .key-text strong {
+          font-size: 0.92rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 300px);
+          max-width: 300px;
+        }
+
+        .bottom {
+          gap: 6px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 10px 9px;
+          font-size: 1.12rem;
+        }
+
+        .lp-seg {
+          width: 14px;
+        }
+
+        .lp-text {
+          font-size: 0.68rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (min-width: 901px) and (max-height: 650px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+
+        .stage {
+          flex: none;
+          min-height: 430px;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+
+        .nav-back-btn:hover,
+        .btn-next:hover,
+        .key-item:hover {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 1</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+    </div>
+
+    <div class="stage">
+      <div class="header">
+        <div class="badge-row"></div>
+
+        <h1>Mary’s Profile Map</h1>
+
+        <p class="sub">
+          The algorithm used Mary’s likes and dislikes to build a profile. Now
+          it can make better guesses about what videos Mary might like next.
+          This map is still not perfect. Mary might still enjoy videos in zones
+          she has not seen before. But how can the algorithm learn about those
+          unknown zones?
+        </p>
+
+        <div class="visual-key">
+          <div class="key-item">
+            <div class="icon-box icon-green"></div>
+            <div class="key-text">
+              <strong class="text-green">Likes</strong>
+              Find more videos in these green zones!
+            </div>
+          </div>
+
+          <div class="key-item">
+            <div class="icon-box icon-red"></div>
+            <div class="key-text">
+              <strong class="text-red">Dislikes</strong>
+              Avoid these red zones!
+            </div>
+          </div>
+
+          <div class="key-item">
+            <div class="icon-box icon-white"></div>
+            <div class="key-text">
+              <strong class="text-gray">Unknown</strong>
+              Test these white zones later.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-container">
+        <div class="map-wrap">
+          <svg
+            id="summary-map"
+            viewBox="0 0 520 520"
+            xmlns="http://www.w3.org/2000/svg"
+          ></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+
+      <div class="btn-group-right">
+        {% if next_lesson_url %}
+        <a href="{{ next_lesson_url }}" class="btn-next">Next</a>
+        {% else %}
+        <a href="{{ dashboard_url }}" class="btn-next">Next</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+
+    <script>
+      const GENRES = [
+        {
+          name: "Space",
+          x: 90,
+          y: 75,
+          fill: "#dcfce7",
+          tags: [],
+        },
+        { name: "Ocean", x: 310, y: 65, fill: "#ffffff", tags: [] },
+        { name: "Sports", x: 465, y: 120, fill: "#ffffff", tags: [] },
+        {
+          name: "Animals",
+          x: 200,
+          y: 220,
+          fill: "#fef9c3",
+          tags: [],
+        },
+        { name: "Art", x: 55, y: 330, fill: "#ffffff", tags: [] },
+        { name: "Food", x: 390, y: 270, fill: "#ffffff", tags: [] },
+        {
+          name: "Humor",
+          x: 150,
+          y: 450,
+          fill: "#dcfce7",
+          tags: [],
+        },
+        { name: "Volcano", x: 380, y: 460, fill: "#ffffff", tags: [] },
+        { name: "Dance", x: 270, y: 420, fill: "#ffffff", tags: [] },
+        { name: "Nature", x: 470, y: 300, fill: "#ffffff", tags: [] },
+      ];
+
+      const W = 520;
+      const H = 520;
+      const svg = d3.select("#summary-map");
+      const points = GENRES.map((g) => [g.x, g.y]);
+      const delaunay = d3.Delaunay.from(points);
+      const voronoi = delaunay.voronoi([0, 0, W, H]);
+      const STROKE = "#cbd5e1";
+
+      GENRES.forEach((g, i) => {
+        const cell = voronoi.cellPolygon(i);
+
+        if (!cell) return;
+
+        const pathD = "M" + cell.map((p) => p.join(",")).join("L") + "Z";
+        const cx = d3.mean(cell, (p) => p[0]);
+        const cy = d3.mean(cell, (p) => p[1]);
+
+        const group = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+        group
+          .append("path")
+          .attr("d", pathD)
+          .attr("fill", g.fill)
+          .attr("stroke", STROKE)
+          .attr("stroke-width", 2.2);
+
+        if (g.name !== "Animals" && g.name !== "Space") {
+          const labelY = g.tags.length > 0 ? cy - g.tags.length * 7 : cy;
+
+          group
+            .append("text")
+            .attr("x", cx)
+            .attr("y", labelY)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", "12")
+            .attr("font-weight", "900")
+            .attr("fill", g.fill !== "#ffffff" ? "#15803d" : "#64748b")
+            .text(g.name);
+
+          g.tags.forEach((tag, ti) => {
+            group
+              .append("text")
+              .attr("x", cx)
+              .attr("y", labelY + 14 + ti * 12)
+              .attr("text-anchor", "middle")
+              .attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", "9")
+              .attr("font-weight", "700")
+              .attr("fill", "#15803d")
+              .text(tag);
+          });
+        }
+      });
+
+      const ai = GENRES.findIndex((g) => g.name === "Animals");
+      const ac = voronoi.cellPolygon(ai);
+      const acx = d3.mean(ac, (p) => p[0]);
+      const acy = d3.mean(ac, (p) => p[1]);
+      const aTop = Math.min(...ac.map((p) => p[1])) + 14;
+
+      const animG = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+      animG
+        .append("text")
+        .attr("x", acx)
+        .attr("y", aTop)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-family", "Nunito,sans-serif")
+        .attr("font-size", "12")
+        .attr("font-weight", "900")
+        .attr("fill", "#64748b")
+        .text("Animals");
+
+      const CATS_TAGS = [
+        "cat",
+        "animal",
+        "cute",
+        "funny",
+        "rescue",
+        "playful",
+        "city",
+        "selfie",
+        "urban",
+      ];
+
+      const DOGS_TAGS = ["dog", "animal", "loud", "annoying", "messy"];
+
+      function drawCircleSubregion(
+        g,
+        cx,
+        cy,
+        radius,
+        label,
+        fill,
+        stroke,
+        textColor,
+        tags,
+      ) {
+        g.append("circle")
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", radius)
+          .attr("fill", fill)
+          .attr("stroke", stroke)
+          .attr("stroke-width", 2);
+
+        const lineHeight = 8.6;
+        const totalItems = tags.length + 1;
+        const startY = cy - ((totalItems - 1) * lineHeight) / 2;
+
+        g.append("text")
+          .attr("x", cx)
+          .attr("y", startY)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", "9.5")
+          .attr("font-weight", "900")
+          .attr("fill", textColor)
+          .text(label);
+
+        tags.forEach((tag, ti) => {
+          g.append("text")
+            .attr("x", cx)
+            .attr("y", startY + (ti + 1) * lineHeight)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", "7.2")
+            .attr("font-weight", "800")
+            .attr("fill", textColor)
+            .text(tag);
+        });
+      }
+
+      drawCircleSubregion(
+        animG,
+        acx - 24,
+        acy - 16,
+        50,
+        "Cats",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        CATS_TAGS,
+      );
+
+      drawCircleSubregion(
+        animG,
+        acx + 30,
+        acy + 44,
+        36,
+        "Dogs",
+        "#fecaca",
+        "#fca5a5",
+        "#dc2626",
+        DOGS_TAGS,
+      );
+
+      const si = GENRES.findIndex((g) => g.name === "Space");
+      const scell = voronoi.cellPolygon(si);
+      const scx = d3.mean(scell, (p) => p[0]);
+      const scy = d3.mean(scell, (p) => p[1]);
+      const sTop = Math.min(...scell.map((p) => p[1])) + 14;
+
+      const spaceG = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+      spaceG
+        .append("text")
+        .attr("x", scx)
+        .attr("y", sTop)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-family", "Nunito,sans-serif")
+        .attr("font-size", "12")
+        .attr("font-weight", "900")
+        .attr("fill", "#64748b")
+        .text("Space");
+
+      drawCircleSubregion(
+        spaceG,
+        scx - 18,
+        scy - 4,
+        32,
+        "Rockets",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        ["space", "rocket", "science"],
+      );
+
+      drawCircleSubregion(
+        spaceG,
+        scx + 20,
+        scy + 44,
+        38,
+        "Nebula",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        ["space", "nebula", "stars", "universe", "astronomy"],
+      );
+
+      svg.selectAll(".cg").each(function (_, i) {
+        d3.select(this)
+          .transition()
+          .delay(200 + i * 50)
+          .duration(320)
+          .style("opacity", 1);
+      });
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  </body>
+</html>

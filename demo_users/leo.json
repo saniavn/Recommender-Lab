@@ -1,0 +1,144 @@
+{
+  "user_id": "leo",
+  "name": "Leo",
+  "demo": true,
+  "clicked_videos": [
+    "112",
+    "135",
+    "115",
+    "71",
+    "120",
+    "124",
+    "125",
+    "57",
+    "157",
+    "154",
+    "159"
+  ],
+  "disliked_videos": [],
+  "interaction_log": [
+    {
+      "title": "Cute Kitten Playing",
+      "type": "like",
+      "video_path": "videos/Cute_Kitten_Playing.mp4",
+      "tags": [
+        "cat",
+        "cute",
+        "funny",
+        "animal"
+      ]
+    },
+    {
+      "title": "Funny Cat Jump",
+      "type": "like",
+      "video_path": "videos/funny_cat_jump.mp4",
+      "tags": [
+        "cat",
+        "funny",
+        "playful",
+        "animal"
+      ]
+    },
+    {
+      "title": "Space Rocket Launch",
+      "type": "like",
+      "video_path": "videos/Space_Rocket_Launch.mp4",
+      "tags": [
+        "space",
+        "rocket",
+        "science"
+      ]
+    },
+    {
+      "title": "Glowing Space Nebula",
+      "type": "like",
+      "video_path": "videos/71.mp4",
+      "tags": [
+        "space",
+        "nebula",
+        "stars",
+        "universe",
+        "astronomy"
+      ]
+    },
+    {
+      "title": "Ocean Turtle Adventure",
+      "type": "like",
+      "video_path": "videos/Ocean_Turtle_Adventure.mp4",
+      "tags": [
+        "animal",
+        "ocean",
+        "sea",
+        "turtle"
+      ]
+    },
+    {
+      "title": "Dolphins Swimming Together",
+      "type": "like",
+      "video_path": "videos/Dolphins_Swimming_Together.mp4",
+      "tags": [
+        "ocean",
+        "sea",
+        "animal",
+        "dolphin"
+      ]
+    },
+    {
+      "title": "Coral Reef Adventure",
+      "type": "like",
+      "video_path": "videos/Coral_Reef_Adventure.mp4",
+      "tags": [
+        "ocean",
+        "reef",
+        "colorful"
+      ]
+    },
+    {
+      "title": "Whale Breaching at Sunset",
+      "type": "like",
+      "video_path": "videos/57.mp4",
+      "tags": [
+        "animal",
+        "whale",
+        "ocean",
+        "sunset",
+        "sea"
+      ]
+    },
+    {
+      "title": "Burger Floating in Space",
+      "type": "like",
+      "video_path": "videos/157.mp4",
+      "tags": [
+        "food",
+        "burger",
+        "space",
+        "unreal",
+        "funny"
+      ]
+    },
+    {
+      "title": "Pancakes Stacked with Syrup",
+      "type": "like",
+      "video_path": "videos/154.mp4",
+      "tags": [
+        "food",
+        "pancake",
+        "breakfast",
+        "syrup",
+        "sweet"
+      ]
+    },
+    {
+      "title": "Ice Cream Melting on Sunny Beach",
+      "type": "like",
+      "video_path": "videos/159.mp4",
+      "tags": [
+        "food",
+        "ice-cream",
+        "beach",
+        "summer"
+      ]
+    }
+  ]
+}

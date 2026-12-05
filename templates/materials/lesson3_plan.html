@@ -1,0 +1,271 @@
+<h2 id="lesson-overview">Lesson overview</h2>
+<table>
+<tbody>
+<tr class="odd">
+<td><strong>Lesson Title</strong></td>
+<td>Lesson 3 – Collaborative Filtering</td>
+</tr>
+<tr class="even">
+<td><strong>Grade</strong></td>
+<td>6th–8th</td>
+</tr>
+<tr class="odd">
+<td><strong>Subject</strong></td>
+<td>Recommendation Systems</td>
+</tr>
+<tr class="even">
+<td><strong>Duration</strong></td>
+<td>1 class (45 minutes), plus a 5-minute Pre-Assessment before class</td>
+</tr>
+<tr class="odd">
+<td><strong>Depth of Knowledge</strong></td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="objectives">Objective(s)</h3>
+<ul>
+<li>Compare content-based filtering (uses the user's own profile) and collaborative filtering (uses people with similar taste).</li>
+<li>Explain how collaborative filtering finds people with similar taste and uses what they liked to make recommendations.</li>
+<li>Evaluate a limitation of each method: tags that are wrong or too broad, and similar people who still differ from the user.</li>
+<li>Explain what the recommender learns when a guess is wrong.</li>
+<li>Discuss who might be poorly served by recommendations that come from a group, including someone who needs captions.</li>
+</ul>
+
+<h3 id="success-criteria">Success criteria</h3>
+<p>By the end of the lesson, students can:</p>
+<ul>
+<li>Name the topics Mary shares with Leo and Ava and predict what collaborative filtering will suggest, with a reason.</li>
+<li>Explain why a video that more similar people liked is a stronger recommendation than a video only one of them liked.</li>
+<li>Give one limitation of each method with an example.</li>
+<li>Explain that Mary's own dislike lowers those tags in her profile, whatever similar people liked.</li>
+</ul>
+
+<h3 id="standards">CSTA 2026 Standards Connections — Grades 6–8</h3>
+<table class="std">
+<thead>
+<tr class="header">
+<th>Standard</th>
+<th>Student activity</th>
+<th>Evidence of learning</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-ALG-PS-03</strong></a> Verify the accuracy of an algorithm for given inputs.</td>
+<td>Students calculate collaborative scores using the app’s topic-count rule, then check the results against the purple-card score displays.</td>
+<td>Slide 10; worksheet Part B (scoring table and comparison).</td>
+<td>Addressed for one simple rule in the simulation. Students verify expected scores for specific inputs using the supplied rule.</td>
+</tr>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-ALG-IM-10</strong></a> Examine evidence of beneficial and harmful impacts, ethical issues, and biases of algorithms encountered in daily life.</td>
+<td>Students compare the benefits and limitations of recommendations based on personal preferences and similar users, including when the group’s preferences differ from the individual’s.</td>
+<td>Slides 5, 14–16; worksheet Part C (questions 1–3); discussion.</td>
+<td>Partially addressed. Students examine simulated benefits and harms; they do not systematically investigate real-world bias.</td>
+</tr>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-SOC-ET-41</strong></a> Evaluate how the decisions made while designing an emerging technology influence user experiences differently across different communities.</td>
+<td>Students consider how recommending videos without checking for captions can disadvantage Nia and other users who need captions, and propose an improvement.</td>
+<td>Worksheet Part C (question 4); closing discussion.</td>
+<td>Partially addressed through one accessibility scenario. Students evaluate a design choice and its consequences for different users.</td>
+</tr>
+</tbody>
+</table>
+<p>These connections describe the activities in this simplified teaching simulation and do not claim complete standards coverage or formal certification.</p>
+<p><strong>Secondary connections:</strong> MS-ALG-ML-06 and MS-ALG-ML-08 are introduced when students predict what collaborative filtering will suggest before seeing the score (worksheet Part A, question 3) and name a limitation of each method (worksheet Part C, questions 1–2). The activities do not establish full coverage of these standards.</p>
+
+<h3 id="ai4k12">AI4K12 connections</h3>
+<ul>
+<li>Big Idea 2 – Representation &amp; Reasoning: students compare how the recommender represents user preferences and uses them to score videos with two different methods.</li>
+<li>Big Idea 3 – Learning: the recommender learns from many users' data, not only Mary's.</li>
+<li>Big Idea 5 – Societal Impact: recommendations based on other people can be helpful, wrong, or unfair to someone who is different from the group.</li>
+</ul>
+
+<h3 id="materials">Materials</h3>
+<ul>
+<li>Lesson 3 slides, 16 slides: <a href="{{ url_for('static', filename='lesson3_slides.pdf') }}" target="_blank" rel="noopener">PDF</a> or <a href="{{ url_for('static', filename='lesson3_slides.pptx') }}">editable PowerPoint</a>. The slides follow the order of the app's pages.</li>
+<li>Recommender Lab app: Table of Contents → Lesson 3 (8 pages), then the Course Recap</li>
+<li>Student laptops or Chromebooks, one per student or pair</li>
+<li>Pre-Assessment and Post-Assessment: open their tabs in Lesson 3 Materials and print them separately.</li>
+<li>Student Worksheet and Rubric (with answer key): open their tabs and print them separately.</li>
+</ul>
+
+<h3 id="vocabulary">Vocabulary terms and definitions</h3>
+<ul>
+<li><strong>Content-based filtering:</strong> Recommending videos whose tags match the user's own profile.</li>
+<li><strong>Collaborative filtering:</strong> Recommending videos that people with similar taste liked.</li>
+<li><strong>Similar users:</strong> People whose likes overlap with the user's (Leo and Ava both like cats and space, like Mary).</li>
+<li><strong>Topic:</strong> In this app, a group of related tags. Sea and beach videos count as ocean.</li>
+<li><strong>Interest:</strong> In this app, a topic someone has liked at least 3 videos of. One like is a clue, not an interest.</li>
+<li><strong>Collaborative score:</strong> In this app, each similar person who liked the video adds how many videos of its topic they liked (only if it is 3 or more).</li>
+<li><strong>Wrong guess:</strong> A recommendation the user dislikes. The dislike lowers that video's tags in the user's own profile.</li>
+</ul>
+
+<h3 id="teacher-notes">Teacher notes</h3>
+<ul>
+<li><strong>Profile reset.</strong> Lesson 3 starts again from Mary's Lesson 1 profile. The food likes from Lesson 2 are recorded but not carried in, so food is not one of her interests here. Tell students before App page 3.</li>
+<li><strong>Simulation rules.</strong> The rule of 3 and the scoring formula are teaching rules of this app, not the definition of collaborative filtering. Real systems weigh similar users in other ways.</li>
+<li><strong>Topics.</strong> Leo's 5 ocean videos are Ocean Turtle Adventure, Dolphins Swimming Together, Coral Reef Adventure, Whale Breaching at Sunset and Ice Cream Melting on Sunny Beach (beach counts as ocean). Ava's 3 are the turtle, the dolphins and Clownfish Coral Home. Coral Reef Adventure was liked by Leo only, so its score is 5.</li>
+<li><strong>Green is not the same as an interest.</strong> An ocean area can turn green after the first ocean like: green means some positive evidence. Three likes is the mission's rule for calling ocean an interest.</li>
+<li><strong>Purple cards</strong> use similar users' choices and put topics that are new to Mary first. If none are left, they can show familiar topics.</li>
+<li><strong>Next unlocks</strong> on App page 6 only after students have tried both Content-Based and Collaborative and liked 3 ocean videos.</li>
+</ul>
+
+<h3 id="assessment-timing">Assessment timing</h3>
+<p>Give the <strong>Pre-Assessment</strong> (5 questions, about 5 minutes) before the lesson, at the end of the previous class or as a warm-up the day before. The <strong>Post-Assessment</strong> takes the last 5 minutes of the lesson. Compare answers question by question (the answer key lists what each question checks) and use the results to plan a short review or the Course Recap.</p>
+
+<h2 id="during-the-learning">During the Learning</h2>
+<p>Present the slides while students follow along in the app: Table of Contents → <strong>Start</strong> on Lesson 3. "Tutorial page" is the page number shown in the app.</p>
+<table class="flow">
+<thead>
+<tr class="header">
+<th>Time</th>
+<th>Slides</th>
+<th>Tutorial page</th>
+<th>Teacher guidance</th>
+<th>Student activity</th>
+<th>Check for understanding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 min</td>
+<td>1</td>
+<td>Before</td>
+<td><p>Share the objectives: today Mary gets help from Leo and Ava.</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr>
+<td>4 min</td>
+<td>2–3</td>
+<td>Before</td>
+<td><p>Slide 2: asking a friend with taste like yours. Slide 3: Amazon and Netflix use what similar people liked.</p></td>
+<td><p>Share who they ask for recommendations, and why that person.</p></td>
+<td><p><strong>Ask:</strong> Why trust that friend's suggestion?</p><p><strong>Expect:</strong> they like the same things.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>4</td>
+<td>1</td>
+<td><p>Two ways to discover videos: content-based uses the user's own profile; collaborative uses people with similar taste.</p></td>
+<td><p>Read the page; say which way Lessons 1 and 2 used.</p></td>
+<td><p><strong>Ask:</strong> Which way did Lessons 1 and 2 use?</p><p><strong>Expect:</strong> content-based.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>5</td>
+<td>2</td>
+<td><p>Think About It: what goes wrong with only Mary's own profile, and with wrong or too-simple tags (Zoe's science-fair volcano).</p></td>
+<td><p>Answer the two in-app questions.</p></td>
+<td><p><strong>Expect:</strong> more of the same; the tag matches but the video isn't what Zoe likes.</p><p><strong>Watch for:</strong> "a matching tag always means a good match."</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>6</td>
+<td>3</td>
+<td><p>Content-based filtering: profile → a new video's tags → score 8. Lesson 3 starts again from Mary's Lesson 1 profile.</p></td>
+<td><p>Explain each step to a partner.</p></td>
+<td><p><strong>Ask:</strong> Why isn't food one of Mary's interests now?</p><p><strong>Expect:</strong> Lesson 3 starts from her Lesson 1 profile.</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>7–8</td>
+<td>4</td>
+<td><p>Leo and Ava share Mary's cat and space likes and both like ocean, which Mary has never watched. Before slide 8, ask students to predict what collaborative filtering will suggest and why. Note that Coral Reef Adventure was liked by Leo only.</p></td>
+<td><p>Fill in worksheet Part A, including the prediction (question 3).</p></td>
+<td><p><strong>Ask:</strong> What will it suggest to Mary, and why?</p><p><strong>Expect:</strong> an ocean video, because Leo and Ava both like ocean and Mary hasn't seen one.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>9</td>
+<td>5</td>
+<td><p>Content-Based vs Collaborative: green = Content-Based, purple = Collaborative. Students try all four slider positions.</p></td>
+<td><p>Try all four positions and press Recommend New Videos.</p></td>
+<td><p><strong>Ask:</strong> How are the purple cards different from the green ones?</p><p><strong>Expect:</strong> they come from what Leo and Ava liked and put topics new to Mary first.</p></td>
+</tr>
+<tr>
+<td>10 min</td>
+<td>10–12</td>
+<td>6</td>
+<td><p>Slide 10: in this app, each similar person who liked the video adds their topic count (3 or more): Ocean Turtle Adventure 5 + 3 = 8; Coral Reef Adventure 5. Slides 11–12: the mission. Next unlocks after trying both slider ends and liking 3 ocean videos. An area can turn green before the third like.</p></td>
+<td><p>Open a purple card's score, fill in worksheet Part B, and like 3 ocean videos.</p></td>
+<td><p><strong>Ask:</strong> Why does Coral Reef Adventure score 5 but Ocean Turtle Adventure 8?</p><p><strong>Expect:</strong> only Leo liked Coral Reef; both liked the turtle.</p><p><strong>Watch for:</strong> adding people who did not like that video.</p></td>
+</tr>
+<tr>
+<td>2 min</td>
+<td>13</td>
+<td>7</td>
+<td><p>What We Learned From Mary: the six steps across the three lessons.</p></td>
+<td><p>Say which step each lesson added.</p></td>
+<td><p><strong>Ask:</strong> Which step did Lesson 3 add?</p><p><strong>Expect:</strong> learning from similar people.</p></td>
+</tr>
+<tr>
+<td>2 min</td>
+<td>14</td>
+<td>8</td>
+<td><p>One Last Question: Mary dislikes a music video that Leo and Ava liked.</p></td>
+<td><p>Answer in the app.</p></td>
+<td><p><strong>Expect:</strong> A. Her dislike lowers those tags in her profile; similar people do not outvote her.</p></td>
+</tr>
+<tr>
+<td>4 min</td>
+<td>15–16</td>
+<td>After</td>
+<td><p>Compare the two ways (slide 15). Discuss who might be poorly served when recommendations come from a group, including someone who needs captions. Exit question (slide 16).</p></td>
+<td><p>Answer worksheet Part C (finish as homework if needed).</p></td>
+<td><p><strong>Ask:</strong> Who might these recommendations not work well for?</p><p><strong>Expect:</strong> someone whose tastes differ from the group; someone who needs captions.</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>—</td>
+<td>After</td>
+<td><p>Hand out the Post-Assessment.</p></td>
+<td><p>Answer the 5 questions alone.</p></td>
+<td><p>Compare with the Pre-Assessment question by question.</p></td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="summary-reflection">Summary / Reflection</h2>
+<p>Use these prompts in the wrap-up. The worksheet part for each is in brackets.</p>
+<ul>
+<li>How is collaborative filtering different from content-based filtering? (Part C, question 1)</li>
+<li>What did you have to do before Next unlocked, and what did the purple cards show first after that? (Part B, last question)</li>
+<li>Mary dislikes a video that Leo and Ava liked. What should the recommender learn? (Part C, question 2)</li>
+<li>Is it fair to recommend videos to you because of what other people liked? When could it be unfair? (Part C, question 3)</li>
+<li>How could group-based recommendations serve someone who needs captions poorly? (Part C, question 4)</li>
+<li>Discussion only: why does the app wait for 3 ocean likes before calling ocean one of Mary's interests?</li>
+</ul>
+
+<h2 id="assessment">Assessment</h2>
+<ul>
+<li><strong>Pre- and Post-Assessment:</strong> 5 multiple-choice questions each (content-based vs. collaborative, finding the most similar person in a small ratings table, the “more of the same” limit, what the app learns when a group-based guess is wrong, and who group-based suggestions can serve poorly). Every question uses a new app and new people, not Mary, Leo or Ava, so students apply the ideas instead of remembering them.</li>
+<li><strong>Worksheet Part A</strong> (similar people) shows whether students can find overlap between users and predict a recommendation.</li>
+<li><strong>Worksheet Part B</strong> (collaborative score) shows whether they can calculate a score with this app's rule.</li>
+<li><strong>Worksheet Part C</strong> (reflection) shows whether they can compare the two methods and reason about wrong guesses, fairness and captions.</li>
+<li>Grade the worksheet and Think About It answers with the Rubric tab; it scores the final explanation, not the number of tries.</li>
+</ul>
+
+<h2 id="differentiation">Differentiation</h2>
+<ul>
+<li>Pair students: one runs the slider and Likes, the other opens the score pop-ups (red ?) and records the numbers, then they switch.</li>
+<li>For students who need more support, work through one purple card's score on the projector before Part B.</li>
+<li>Students who finish early can explain why a video both Leo and Ava liked scores higher than one only Leo liked.</li>
+</ul>
+
+<h2 id="extension">Extension Activities</h2>
+<ul>
+<li>Course Recap (after Lesson 3, in the app): students combine both sliders, Exploit vs Explore and Content-Based vs Collaborative, and explain the three cards they get.</li>
+<li>"Find your Leo and Ava": students list five things they like, find a classmate who shares at least two, and recommend each other one new thing.</li>
+<li>Discussion: a group of similar users all like one popular video. Who might it be a bad recommendation for, and why?</li>
+</ul>
+
+<h3>Teacher references</h3>
+<ul>
+<li><a href="https://csteachers.org/pk12standards/">CSTA PK–12 Computer Science Standards (2026)</a> and the <a href="https://csteachers.org/middle-school-foundational-standards/">middle school standards</a></li>
+<li><a href="https://ai4k12.org/big-idea-5-societal-impact/">AI4K12: Societal Impact</a></li>
+<li><a href="https://developers.google.com/machine-learning/recommendation/collaborative/basics">Google: Collaborative filtering</a></li>
+</ul>

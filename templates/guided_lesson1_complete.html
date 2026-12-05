@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lesson 1 Complete — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        overflow: hidden;
+        padding: 44px 14px 12px;
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: calc(100vw - 20px);
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 10px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+        flex-shrink: 1;
+      }
+
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 1100px;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 24px;
+        box-shadow: 0 8px 48px rgba(0, 0, 0, 0.13);
+        padding: 24px 32px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+        animation: fadeUp 0.6s ease both;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .header {
+        text-align: left;
+        flex: 1.1 1 0;
+        min-width: 0;
+      }
+
+      .badge-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .check-circle {
+        width: 42px;
+        height: 42px;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+      }
+
+      .tag {
+        display: inline-block;
+        background: #f0fdf4;
+        color: #16a34a;
+        font-size: 0.82rem;
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 5px 14px;
+      }
+
+      .header h1 {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 4px;
+        margin-bottom: 10px;
+        font-weight: 900;
+        color: #1e1b4b;
+        line-height: 1.1;
+      }
+
+      .header .sub {
+        font-size: clamp(0.96rem, 1.2vw, 1.12rem);
+        color: #4b5563;
+        font-weight: 700;
+        line-height: 1.42;
+        margin-bottom: 16px;
+      }
+
+      .visual-key {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .key-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #f8fafc;
+        padding: 9px 13px;
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        transition: transform 0.2s;
+      }
+
+      .key-item:hover {
+        transform: translateX(4px);
+      }
+
+      .icon-box {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        flex-shrink: 0;
+      }
+
+      .icon-green {
+        background: #bbf7d0;
+        border: 3px solid #86efac;
+      }
+
+      .icon-red {
+        background: #fecaca;
+        border: 3px solid #fca5a5;
+      }
+
+      .icon-white {
+        background: #ffffff;
+        border: 3px solid #cbd5e1;
+      }
+
+      .icon-yellow {
+        background: #fef9c3;
+        border: 3px solid #fde68a;
+      }
+
+      .key-text {
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        line-height: 1.22;
+      }
+
+      .key-text strong {
+        font-size: 1.05rem;
+        font-weight: 900;
+        display: block;
+        margin-bottom: 1px;
+      }
+
+      .text-green {
+        color: #16a34a;
+      }
+
+      .text-red {
+        color: #dc2626;
+      }
+
+      .text-gray {
+        color: #4b5563;
+      }
+
+      .text-yellow {
+        color: #854d0e;
+      }
+
+      .map-container {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .map-wrap {
+        width: min(100%, 420px);
+        max-width: 420px;
+        max-height: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 0;
+        overflow: visible;
+        box-shadow: none;
+        border: none;
+        background: transparent;
+      }
+
+      #summary-map {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 1100px;
+        gap: 16px;
+        flex-shrink: 0;
+        margin-top: 0;
+        padding-bottom: 4px;
+      }
+
+      .btn-group-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .nav-back-btn,
+      .btn-next {
+        display: inline-block;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.35rem, 1.6vw, 1.75rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 48px;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        white-space: nowrap;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-next {
+        background: #3aaa35;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 1050px) and (min-width: 901px) {
+        .stage {
+          padding: 20px 24px;
+          gap: 22px;
+        }
+
+        .header .sub {
+          font-size: 0.96rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 380px);
+          max-width: 380px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (max-width: 900px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+          padding: 44px 12px 12px;
+        }
+
+        .stage {
+          flex: none;
+          flex-direction: column;
+          padding: 20px;
+          gap: 18px;
+        }
+
+        .header {
+          width: 100%;
+          text-align: center;
+        }
+
+        .badge-row {
+          justify-content: center;
+        }
+
+        .visual-key {
+          width: 100%;
+          text-align: left;
+        }
+
+        .map-container {
+          width: 100%;
+          flex: none;
+        }
+
+        .map-wrap {
+          flex: none;
+          width: min(100%, 400px);
+          max-width: 400px;
+          max-height: none;
+        }
+
+        .bottom {
+          gap: 12px;
+        }
+
+        .btn-group-right {
+          flex: 1 1 0;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          flex: 1 1 0;
+          padding: 12px 24px;
+        }
+
+        .btn-group-right .btn-next {
+          width: 100%;
+        }
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding: 43px 8px 10px;
+        }
+
+        .stage {
+          padding: 16px 12px;
+          gap: 14px;
+          border-radius: 18px;
+        }
+
+        .header h1 {
+          font-size: 1.4rem;
+          margin-bottom: 8px;
+        }
+
+        .header .sub {
+          font-size: 0.93rem;
+          line-height: 1.38;
+          margin-bottom: 12px;
+        }
+
+        .visual-key {
+          gap: 7px;
+        }
+
+        .key-item {
+          padding: 8px 10px;
+          gap: 9px;
+        }
+
+        .icon-box {
+          width: 30px;
+          height: 30px;
+        }
+
+        .key-text {
+          font-size: 0.86rem;
+        }
+
+        .key-text strong {
+          font-size: 0.96rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 340px);
+          max-width: 340px;
+        }
+
+        .bottom {
+          gap: 8px;
+        }
+
+        .btn-group-right {
+          gap: 8px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 11px 14px;
+          font-size: 1.25rem;
+        }
+
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 5px 8px;
+        }
+
+        .lp-seg {
+          width: clamp(15px, 5vw, 30px);
+        }
+
+        .lp-text {
+          font-size: 0.74rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .stage {
+          padding: 14px 10px;
+        }
+
+        .header h1 {
+          font-size: 1.25rem;
+        }
+
+        .header .sub {
+          font-size: 0.88rem;
+        }
+
+        .key-text {
+          font-size: 0.82rem;
+        }
+
+        .key-text strong {
+          font-size: 0.92rem;
+        }
+
+        .map-wrap {
+          width: min(100%, 300px);
+          max-width: 300px;
+        }
+
+        .bottom {
+          gap: 6px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          padding: 10px 9px;
+          font-size: 1.12rem;
+        }
+
+        .lp-seg {
+          width: 14px;
+        }
+
+        .lp-text {
+          font-size: 0.68rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (min-width: 901px) and (max-height: 650px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+
+        .stage {
+          flex: none;
+          min-height: 430px;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+
+        .nav-back-btn:hover,
+        .btn-next:hover,
+        .key-item:hover {
+          transform: none;
+        }
+      }
+      /* Laptop and desktop: use the card's space. The map scales with the
+         window (it was capped at 560px), the key is a step larger,
+         and text + map sit together in the middle of the card. */
+      @media (min-width: 1001px) and (min-height: 651px) {
+        .stage {
+          justify-content: center;
+          gap: clamp(32px, 4.5vw, 64px);
+          padding: 28px 44px;
+        }
+        .header {
+          flex: 0 1 520px;
+          max-width: 520px;
+        }
+        /* heading and paragraph sizes come from the shared scale (lab.css) */
+        .header h1 {
+          margin-bottom: 14px;
+        }
+        .header .sub {
+          margin-bottom: 20px;
+        }
+        .visual-key {
+          gap: 12px;
+        }
+        .key-item {
+          padding: 12px 16px;
+          gap: 14px;
+        }
+        .icon-box {
+          width: 40px;
+          height: 40px;
+        }
+        .key-text {
+          font-size: 1rem;
+        }
+        .key-text strong {
+          font-size: 1.12rem;
+        }
+        .map-container {
+          flex: 0 0 auto;
+        }
+        .map-wrap {
+          width: min(50vw, 64vh, 680px);
+          max-width: none;
+          max-height: none;
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-lesson1-complete lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 1</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <div class="stage">
+      <div class="header">
+        <div class="badge-row"></div>
+
+        <h1 class="page-title">Mary’s Profile Map</h1>
+
+        <p class="sub">
+          The algorithm used Mary’s likes and dislikes to build a profile. Now
+          it can make better guesses about what videos Mary might like next.
+          This map is still not perfect. Mary might still enjoy videos in zones
+          she has not seen before. But how can the algorithm learn about those
+          unknown zones?
+        </p>
+
+        <div class="visual-key">
+          <div class="key-item">
+            <div class="icon-box icon-green"></div>
+            <div class="key-text">
+              <strong class="text-green">Likes</strong>
+              Find more videos in these green zones!
+            </div>
+          </div>
+
+          <div class="key-item">
+            <div class="icon-box icon-red"></div>
+            <div class="key-text">
+              <strong class="text-red">Dislikes</strong>
+              Avoid these red zones!
+            </div>
+          </div>
+
+          <div class="key-item">
+            <div class="icon-box icon-yellow"></div>
+            <div class="key-text">
+              <strong class="text-yellow">Mixed</strong>
+              Likes and dislikes here: cats yes, dogs no.
+            </div>
+          </div>
+
+          <div class="key-item">
+            <div class="icon-box icon-white"></div>
+            <div class="key-text">
+              <strong class="text-gray">Unknown</strong>
+              Test these white zones later.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-container">
+        <div class="map-wrap">
+          <svg
+            id="summary-map"
+            viewBox="0 0 520 520"
+            xmlns="http://www.w3.org/2000/svg"
+          ></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+
+      <div class="btn-group-right">
+        {% if next_lesson_url %}
+        <a href="{{ next_lesson_url }}" class="btn-next">Next</a>
+        {% else %}
+        <a href="{{ dashboard_url }}" class="btn-next">Next</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+
+    <script>
+      const GENRES = NatureGroup.MAP_ZONES.map((z) => ({
+        ...z,
+        fill: { Space: "#dcfce7", Animals: "#fef9c3", Humor: "#dcfce7" }[z.name] || "#ffffff",
+        tags: [],
+      }));
+
+      const W = 520;
+      const H = 520;
+      const svg = d3.select("#summary-map");
+      const points = GENRES.map((g) => [g.x, g.y]);
+      const delaunay = d3.Delaunay.from(points);
+      const voronoi = delaunay.voronoi([0, 0, W, H]);
+      const STROKE = "#cbd5e1";
+
+      GENRES.forEach((g, i) => {
+        const cell = voronoi.cellPolygon(i);
+
+        if (!cell) return;
+
+        const pathD = "M" + cell.map((p) => p.join(",")).join("L") + "Z";
+        const cx = d3.mean(cell, (p) => p[0]);
+        const cy = d3.mean(cell, (p) => p[1]);
+
+        const group = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+        group
+          .append("path")
+          .attr("d", pathD)
+          .attr("fill", g.fill)
+          .attr("stroke", STROKE)
+          .attr("stroke-width", 2.2);
+
+        if (g.name === "Nature") {
+          NatureGroup.draw(group, cell, {
+            nameSize: 24, subSize: 20, radius: 50, strokeWidth: 2,
+            nameColor: "#64748b",
+          });
+        }
+
+        if (g.name !== "Animals" && g.name !== "Space" && g.name !== "Nature") {
+          const labelY = g.tags.length > 0 ? cy - g.tags.length * 7 : cy;
+
+          group
+            .append("text")
+            .attr("x", cx)
+            .attr("y", labelY)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", "24")
+            .attr("font-weight", "900")
+            .attr("fill", g.fill !== "#ffffff" ? "#15803d" : "#64748b")
+            .text(g.name);
+
+          g.tags.forEach((tag, ti) => {
+            group
+              .append("text")
+              .attr("x", cx)
+              .attr("y", labelY + 14 + ti * 12)
+              .attr("text-anchor", "middle")
+              .attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", "9")
+              .attr("font-weight", "700")
+              .attr("fill", "#15803d")
+              .text(tag);
+          });
+        }
+      });
+
+      const ai = GENRES.findIndex((g) => g.name === "Animals");
+      const ac = voronoi.cellPolygon(ai);
+      const acx = d3.mean(ac, (p) => p[0]);
+      const acy = d3.mean(ac, (p) => p[1]);
+      const aTop = Math.min(...ac.map((p) => p[1])) + 20;
+
+      const animG = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+      animG
+        .append("text")
+        .attr("x", acx)
+        .attr("y", aTop)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-family", "Nunito,sans-serif")
+        .attr("font-size", "24")
+        .attr("font-weight", "900")
+        .attr("fill", "#64748b")
+        .text("Animals");
+
+      const CATS_TAGS = [
+        "cat",
+        "animal",
+        "cute",
+        "funny",
+        "rescue",
+        "playful",
+        "city",
+        "selfie",
+        "urban",
+      ];
+
+      const DOGS_TAGS = ["dog", "animal", "loud", "annoying", "messy"];
+
+      // Keep a circle fully inside its region, clear of the region's name and
+      // of circles already placed. The preferred spot is used when it fits;
+      // otherwise the nearest spot that fits, shrinking the circle a little
+      // only if nothing fits at full size.
+      function placeInCell(cell, px, py, r, placed, band) {
+        const PAD = 5;
+        const xs = cell.map((p) => p[0]), ys = cell.map((p) => p[1]);
+        const fits = (x, y, rr) => {
+          for (let k = 0; k < 32; k++) {
+            const a = (k / 32) * Math.PI * 2;
+            if (!d3.polygonContains(cell, [x + Math.cos(a) * (rr + PAD),
+                                           y + Math.sin(a) * (rr + PAD)])) return false;
+          }
+          if (band && x + rr > band.x0 && x - rr < band.x1 &&
+              y + rr > band.y0 && y - rr < band.y1) return false;
+          return placed.every((c) => Math.hypot(x - c.x, y - c.y) >= rr + c.r + 4);
+        };
+        for (const scale of [1, 0.9, 0.8, 0.7, 0.6]) {
+          const rr = r * scale;
+          if (fits(px, py, rr)) return { x: px, y: py, r: rr };
+          let best = null, bestD = Infinity;
+          for (let x = Math.min(...xs); x <= Math.max(...xs); x += 4) {
+            for (let y = Math.min(...ys); y <= Math.max(...ys); y += 4) {
+              const dd = Math.hypot(x - px, y - py);
+              if (dd < bestD && fits(x, y, rr)) { best = { x, y, r: rr }; bestD = dd; }
+            }
+          }
+          if (best) return best;
+        }
+        return { x: px, y: py, r: r * 0.6 };
+      }
+
+      function drawCircleSubregion(
+        g,
+        cx,
+        cy,
+        radius,
+        label,
+        fill,
+        stroke,
+        textColor,
+        tags,
+      ) {
+        // The tag list used to be drawn inside the circle at ~4px on screen.
+        // Now the circle shows only its name, at a readable size, and the
+        // tags are in a tooltip (hover, or tap-and-hold on a tablet).
+        const sub = g.append("g").style("cursor", "help");
+        sub.append("title").text(label + " tags: " + tags.join(", "));
+        sub.append("circle")
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", radius)
+          .attr("fill", fill)
+          .attr("stroke", stroke)
+          .attr("stroke-width", 2);
+
+        const fs = Math.min(20, (radius * 1.8) / (0.6 * label.length));
+        sub.append("text")
+          .attr("x", cx)
+          .attr("y", cy + 1)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", fs.toFixed(1))
+          .attr("font-weight", "900")
+          .attr("fill", textColor)
+          .text(label);
+      }
+
+      const animalsBand = { x0: acx - 58, x1: acx + 58, y0: aTop - 16, y1: aTop + 16 };
+      const animalsPlaced = [];
+      const catsSpot = placeInCell(ac, acx - 24, acy - 16, 50, animalsPlaced, animalsBand);
+      animalsPlaced.push(catsSpot);
+      const dogsSpot = placeInCell(ac, acx + 30, acy + 44, 36, animalsPlaced, animalsBand);
+      animalsPlaced.push(dogsSpot);
+
+      drawCircleSubregion(
+        animG,
+        catsSpot.x,
+        catsSpot.y,
+        catsSpot.r,
+        "Cats",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        CATS_TAGS,
+      );
+
+      drawCircleSubregion(
+        animG,
+        dogsSpot.x,
+        dogsSpot.y,
+        dogsSpot.r,
+        "Dogs",
+        "#fecaca",
+        "#fca5a5",
+        "#dc2626",
+        DOGS_TAGS,
+      );
+
+      const si = GENRES.findIndex((g) => g.name === "Space");
+      const scell = voronoi.cellPolygon(si);
+      const scx = d3.mean(scell, (p) => p[0]);
+      const scy = d3.mean(scell, (p) => p[1]);
+      const sTop = Math.min(...scell.map((p) => p[1])) + 20;
+
+      const spaceG = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+      spaceG
+        .append("text")
+        .attr("x", scx)
+        .attr("y", sTop)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-family", "Nunito,sans-serif")
+        .attr("font-size", "24")
+        .attr("font-weight", "900")
+        .attr("fill", "#64748b")
+        .text("Space");
+
+      const spaceBand = { x0: scx - 44, x1: scx + 44, y0: sTop - 16, y1: sTop + 16 };
+      const spacePlaced = [];
+      const rocketsSpot = placeInCell(scell, scx - 18, scy - 4, 32, spacePlaced, spaceBand);
+      spacePlaced.push(rocketsSpot);
+      const nebulaSpot = placeInCell(scell, scx + 20, scy + 44, 38, spacePlaced, spaceBand);
+      spacePlaced.push(nebulaSpot);
+
+      drawCircleSubregion(
+        spaceG,
+        rocketsSpot.x,
+        rocketsSpot.y,
+        rocketsSpot.r,
+        "Rockets",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        ["space", "rocket", "science"],
+      );
+
+      drawCircleSubregion(
+        spaceG,
+        nebulaSpot.x,
+        nebulaSpot.y,
+        nebulaSpot.r,
+        "Nebula",
+        "#bbf7d0",
+        "#86efac",
+        "#15803d",
+        ["space", "nebula", "stars", "universe", "astronomy"],
+      );
+
+      svg.selectAll(".cg").each(function (_, i) {
+        d3.select(this)
+          .transition()
+          .delay(200 + i * 50)
+          .duration(320)
+          .style("opacity", 1);
+      });
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  </body>
+</html>

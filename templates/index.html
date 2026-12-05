@@ -1,0 +1,1491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pick a Video!</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        width: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Comic Neue", "Comic Sans MS", cursive, sans-serif;
+        background: url('{{ url_for("static", filename="ui-bg.png") }}')
+          no-repeat center center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: clamp(10px, 2vw, 20px);
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        text-align: center;
+        color: Black;
+        overflow-x: hidden;
+      }
+
+      video,
+      svg {
+        max-width: 100%;
+      }
+
+      h1 {
+        color: Black;
+        font-size: clamp(1.5em, 4.5vw, 2.5em);
+        margin-top: 5px;
+        margin-bottom: 0.2em;
+      }
+
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: clamp(12px, 2vw, 20px);
+        width: min(100%, 1000px);
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+
+      .video-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px;
+        height: 100%;
+        min-width: 0;
+        overflow: hidden;
+      }
+      /* Pushed to the bottom, so Like/Dislike sit on the same line in every
+         card no matter how many rows of tags it has. */
+      .card-actions {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        margin-top: auto;
+      }
+
+      .card-actions form {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .video-card video {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background-color: #000;
+        border-radius: 8px;
+        margin-bottom: 4px;
+      }
+
+      .video-title {
+        margin: 4px 0 0;
+        font-size: 0.92em;
+        font-weight: 900;
+        color: #1f2937;
+        text-align: center;
+        line-height: 1.15;
+        /* clamped to two lines, but no reserved height: the buttons are
+           bottom-aligned instead, so short titles cost no extra space */
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        max-height: 2.3em;
+        overflow: hidden;
+      }
+
+      .watch-button {
+        background: #4caf50;
+        border: none;
+        border-radius: 8px;
+        color: White;
+        cursor: pointer;
+        width: 100%;
+        min-width: 0;
+        font: inherit;
+        font-size: clamp(0.82em, 2.2vw, 1em);
+        line-height: 1.2;
+        padding: 8px 10px;
+        white-space: nowrap;
+        transition: transform 0.1s ease-in-out;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .watch-button:hover {
+        transform: scale(1.05);
+      }
+
+      .panel {
+        border-radius: 12px;
+        background-color: black;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        padding: clamp(12px, 2vw, 20px);
+        width: min(100%, 1000px);
+        max-width: 1000px;
+        margin: 0 auto 25px;
+        text-align: left;
+      }
+
+      .epsilon-flex {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        margin: 0;
+        justify-content: space-between;
+        align-items: center;
+        gap: 36px;
+      }
+
+      .epsilon-text {
+        flex: 1 1 260px;
+        min-width: 0;
+        text-align: left;
+        font-size: clamp(15px, 1.7vw, 17px);
+      }
+
+      .epsilon-slider-container {
+        flex: 0 1 400px;
+        min-width: 0;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 0;
+      }
+
+      .im-slider-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+        gap: 10px;
+      }
+
+      .im-slider-col {
+        position: relative;
+        width: min(280px, 100%);
+        flex: 0 1 280px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* Guided Control Label Styles */
+      .slider-track-width {
+        position: relative;
+        width: calc(100% - 22px);
+      }
+
+      .top-labels {
+        width: 100%;
+        height: 16px;
+        margin-bottom: 8px;
+      }
+
+      .bottom-ticks {
+        height: 38px;
+        margin-top: 9px;
+      }
+
+      .slider-track-width > span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        text-align: center;
+      }
+
+      .slider-track-width > .im-label-explore {
+        left: auto;
+        right: 0%;
+        transform: none;
+        color: #7cc4f2;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .slider-track-width > .im-label-exploit {
+        left: 0%;
+        right: auto;
+        transform: none;
+        color: #f7b955;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .bottom-ticks > span {
+        font-size: 10px;
+        font-weight: 700;
+        opacity: 0.45;
+        transition: opacity 0.2s ease;
+        color: #cbd5e1; /* Adapted for dark background */
+      }
+
+      .bottom-ticks > span.active {
+        font-weight: 900;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        opacity: 1;
+        color: #fff;
+      }
+
+      .bottom-ticks span:nth-child(1) {
+        left: 0%;
+      }
+      .bottom-ticks span:nth-child(2) {
+        left: 33.333%;
+      }
+      .bottom-ticks span:nth-child(3) {
+        left: 66.667%;
+      }
+      .bottom-ticks span:nth-child(4) {
+        left: 100%;
+      }
+
+      .tick-explore {
+        color: #7cc4f2;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .tick-exploit {
+        color: #f7b955;
+        display: block;
+      }
+
+      /* Slider Input */
+      #epsilon-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 10px;
+        border-radius: 5px;
+        border: none;
+        outline: none;
+        background: #f59e0b;
+        cursor: pointer;
+        margin: 0;
+      }
+
+      #epsilon-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 4px solid #000;
+        cursor: pointer;
+      }
+
+      #epsilon-slider::-moz-range-track {
+        height: 10px;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+      }
+
+      #epsilon-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        box-sizing: border-box;
+        border-radius: 50%;
+        background: #fff;
+        border: 4px solid #000;
+        cursor: pointer;
+      }
+
+      .video-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        margin: 5px 0 10px 0;
+        width: 100%;
+      }
+
+      .tag-badge {
+        background-color: white;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.85em;
+        font-weight: bold;
+      }
+
+      /* ── Topic map (same one that opens Lesson 1) ── */
+      .panel-with-map {
+        display: flex;
+        align-items: stretch;
+        gap: clamp(12px, 2vw, 18px);
+        min-width: 0;
+      }
+      .panel-left {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      /* The map takes room from the slider column, not from the explanation. */
+      .panel-with-map .epsilon-flex {
+        gap: 18px;
+      }
+      .panel-with-map .epsilon-slider-container {
+        flex: 0 1 300px;
+      }
+      .start-map {
+        flex: 0 0 218px;
+        width: 218px;
+        max-width: 100%;
+        min-width: 0;
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 10px 10px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        align-self: center;
+      }
+      .start-map svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .start-map-title {
+        font-size: 0.78em;
+        font-weight: bold;
+        color: #334155;
+        text-align: center;
+        margin-bottom: 6px;
+        line-height: 1.25;
+      }
+      .start-map-note {
+        font-size: 0.7em;
+        color: #64748b;
+        text-align: center;
+        margin-top: 5px;
+        line-height: 1.3;
+      }
+
+      /* Medium windows: text and slider stop fitting side by side */
+      @media (max-width: 1024px) {
+        .epsilon-flex,
+        .panel-with-map .epsilon-flex {
+          gap: 20px;
+        }
+        .epsilon-slider-container,
+        .panel-with-map .epsilon-slider-container {
+          flex: 1 1 100%;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .panel-with-map {
+          flex-direction: column;
+        }
+        .start-map {
+          flex: 1 1 auto;
+          width: min(100%, 300px);
+          max-width: 300px;
+          align-self: center;
+        }
+        .epsilon-flex {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .epsilon-slider-container {
+          width: 100%;
+        }
+      }
+
+      /* Phones and very narrow windows */
+      @media (max-width: 560px) {
+        body {
+          padding: 10px;
+          background-attachment: scroll;
+        }
+        .panel {
+          margin-bottom: 16px;
+        }
+        /* Side padding gives the end tick labels somewhere to hang,
+           since they are centred on the 0% and 100% track positions */
+        .im-slider-col {
+          width: 100%;
+          flex: 1 1 auto;
+          padding: 0 30px;
+        }
+        .bottom-ticks {
+          height: 44px;
+        }
+        .bottom-ticks > span {
+          font-size: 9px;
+        }
+        .slider-track-width > .im-label-exploit,
+        .slider-track-width > .im-label-explore {
+          font-size: 12px;
+        }
+        .video-grid {
+          grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+          gap: 12px;
+        }
+
+        .start-prompt-row {
+          align-items: stretch;
+        }
+
+        .refresh-videos-btn {
+          width: 100%;
+        }
+        .tag-badge {
+          font-size: 0.75em;
+          padding: 3px 8px;
+        }
+        .card-actions {
+          gap: 6px;
+        }
+        .watch-button {
+          padding: 8px 6px;
+        }
+      }
+
+      /* Very small phones: avoid squeezing two cards or slider labels. */
+      @media (max-width: 380px) {
+        .video-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .im-slider-col {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+
+        .slider-track-width > .im-label-exploit,
+        .slider-track-width > .im-label-explore {
+          font-size: 11px;
+        }
+
+        .watch-button {
+          font-size: 0.82em;
+        }
+      }
+
+      /* ── Start-page recommendation controls ── */
+      .start-prompt-row {
+        width: min(100%, 1000px);
+        margin: 1em auto 0.5em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .start-prompt-row h2 {
+        font-size: clamp(1.15em, 3vw, 1.5em);
+        color: black;
+        margin: 0;
+        text-align: center;
+      }
+
+      .refresh-videos-btn,
+      .next-btn {
+        border: none;
+        border-radius: 9px;
+        padding: 9px 14px;
+        font: inherit;
+        font-weight: 900;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          opacity 0.12s ease;
+      }
+
+      /* Light yellow, same as the "Recommend New Videos" button on the
+         other pages */
+      .refresh-videos-btn {
+        background: #fef08a;
+        color: #713f12;
+        border: 2px solid #facc15;
+      }
+
+      .refresh-videos-btn:hover {
+        background: #fde047;
+      }
+
+      .refresh-videos-btn:hover,
+      .next-btn:not(:disabled):hover {
+        transform: translateY(-1px);
+      }
+
+      .below-grid-actions {
+        width: min(100%, 1000px);
+        margin: 12px auto 0;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .next-btn {
+        min-width: 110px;
+        background: #16a34a;
+        color: #fff;
+      }
+
+      .next-btn:disabled {
+        background: #9ca3af;
+        color: #f8fafc;
+        cursor: not-allowed;
+        opacity: 0.65;
+        transform: none;
+      }
+
+      .watch-button.selected-like {
+        box-shadow: inset 0 0 0 3px #166534;
+      }
+
+      .watch-button.selected-dislike {
+        box-shadow: inset 0 0 0 3px #991b1b;
+      }
+
+      .watch-button:disabled {
+        background: #9ca3af !important;
+        color: #f8fafc;
+        cursor: not-allowed;
+        opacity: 0.65;
+        transform: none;
+      }
+
+      .watch-button:disabled:hover {
+        transform: none;
+      }
+
+      /* Fixed backgrounds can repaint poorly on touch browsers such as iOS Safari. */
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+      }
+
+      /* Short browser windows: reduce vertical whitespace without changing content. */
+      @media (max-height: 700px) and (min-width: 561px) {
+        body {
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+
+        h1 {
+          margin-top: 0;
+        }
+
+        .panel {
+          margin-bottom: 16px;
+        }
+
+        .start-map {
+          padding-top: 7px;
+          padding-bottom: 5px;
+        }
+      }
+
+      /* Laptop windows 1366x768 and 1280x720: keep the panel, the three
+         videos and the Next button on one screen. */
+      @media (max-height: 820px) and (min-width: 901px) {
+        body { padding-top: 10px; padding-bottom: 10px; }
+        h1 { font-size: 2em; margin-top: 0; }
+        .panel { padding: 12px 16px; margin-bottom: 10px; }
+        .start-map { flex-basis: 180px; width: 180px; }
+        .video-card video { max-height: 96px; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page index">
+    {% include '_home_button.html' %}
+    <h1>Recommender Lab</h1>
+
+    <div class="panel">
+      <div class="panel-with-map">
+        <div class="panel-left">
+          <div class="epsilon-flex">
+            <div class="epsilon-text">
+              <label
+                style="
+                  font-weight: bold;
+                  display: block;
+                  margin-bottom: 10px;
+                  color: white;
+                "
+              >
+              How does the recommender system find out what to show you?
+              </label>
+              <div style="color: white">
+                <ul
+                  style="
+                    padding-left: 1em;
+                    margin: 0 0 12px 0;
+                    list-style-position: inside;
+                    text-align: left;
+                  "
+                >
+                  <li style="margin-bottom: 0.4em">
+                    Moving the slider <b>left</b> puts the recommender system in
+                    <b>Exploit</b> mode, it shows videos similar to ones you
+                    already liked.
+                  </li>
+                  <li>
+                    Moving the slider <b>right</b> puts it in
+                    <b>Explore</b> mode, it shows new videos you haven't seen
+                    before.
+                  </li>
+                </ul>
+                <p
+                  style="
+                    color: #f7b955;
+                    font-weight: bold;
+                    margin: 0;
+                    font-size: 0.95em;
+                  "
+                >
+                  <i
+                    >You will unlock the ability to control the slider in the
+                    next page! For now, just like or dislike a video below.</i
+                  >
+                </p>
+              </div>
+            </div>
+
+            <div class="epsilon-slider-container">
+              <div class="im-slider-row">
+                <!-- Added opacity and pointer-events to visually disable the area -->
+                <div
+                  class="im-slider-col"
+                  style="opacity: 0.6; pointer-events: none"
+                >
+                  <!-- Top Labels -->
+                  <div class="slider-track-width top-labels">
+                    <span class="im-label-exploit">More Exploit &larr;</span>
+                    <span class="im-label-explore">&rarr; More Explore</span>
+                  </div>
+
+                  <!-- Slider (Disabled) -->
+                  <input
+                    type="range"
+                    id="epsilon-slider"
+                    min="0"
+                    max="3"
+                    step="1"
+                    value="{{ ((epsilon|default(10)|float / 100) * 3)|round|int }}"
+                    disabled
+                    aria-label="Number of explore recommendations"
+                  />
+
+                  <!-- Bottom Ticks -->
+                  <div class="slider-track-width bottom-ticks" id="tick-labels">
+                    <span>
+                      <div class="tick-explore">0 Explores</div>
+                      <div class="tick-exploit">3 Exploits</div>
+                    </span>
+                    <span>
+                      <div class="tick-explore">1 Explore</div>
+                      <div class="tick-exploit">2 Exploits</div>
+                    </span>
+                    <span>
+                      <div class="tick-explore">2 Explores</div>
+                      <div class="tick-exploit">1 Exploit</div>
+                    </span>
+                    <span>
+                      <div class="tick-explore">3 Explores</div>
+                      <div class="tick-exploit">0 Exploits</div>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- The same topic map that opens Lesson 1: every video already
+           belongs to a topic region, but nothing is coloured in yet. -->
+        <div class="start-map">
+          <div class="start-map-title">The Video Universe</div>
+          <svg
+            id="start-genre-map"
+            viewBox="0 0 520 520"
+            xmlns="http://www.w3.org/2000/svg"
+          ></svg>
+          <div class="start-map-note" id="start-map-note">
+            Every video lives in a topic region. Like videos to turn their topic
+            regions green.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="start-prompt-row">
+      <h2>To start, like at least 3 videos below:</h2>
+      <button type="button" id="refresh-videos-btn" class="refresh-videos-btn">
+        Recommend New Videos
+      </button>
+    </div>
+
+    <div class="video-grid">
+      {% for pick in recommendations %}
+      <div
+        class="video-card"
+        data-video-id="{{ pick.video.id }}"
+        data-tags="{{ pick.video.tags | tojson | forceescape }}"
+      >
+        <video
+          src="{{ url_for('static', filename=pick.video.filename) }}"
+          poster="{{ url_for('static', filename='images/thumb_'+pick.video.filename.split('/')[-1]+'.jpg') }}"
+          muted
+          autoplay
+          loop
+          playsinline
+        ></video>
+        <div class="video-title">{{ pick.video.title }}</div>
+        <div
+          style="
+            font-size: 0.82em;
+            font-weight: bold;
+            color: #555;
+            margin-top: 5px;
+          "
+        >
+          Tags:
+        </div>
+        <div class="video-tags">
+          {% for tag in pick.video.tags %}<span class="tag-badge"
+            >{{ tag }}</span
+          >{% endfor %}
+        </div>
+        <div class="card-actions">
+          <form
+            method="get"
+            action="{{ url_for('recommendations') }}"
+            style="flex: 1"
+          >
+            <input type="hidden" name="vote" value="like" />
+            <input type="hidden" name="video_id" value="{{ pick.video.id }}" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input
+              type="hidden"
+              name="epsilon"
+              class="epsilon-hidden"
+              value="{{ epsilon|default(10) }}"
+            />
+            <input
+              type="hidden"
+              name="mode"
+              value="{{ mode|default('beginner') }}"
+            />
+            <button
+              type="button"
+              class="watch-button like-choice"
+              style="width: 100%"
+            >
+              &#128077; Like
+            </button>
+          </form>
+          <form
+            method="get"
+            action="{{ url_for('recommendations') }}"
+            style="flex: 1"
+          >
+            <input type="hidden" name="vote" value="dislike" />
+            <input type="hidden" name="video_id" value="{{ pick.video.id }}" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input
+              type="hidden"
+              name="epsilon"
+              class="epsilon-hidden"
+              value="{{ epsilon|default(10) }}"
+            />
+            <input
+              type="hidden"
+              name="mode"
+              value="{{ mode|default('beginner') }}"
+            />
+            <button
+              type="button"
+              class="watch-button dislike-choice"
+              style="width: 100%; background: #f44336"
+              disabled
+              aria-disabled="true"
+              title="Dislike is disabled on this page"
+            >
+              &#128078; Dislike
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="below-grid-actions">
+      <button
+        type="button"
+        id="next-btn"
+        class="next-btn"
+        disabled
+        aria-disabled="true"
+        title="Like at least 3 videos to continue"
+      >
+        Next
+      </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      // ── The Video Universe map, identical to the first page of Lesson 1:
+      // the same ten regions in the same positions, all still white. ──
+      (function drawStartMap() {
+        const GENRES = NatureGroup.MAP_ZONES;
+        if (typeof d3 === "undefined") return;
+        const svg = d3.select("#start-genre-map");
+        if (svg.empty()) return;
+
+        const delaunay = d3.Delaunay.from(GENRES.map((g) => [g.x, g.y]));
+        const voronoi = delaunay.voronoi([0, 0, 520, 520]);
+
+        GENRES.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+          const cx = d3.mean(cell, (p) => p[0]);
+          const cy = d3.mean(cell, (p) => p[1]);
+
+          svg
+            .append("path")
+            .attr("d", "M" + cell.map((p) => p.join(",")).join("L") + "Z")
+            .attr("fill", "#ffffff")
+            .attr("data-region", g.name)
+            .attr("stroke", "#cbd5e1")
+            .attr("stroke-width", 3)
+            .attr("stroke-linejoin", "round");
+
+          // Nature holds Ocean + Volcano as circles (like Cats/Dogs in Animals).
+          // They carry data-region too, so liking an ocean video paints Ocean.
+          if (g.name === "Nature") {
+            const ng = NatureGroup.draw(svg, cell, {
+              nameSize: 30, subSize: 24, radius: 52, strokeWidth: 3, plainDy: 4,
+            });
+            ng.name.attr("data-region-label", "Nature");
+            ng.circles.forEach((c) => {
+              c.circle.attr("data-region", c.sub.name);
+              c.text.attr("data-region-label", c.sub.name);
+            });
+            return;
+          }
+
+          const labelX = cx;
+          const labelSize = g.name === "Nature" ? "26" : "30";
+
+          svg
+            .append("text")
+            .attr("x", labelX)
+            .attr("y", cy + 4)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito, sans-serif")
+            .attr("font-size", labelSize)
+            .attr("font-weight", "900")
+            .attr("fill", "#1e293b")
+            .attr("data-region-label", g.name)
+            .text(g.name);
+        });
+      })();
+    </script>
+
+    <script>
+      // ── Collect at least 3 Likes before moving to the recommendation page. ──
+      // The full recommendations page represents ratings with:
+      //   history = every rated video, dislikes = the negatively rated subset.
+      // We collect that same state here, then pass it forward when Next is used.
+      (function setupStarterRatings() {
+        const nextBtn = document.getElementById("next-btn");
+        const refreshBtn = document.getElementById("refresh-videos-btn");
+        const userKey = {{ user_id | tojson }};
+        const storageKey = "starter-ratings:" + String(userKey || "guest");
+
+        let ratings = {};
+        try {
+          ratings = JSON.parse(sessionStorage.getItem(storageKey) || "{}") || {};
+        } catch (_) {
+          ratings = {};
+        }
+
+        const REGION_ALIASES = {
+          Space: ["space", "astronomy", "planet", "planets", "rocket", "galaxy"],
+          Ocean: ["ocean", "sea", "marine", "underwater"],
+          Sports: ["sport", "sports", "basketball", "soccer", "football", "baseball", "tennis"],
+          Animals: ["animal", "animals", "dog", "dogs", "cat", "cats", "pet", "pets"],
+          Art: ["art", "drawing", "painting", "creative"],
+          Food: ["food", "cooking", "cook", "recipe"],
+          Humor: ["humor", "funny", "comedy", "joke"],
+          Volcano: ["volcano", "volcanic", "lava"],
+          Dance: ["dance", "dancing"],
+          Nature: ["nature", "outdoors", "forest", "mountain", "mountains", "landscape"],
+        };
+
+        function saveRatings() {
+          sessionStorage.setItem(storageKey, JSON.stringify(ratings));
+        }
+
+        function cardData(card) {
+          let tags = [];
+          try {
+            tags = JSON.parse(card.dataset.tags || "[]");
+          } catch (_) {
+            tags = [];
+          }
+          return {
+            id: String(card.dataset.videoId || ""),
+            tags: Array.isArray(tags) ? tags : [],
+          };
+        }
+
+        function regionsForTags(tags) {
+          const normalized = (tags || []).map(tag => String(tag).trim().toLowerCase());
+          return Object.entries(REGION_ALIASES)
+            .filter(([, aliases]) => aliases.some(alias => normalized.includes(alias)))
+            .map(([region]) => region);
+        }
+
+        function paintMap() {
+          const likedRegions = new Set();
+          Object.values(ratings).forEach(entry => {
+            if (entry && entry.vote === "like") {
+              regionsForTags(entry.tags).forEach(region => likedRegions.add(region));
+            }
+          });
+
+          // Ocean and Volcano live inside Nature, so liking one colours Nature too.
+          if (likedRegions.has("Ocean") || likedRegions.has("Volcano")) likedRegions.add("Nature");
+
+          document.querySelectorAll('#start-genre-map [data-region]').forEach(path => {
+            const liked = likedRegions.has(path.dataset.region);
+            path.setAttribute("fill", liked ? "#bbf7d0" : "#ffffff");
+            if (path.tagName === "circle") {
+              path.setAttribute("stroke", liked ? "#86efac" : "#cbd5e1");
+            }
+          });
+
+          document.querySelectorAll('#start-genre-map text[data-region-label]').forEach(label => {
+            const liked = likedRegions.has(label.dataset.regionLabel);
+            label.setAttribute("fill", liked ? "#15803d" : "#1e293b");
+          });
+        }
+
+        function paintSelections() {
+          document.querySelectorAll(".video-card").forEach(card => {
+            const { id } = cardData(card);
+            const vote = ratings[id] ? ratings[id].vote : null;
+            const likeBtn = card.querySelector(".like-choice");
+            const dislikeBtn = card.querySelector(".dislike-choice");
+            if (likeBtn) likeBtn.classList.toggle("selected-like", vote === "like");
+            if (dislikeBtn) dislikeBtn.classList.toggle("selected-dislike", vote === "dislike");
+          });
+        }
+
+        function updateNextState() {
+          const likeCount = Object.values(ratings).filter(entry => entry && entry.vote === "like").length;
+          const unlocked = likeCount >= 3;
+          if (nextBtn) {
+            nextBtn.disabled = !unlocked;
+            nextBtn.setAttribute("aria-disabled", String(!unlocked));
+            nextBtn.title = unlocked
+              ? "Continue to your recommendations"
+              : `Like ${3 - likeCount} more ${3 - likeCount === 1 ? "video" : "videos"} to continue`;
+          }
+        }
+
+        function recommendationParams(currentId) {
+          const params = new URLSearchParams();
+          params.append("vote", "like");
+          params.append("video_id", currentId);
+          params.append("user_id", String(userKey));
+          params.append("epsilon", "{{ epsilon|default(10) }}");
+          params.append("mode", "{{ mode|default('beginner') }}");
+
+          // The recommendations route adds currentId because vote/video_id are
+          // present. Send the earlier ratings as history so it can avoid them.
+          Object.keys(ratings).forEach(id => {
+            if (id !== currentId) params.append("history", id);
+          });
+          return params;
+        }
+
+        function readCandidate(sourceCard) {
+          const idInput = sourceCard.querySelector('input[name="video_id"]');
+          const video = sourceCard.querySelector("video");
+          const title = sourceCard.querySelector(".m-card-title, .video-title");
+          if (!idInput || !video || !title) return null;
+
+          const tags = Array.from(
+            sourceCard.querySelectorAll(".m-card-tags .tag-badge, .video-tags .tag-badge"),
+          )
+            .map(tag => tag.textContent.trim())
+            .filter(Boolean);
+
+          return {
+            id: String(idInput.value || ""),
+            src: video.getAttribute("src") || "",
+            poster: video.getAttribute("poster") || "",
+            title: title.textContent.trim(),
+            tags,
+          };
+        }
+
+        function replaceCard(card, candidate) {
+          card.dataset.videoId = candidate.id;
+          card.dataset.tags = JSON.stringify(candidate.tags);
+
+          const video = card.querySelector("video");
+          if (video) {
+            video.src = candidate.src;
+            if (candidate.poster) video.poster = candidate.poster;
+            else video.removeAttribute("poster");
+            video.load();
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+              playPromise.catch(() => {});
+            }
+          }
+
+          const title = card.querySelector(".video-title");
+          if (title) title.textContent = candidate.title;
+
+          const tagBox = card.querySelector(".video-tags");
+          if (tagBox) {
+            tagBox.replaceChildren();
+            candidate.tags.forEach(tag => {
+              const badge = document.createElement("span");
+              badge.className = "tag-badge";
+              badge.textContent = tag;
+              tagBox.appendChild(badge);
+            });
+          }
+
+          const likeBtn = card.querySelector(".like-choice");
+          if (likeBtn) likeBtn.classList.remove("selected-like");
+        }
+
+        async function likeAndReplace(card) {
+          const data = cardData(card);
+          if (!data.id || ratings[data.id]) return;
+
+          const likeBtn = card.querySelector(".like-choice");
+          if (likeBtn) {
+            likeBtn.disabled = true;
+            likeBtn.innerHTML = "&#128077; Loading...";
+          }
+
+          // Count the Like immediately and update the green map.
+          ratings[data.id] = { vote: "like", tags: data.tags };
+          saveRatings();
+          paintMap();
+          updateNextState();
+
+          try {
+            const params = recommendationParams(data.id);
+            params.append("_", Date.now().toString());
+            const response = await fetch(
+              "{{ url_for('recommendations') }}?" + params.toString(),
+              { cache: "no-store" },
+            );
+            if (!response.ok) throw new Error("Could not load a new video");
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const visibleIds = new Set(
+              Array.from(document.querySelectorAll(".video-card"))
+                .filter(other => other !== card)
+                .map(other => String(other.dataset.videoId || "")),
+            );
+
+            let candidate = null;
+            for (const sourceCard of doc.querySelectorAll(".video-card")) {
+              const option = readCandidate(sourceCard);
+              if (
+                option &&
+                option.id &&
+                !ratings[option.id] &&
+                !visibleIds.has(option.id)
+              ) {
+                candidate = option;
+                break;
+              }
+            }
+
+            if (!candidate) throw new Error("No unseen recommendation returned");
+            replaceCard(card, candidate);
+          } catch (error) {
+            console.error(error);
+            // Keep the Like counted, but restore the button if the server could
+            // not provide a replacement so the page remains usable.
+          } finally {
+            if (likeBtn) {
+              likeBtn.disabled = false;
+              likeBtn.innerHTML = "&#128077; Like";
+            }
+            paintSelections();
+          }
+        }
+
+        document.querySelectorAll(".video-card").forEach(card => {
+          const likeBtn = card.querySelector(".like-choice");
+          if (likeBtn) likeBtn.addEventListener("click", () => likeAndReplace(card));
+        });
+
+        if (refreshBtn) {
+          refreshBtn.addEventListener("click", () => {
+            const url = new URL(window.location.href);
+            // A fresh request asks the server for another starter set while
+            // sessionStorage keeps the ratings already collected on this page.
+            url.searchParams.set("refresh", Date.now().toString());
+            window.location.href = url.toString();
+          });
+        }
+
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            const likes = Object.entries(ratings)
+              .filter(([, entry]) => entry && entry.vote === "like")
+              .map(([id]) => id);
+            if (likes.length < 3) return;
+
+            const params = new URLSearchParams();
+            params.append("user_id", String(userKey));
+            params.append("epsilon", "{{ epsilon|default(10) }}");
+            params.append("mode", "{{ mode|default('beginner') }}");
+
+            Object.entries(ratings).forEach(([id, entry]) => {
+              params.append("history", id);
+              if (entry && entry.vote === "dislike") params.append("dislikes", id);
+            });
+
+            sessionStorage.removeItem(storageKey);
+            window.location.href = "{{ url_for('recommendations') }}?" + params.toString();
+          });
+        }
+
+        // The map is drawn by the D3 script immediately above this script.
+        paintSelections();
+        paintMap();
+        updateNextState();
+      })();
+    </script>
+
+    <script>
+      const slider = document.getElementById("epsilon-slider");
+      const epsilonValue = document.getElementById("epsilonValue");
+      const hiddenEpsilonInputs = document.querySelectorAll(".epsilon-hidden");
+
+      const ticks = document.querySelectorAll("#tick-labels > span");
+      const epsilonMap = [0, 33, 67, 100];
+
+      function updateEpsilonValue(sliderVal) {
+        const val = parseInt(sliderVal, 10);
+        const epsilonPct = epsilonMap[val];
+
+        if (epsilonValue) epsilonValue.textContent = val;
+        hiddenEpsilonInputs.forEach((input) => (input.value = epsilonPct));
+
+        const pct = (val / 3) * 100;
+        if (slider) {
+          slider.style.background = `linear-gradient(to right, #38bdf8 ${pct}%, #f59e0b ${pct}%)`;
+        }
+        ticks.forEach((tick, index) => {
+          tick.classList.toggle("active", index === val);
+        });
+      }
+
+      if (slider) {
+        // Run once on load to color the background gradient appropriately
+        updateEpsilonValue(slider.value);
+
+        // Event listener remains technically, but user can't trigger it since slider is disabled
+        slider.addEventListener("input", () =>
+          updateEpsilonValue(slider.value),
+        );
+      }
+    </script>
+  </body>
+</html>

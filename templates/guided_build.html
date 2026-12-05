@@ -1,0 +1,1482 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Build Mary's Profile - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Comic Neue", cursive, sans-serif;
+        background: url('{{ url_for("static", filename="bg.png") }}') center
+          center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: 50px 20px 20px;
+        text-align: center;
+        color: #000;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 6px;
+        margin-bottom: 16px;
+      }
+
+      /* instruction + reminder share ONE box */
+      .guide-box {
+        max-width: 960px;
+        margin: 0 auto 16px;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 10px;
+        padding: 12px 16px;
+      }
+      .instruct {
+        font-size: 1.15em;
+        font-weight: bold;
+        margin: 0 0 10px;
+      }
+      .progress {
+        color: #3a6e28;
+      }
+      .mary-reminder {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        justify-content: center;
+        border-top: 1px dashed #ccc;
+        padding-top: 10px;
+      }
+      .mary-mini {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .rm-title {
+        font-weight: bold;
+      }
+      .btn-readaloud {
+        background: none;
+        border: none;
+        padding: 4px 6px;
+        font-size: 1.25rem;
+        line-height: 1;
+        border-radius: 50%;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          opacity 0.2s;
+        opacity: 0.75;
+        margin-left: 4px;
+        flex-shrink: 0;
+      }
+      .btn-readaloud:hover {
+        opacity: 1;
+        transform: scale(1.2);
+      }
+      .btn-readaloud.speaking {
+        animation: pulse-speak 0.7s infinite alternate;
+      }
+      @keyframes pulse-speak {
+        from {
+          transform: scale(1);
+          opacity: 0.8;
+        }
+        to {
+          transform: scale(1.35);
+          opacity: 1;
+        }
+      }
+      .rm {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: bold;
+      }
+      .chk {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8em;
+        flex-shrink: 0;
+      }
+      .chk.yes {
+        background: #22a447;
+      }
+      .chk.no {
+        background: #e23c3c;
+      }
+
+      /* ── TOP PANEL: history + tag chart (NO sliders) ── */
+      .top-panel {
+        max-width: 960px;
+        margin: 0 auto 18px;
+        background: #000;
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .charts-row {
+        display: flex;
+        gap: 18px;
+        align-items: stretch;
+      }
+      .chart-col {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .history-col {
+        flex: 0 0 300px;
+        max-width: 300px;
+      }
+      .chart-col.tags {
+        flex: 1;
+        min-width: 0;
+      }
+      .history-list {
+        width: 100%;
+        height: 170px;
+        overflow-y: auto;
+        text-align: left;
+        padding: 8px;
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        font-size: 0.9em;
+        margin-top: 8px;
+      }
+      .history-item {
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 4px;
+        border-left: 4px solid #4caf50;
+        background: #f9f9f9;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .history-item.dislike {
+        border-left-color: #f44336;
+      }
+      .history-video-thumb {
+        width: 70px;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #000;
+      }
+      .history-text {
+        font-size: 0.85em;
+        font-weight: bold;
+        text-align: left;
+      }
+      .history-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin-top: 3px;
+      }
+      .history-tag-badge {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 1px 5px;
+        border-radius: 6px;
+        font-size: 0.7em;
+        border: 1px solid #e2e8f0;
+      }
+
+      /* ── SCROLLING TAG CHART + AUTO-PAN ── */
+      .chart-scroll-outer {
+        position: relative;
+        width: 100%;
+      }
+      .chart-scroll {
+        width: 100%;
+        /* Chart now fits the panel, so no left/right scrolling. */
+        overflow-x: hidden;
+        overflow-y: hidden;
+        margin-top: 8px;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chart-wrap {
+        height: 170px; /* width is set by JS via min-width so it can overflow */
+      }
+      /* soft white fade on whichever side still has hidden bars */
+      .scroll-fade {
+        position: absolute;
+        top: 8px;
+        bottom: 0;
+        width: 42px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s;
+        z-index: 2;
+      }
+      .scroll-fade.left {
+        left: 0;
+        background: linear-gradient(
+          to right,
+          rgba(255, 255, 255, 0.97) 15%,
+          rgba(255, 255, 255, 0)
+        );
+      }
+      .scroll-fade.right {
+        right: 0;
+        background: linear-gradient(
+          to left,
+          rgba(255, 255, 255, 0.97) 15%,
+          rgba(255, 255, 255, 0)
+        );
+      }
+      .scroll-fade.show {
+        opacity: 1;
+      }
+      .scroll-fade::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: 0;
+        height: 0;
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+      }
+      .scroll-fade.left::after {
+        left: 6px;
+        transform: translateY(-50%);
+        border-right: 10px solid #94a3b8;
+      }
+      .scroll-fade.right::after {
+        right: 6px;
+        transform: translateY(-50%);
+        border-left: 10px solid #94a3b8;
+      }
+
+      /* ── VIDEO GRID ── */
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 24px;
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      .video-card {
+        background: #fff;
+        border: 3px solid #ffab00;
+        border-radius: 12px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+      }
+      .video-card.active {
+        border-color: #2e9b3f;
+        box-shadow: 0 0 0 3px rgba(46, 155, 63, 0.25);
+      }
+      .video-card.locked {
+        opacity: 0.5;
+        filter: grayscale(0.4);
+      }
+      .video-card.done {
+        border-color: #2e9b3f;
+      }
+      .video-card video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        border-radius: 8px;
+        background: #000;
+      }
+      .vtitle {
+        margin: 10px 0 6px;
+        font-weight: bold;
+        font-size: 1.1em;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+      .tag-badge {
+        background: #e0e7ff;
+        color: #3730a3;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8em;
+        font-weight: bold;
+      }
+      .warn {
+        display: none;
+        color: #c62828;
+        font-weight: bold;
+        font-size: 0.85em;
+        margin-bottom: 8px;
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        margin-top: auto;
+      }
+      .btn-row form {
+        flex: 1;
+      }
+      .watch-button {
+        background: #4caf50;
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 1.05em;
+        font-weight: bold;
+        padding: 10px;
+        width: 100%;
+        font-family: inherit;
+      }
+      .watch-button.dislike {
+        background: #f44336;
+      }
+      .watch-button:hover {
+        transform: scale(1.03);
+      }
+      .watch-button:disabled {
+        background: #c7c7c7;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .locked-hint {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #555;
+        color: #fff;
+        font-size: 0.72em;
+        font-weight: bold;
+        padding: 3px 10px;
+        border-radius: 20px;
+      }
+      .done-hint {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #2e9b3f;
+        color: #fff;
+        font-size: 0.72em;
+        font-weight: bold;
+        padding: 3px 10px;
+        border-radius: 20px;
+      }
+
+      .next-row {
+        max-width: 960px;
+        margin: 20px auto 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* Unified sizing for Next and Back buttons */
+      .btn-next {
+        display: inline-block;
+        background: #3aaa35;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 60px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        align-self: flex-start;
+        margin-top: 10px;
+      }
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+      /* Visible but not clickable until every video has been rated */
+      .btn-next.locked {
+        background: #c7c7c7;
+        color: #777;
+        cursor: not-allowed;
+        box-shadow: none;
+        pointer-events: none;
+      }
+      .btn-next.locked:hover {
+        background: #c7c7c7;
+        transform: none;
+      }
+      .lock-hint {
+        font-size: 0.85rem;
+        color: #444;
+        font-weight: 800;
+        align-self: center;
+        margin-top: 10px;
+      }
+
+      .nav-back-btn {
+        display: inline-block;
+        padding: 14px 60px;
+        background: #8b5cf6;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        writing-mode: horizontal-tb;
+        align-self: flex-start;
+        margin-top: 10px;
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 1000px) {
+        .charts-row {
+          flex-direction: column;
+        }
+        .history-col {
+          flex: 1;
+          max-width: 100%;
+        }
+      }
+
+      /* Compact layout for a typical laptop window (for example, 1366 × 768). */
+      @media (min-width: 1001px) and (max-height: 900px) {
+        body {
+          padding: 44px 12px 12px;
+        }
+
+        h1 {
+          font-size: 1.55rem;
+          margin: 2px 0 6px;
+        }
+
+        .guide-box {
+          max-width: 960px;
+          margin-bottom: 8px;
+          padding: 7px 12px;
+        }
+
+        .instruct {
+          font-size: 1rem;
+          margin-bottom: 5px;
+        }
+
+        .mary-reminder {
+          gap: 5px 10px;
+          padding-top: 5px;
+        }
+
+        .mary-mini {
+          width: 32px;
+          height: 32px;
+        }
+
+        .btn-readaloud {
+          font-size: 1rem;
+          padding: 2px 4px;
+        }
+
+        .chk {
+          width: 17px;
+          height: 17px;
+          font-size: 0.72em;
+        }
+
+        .top-panel {
+          max-width: 960px;
+          margin-bottom: 8px;
+          padding: 8px;
+        }
+
+        .charts-row {
+          gap: 10px;
+        }
+
+        .chart-col {
+          padding: 7px;
+        }
+
+        .history-col {
+          flex-basis: 260px;
+          max-width: 260px;
+        }
+
+        .history-list,
+        .chart-wrap {
+          height: 112px;
+        }
+
+        .history-list,
+        .chart-scroll {
+          margin-top: 5px;
+        }
+
+        .scroll-fade {
+          top: 5px;
+        }
+
+        .history-list {
+          padding: 5px;
+          font-size: 0.82em;
+        }
+
+        .history-item {
+          padding: 3px 5px;
+          margin-bottom: 3px;
+          gap: 7px;
+        }
+
+        .history-video-thumb {
+          width: 54px;
+        }
+
+        .video-grid {
+          grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+          gap: 10px;
+          max-width: 960px;
+        }
+
+        .video-card {
+          border-width: 2px;
+          border-radius: 10px;
+          padding: 7px;
+        }
+
+        .video-card video {
+          max-height: 118px;
+          object-fit: cover;
+        }
+
+        .vtitle {
+          margin: 5px 0 3px;
+          font-size: 0.95rem;
+        }
+
+        .tags {
+          gap: 3px;
+          margin-bottom: 5px;
+        }
+
+        .tag-badge {
+          padding: 2px 7px;
+          font-size: 0.72em;
+        }
+
+        .btn-row {
+          gap: 6px;
+        }
+
+        .watch-button {
+          padding: 7px 5px;
+          font-size: 0.9rem;
+        }
+
+        .next-row {
+          max-width: 960px;
+          margin-top: 8px;
+        }
+
+        /* Keep Back/Next the same size as every other page — only the
+           top margin is tightened on short screens. */
+        .btn-next,
+        .nav-back-btn {
+          margin-top: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .chart-scroll {
+          scroll-behavior: auto;
+        }
+      }
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding: 44px 12px 12px;
+      }
+
+      h1 {
+        font-size: clamp(1.45rem, 2vw, 2rem);
+        margin: 2px 0 7px;
+        line-height: 1.2;
+      }
+
+      .guide-box {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto 7px;
+        padding: 7px 12px;
+      }
+
+      .instruct {
+        font-size: 0.98rem;
+        margin-bottom: 5px;
+        line-height: 1.25;
+      }
+
+      .mary-reminder {
+        gap: 5px 10px;
+        padding-top: 5px;
+      }
+
+      .mary-mini {
+        width: 31px;
+        height: 31px;
+      }
+
+      .btn-readaloud {
+        font-size: 0.98rem;
+        padding: 2px 4px;
+      }
+
+      .chk {
+        width: 17px;
+        height: 17px;
+        font-size: 0.72em;
+      }
+
+      .top-panel {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto 7px;
+        padding: 8px;
+      }
+
+      .charts-row {
+        gap: 10px;
+      }
+
+      .chart-col {
+        min-width: 0;
+        padding: 7px;
+      }
+
+      .history-col {
+        flex: 0 0 255px;
+        max-width: 255px;
+      }
+
+      .history-list,
+      .chart-wrap {
+        height: 108px;
+      }
+
+      .history-list,
+      .chart-scroll {
+        margin-top: 5px;
+      }
+
+      .history-list {
+        padding: 5px;
+        font-size: 0.8em;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+      }
+
+      .history-item {
+        padding: 3px 5px;
+        margin-bottom: 3px;
+        gap: 7px;
+      }
+
+      .history-video-thumb {
+        width: 52px;
+      }
+
+      .history-text {
+        font-size: 0.8em;
+      }
+
+      .history-tag-badge {
+        font-size: 0.66em;
+      }
+
+      .video-grid {
+        width: 100%;
+        max-width: 960px;
+        flex: 1 1 auto;
+        min-height: 0;
+        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+        gap: 9px;
+        margin: 0 auto;
+        align-items: stretch;
+      }
+
+      .video-card {
+        min-width: 0;
+        min-height: 0;
+        border-width: 2px;
+        border-radius: 10px;
+        padding: 7px;
+      }
+
+      .video-card video {
+        width: 100%;
+        max-height: 112px;
+        object-fit: cover;
+      }
+
+      .vtitle {
+        margin: 4px 0 3px;
+        font-size: 0.94rem;
+        line-height: 1.15;
+      }
+
+      .tags {
+        gap: 3px;
+        margin-bottom: 5px;
+      }
+
+      .tag-badge {
+        padding: 2px 7px;
+        font-size: 0.7em;
+      }
+
+      .btn-row {
+        gap: 6px;
+      }
+
+      .watch-button {
+        padding: 7px 5px;
+        font-size: 0.9rem;
+      }
+
+      .next-row {
+        width: 100%;
+        max-width: 960px;
+        margin: 7px auto 0;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .btn-next,
+      .nav-back-btn {
+        font-size: clamp(1.35rem, 1.6vw, 1.75rem);
+        padding: 10px 48px;
+        border-radius: 12px;
+        white-space: nowrap;
+        text-align: center;
+        margin-top: 0;
+      }
+
+      .lesson-progress-bar {
+        top: 8px;
+        max-width: calc(100vw - 20px);
+        padding: 5px 10px;
+      }
+
+      .lp-seg {
+        flex-shrink: 1;
+      }
+
+      .lp-text {
+        white-space: nowrap;
+      }
+
+      @media (max-width: 1000px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+
+        .charts-row {
+          flex-direction: column;
+        }
+
+        .history-col {
+          flex: 1;
+          max-width: 100%;
+        }
+
+        .history-list,
+        .chart-wrap {
+          height: 150px;
+        }
+
+        .video-grid {
+          flex: none;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+
+        .video-card video {
+          max-height: none;
+        }
+
+        .next-row {
+          margin-top: 10px;
+        }
+      }
+
+      @media (max-width: 700px) {
+        body {
+          padding: 43px 8px 10px;
+        }
+
+        h1 {
+          font-size: 1.35rem;
+          margin-bottom: 7px;
+        }
+
+        .guide-box {
+          padding: 8px 10px;
+        }
+
+        .instruct {
+          font-size: 0.94rem;
+        }
+
+        .mary-reminder {
+          justify-content: center;
+        }
+
+        .top-panel {
+          padding: 7px;
+        }
+
+        .video-grid {
+          grid-template-columns: 1fr;
+          gap: 9px;
+        }
+
+        .video-card {
+          padding: 8px;
+        }
+
+        .video-card video {
+          max-height: 240px;
+        }
+
+        .next-row {
+          gap: 8px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          flex: 1 1 0;
+          padding: 11px 14px;
+          font-size: 1.25rem;
+        }
+
+        .lock-hint {
+          font-size: 0.76rem;
+          text-align: center;
+        }
+
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 5px 8px;
+        }
+
+        .lp-seg {
+          width: clamp(15px, 5vw, 30px);
+        }
+
+        .lp-text {
+          font-size: 0.74rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        h1 {
+          font-size: 1.2rem;
+        }
+
+        .mary-reminder {
+          gap: 5px 7px;
+          font-size: 0.88rem;
+        }
+
+        .history-list,
+        .chart-wrap {
+          height: 135px;
+        }
+
+        .next-row {
+          gap: 6px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          padding: 10px 9px;
+          font-size: 1.12rem;
+        }
+
+        .lp-seg {
+          width: 14px;
+        }
+
+        .lp-text {
+          font-size: 0.68rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (min-width: 1001px) and (max-height: 650px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+
+        .video-grid {
+          flex: none;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+
+        .btn-next:hover,
+        .nav-back-btn:hover,
+        .watch-button:hover,
+        .btn-readaloud:hover {
+          transform: none;
+        }
+      }
+
+    </style>
+    <style>
+      .lesson-progress-bar {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 6px 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      .lp-text {
+        /* Inherit the page font (Nunito isn't loaded here — the "cursive"
+           fallback was rendering italic and not matching the other pages). */
+        font-size: 0.9rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+      }
+    
+      /* ── Height fix: fill the window like the other Lesson 1 pages.
+         The body was a plain block, so the flex rules below it did nothing
+         and the page stopped at its natural height. ── */
+      @media (min-width: 1001px) and (min-height: 651px) {
+        body.guided-build {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+        }
+        body.guided-build > .top-panel {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        body.guided-build .charts-row {
+          flex: 1 1 auto;
+          min-height: 0;
+        }
+        body.guided-build .chart-col {
+          min-height: 0;
+        }
+        /* the chart column also has class "tags" (the video tag-row style),
+           which turns on wrapping; that pushed the chart beside its title */
+        body.guided-build .chart-col.tags {
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          gap: 0;
+          margin-bottom: 0;
+        }
+        body.guided-build .history-list {
+          flex: 1 1 auto;
+          height: auto;
+          min-height: 108px;
+        }
+        body.guided-build .chart-scroll-outer {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        body.guided-build .chart-scroll {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+        }
+        body.guided-build .chart-wrap {
+          flex: 1 1 auto;
+          height: auto;
+          min-height: 108px;
+        }
+        body.guided-build > .video-grid {
+          flex: 0 0 auto;
+        }
+        body.guided-build .video-card video {
+          max-height: clamp(112px, 22vh, 220px);
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-build lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 1</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <h1>Build Mary's Profile</h1>
+
+    <!-- instruction + reminder in ONE container -->
+    <div class="guide-box">
+      <p class="instruct">
+        {% if finished %} You've rated all of Mary's videos! Take a look at her
+        interaction history and tag chart, then click Next when you're ready.
+        <span class="progress">({{ done }} of {{ total }} done)</span>
+        {% else %} Rate the highlighted video{{ 's' if
+        cards|selectattr('active')|list|length > 1 else '' }} the way Mary
+        would. The greyed-out videos aren't part of this step.
+        <span class="progress">({{ done }} of {{ total }} done)</span>
+        {% endif %}
+      </p>
+      <div class="mary-reminder">
+        <img
+          class="mary-mini"
+          src="{{ url_for('static', filename='Mary.png') }}"
+          alt="Mary"
+        />
+        <button
+          class="btn-readaloud"
+          id="btn-readaloud"
+          title="Read aloud"
+          onclick="toggleReadAloud(this)"
+        >
+          Sound
+        </button>
+        <span class="rm-title">Remember Mary's tastes:</span>
+        <span class="rm"><span class="chk yes">&check;</span> cats</span>
+        <span class="rm"><span class="chk yes">&check;</span> funny</span>
+        <span class="rm"><span class="chk yes">&check;</span> animals</span>
+        <span class="rm"><span class="chk yes">&check;</span> space</span>
+        <span class="rm"
+          ><span class="chk no">&times;</span> loud dog videos</span
+        >
+      </div>
+    </div>
+
+    <!-- TOP PANEL: history + tag chart, no sliders -->
+    <div class="top-panel">
+      <div class="charts-row">
+        <div class="chart-col history-col">
+          <strong>Mary's Interaction History</strong>
+          <div class="history-list" id="history-box">
+            {% for entry in interaction_log %}
+            <div
+              class="history-item {{ 'dislike' if entry.type == 'dislike' else '' }}"
+            >
+              <video
+                src="{{ url_for('static', filename=entry.video_path) }}"
+                class="history-video-thumb"
+                muted
+                autoplay
+                loop
+                playsinline
+              ></video>
+              <div class="history-text">
+                {{ 'Like' if entry.type == 'like' else 'Dislike' }} {{
+                entry.title }}
+                <div class="history-tags">
+                  {% for tag in entry.tags %}<span class="history-tag-badge"
+                    >{{ tag }}</span
+                  >{% endfor %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="chart-col tags">
+          <strong>Mary's Profile (Likes &amp; Dislikes by Tag)</strong>
+          <div class="chart-scroll-outer">
+            <div class="scroll-fade left" id="fade-left"></div>
+            <div class="scroll-fade right" id="fade-right"></div>
+            <div class="chart-scroll" id="chart-scroll">
+              <div class="chart-wrap" id="chart-wrap">
+                <canvas id="tagChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIDEO GRID (always on screen) -->
+    <div class="video-grid">
+      {% for item in cards %}
+      <div
+        class="video-card {{ 'active' if item.active else ('done' if (finished and item.mary) else 'locked') }}"
+        {%
+        if
+        item.active
+        %}data-correct="{{ item.correct }}"
+        {%
+        endif
+        %}
+      >
+        {% if not item.active %} {% if finished and item.mary %}
+        <div class="done-hint">&check; rated</div>
+        {% else %}
+        <div class="locked-hint">Not in this step</div>
+        {% endif %} {% endif %}
+        <video
+          src="{{ url_for('static', filename=item.video.filename) }}"
+          muted
+          autoplay
+          loop
+          playsinline
+        ></video>
+        <div class="vtitle">{{ item.video.title }}</div>
+        <div class="tags">
+          {% for tag in item.video.tags %}<span class="tag-badge"
+            >{{ tag }}</span
+          >{% endfor %}
+        </div>
+
+        {% if item.active %}
+        <div class="warn">
+          That's not how Mary feels about this one — try the other button!
+        </div>
+        {% endif %}
+
+        <div class="btn-row">
+          {% if item.active %}
+          <form
+            method="get"
+            action="{{ url_for('guided_build') }}"
+            class="vote-form"
+            data-vote="like"
+          >
+            <input type="hidden" name="vote" value="like" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %} {% for c in cards %}<input
+              type="hidden"
+              name="shown"
+              value="{{ c.video.id }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button">Like</button>
+          </form>
+          <form
+            method="get"
+            action="{{ url_for('guided_build') }}"
+            class="vote-form"
+            data-vote="dislike"
+          >
+            <input type="hidden" name="vote" value="dislike" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %} {% for c in cards %}<input
+              type="hidden"
+              name="shown"
+              value="{{ c.video.id }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button dislike">Dislike</button>
+          </form>
+          {% else %}
+          <button class="watch-button" disabled>Like</button>
+          <button class="watch-button dislike" disabled>Dislike</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- NAVIGATION ROW -->
+    <div class="next-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      {% if finished %}
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+      {% else %}
+      {# Shown but inactive, so students can see where they are heading and how
+         much is left, instead of the button appearing out of nowhere. #}
+      <span class="lock-hint"
+        >Rate all {{ total }} videos to unlock Next &#8594; ({{ done }} of {{
+        total }} done)</span
+      >
+      <a class="btn-next locked" aria-disabled="true">Next</a>
+      {% endif %}
+    </div>
+
+    <script>
+      const historyBox = document.getElementById("history-box");
+      if (historyBox) historyBox.scrollTop = historyBox.scrollHeight;
+
+      // ── Read-aloud ──────────────────────────────────────
+      let _speaking = false;
+      function toggleReadAloud(btn) {
+        if (_speaking) {
+          speechSynthesis.cancel();
+          _speaking = false;
+          btn.classList.remove('speaking');
+          btn.textContent = 'Sound';
+          return;
+        }
+        const done  = {{ done }};
+        const total = {{ total }};
+        const text  = `Remember Mary's tastes: she likes cats, funny videos, animals, and space videos. She does not like loud dog videos. You have rated ${done} out of ${total} videos.`;
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.rate  = 0.92;
+        utt.pitch = 1.1;
+        utt.onend = () => {
+          _speaking = false;
+          btn.classList.remove('speaking');
+          btn.textContent = 'Sound';
+        };
+        speechSynthesis.speak(utt);
+        _speaking = true;
+        btn.classList.add('speaking');
+        btn.textContent = '⏹️';
+      }
+
+      // Force the correct rating: warn + block submit if it doesn't match Mary
+      document.querySelectorAll(".video-card.active").forEach((card) => {
+        const correct = card.dataset.correct;
+        const warn = card.querySelector(".warn");
+        card.querySelectorAll(".vote-form").forEach((form) => {
+          form.addEventListener("submit", (e) => {
+            if (form.dataset.vote !== correct) {
+              e.preventDefault();
+              if (warn) warn.style.display = "block";
+            }
+          });
+        });
+      });
+
+      {% if chart_data %}
+      const BAR_PX = 45;      // horizontal space per tag
+      const HOLD_MS = 1300;   // pause at the far right before sliding back
+      const scroller  = document.getElementById("chart-scroll");
+      const fadeLeft  = document.getElementById("fade-left");
+      const fadeRight = document.getElementById("fade-right");
+
+      // Fit every tag inside the panel — no left/right scrolling needed.
+      document.getElementById("chart-wrap").style.width = "100%";
+      document.getElementById("chart-wrap").style.minWidth = "0";
+
+      // Each Like/Dislike reloads the page. To avoid every bar dropping to
+      // zero and growing back, the chart remembers the last values it showed
+      // (per student, for this browser tab), draws those first without
+      // animation, then animates only the tags whose counts changed.
+      const NEW_LABELS   = {{ chart_data.labels | tojson }};
+      const NEW_LIKES    = {{ chart_data.likes_data | tojson }};
+      const NEW_DISLIKES = {{ chart_data.dislikes_data | tojson }};
+      const CHART_KEY = "buildChart:" +
+        (new URLSearchParams(location.search).get("user_id") || "anon");
+      let prevByTag = {};
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(CHART_KEY) || "null");
+        if (saved && saved.labels) {
+          saved.labels.forEach((t, i) => {
+            prevByTag[t] = [saved.likes[i] || 0, saved.dislikes[i] || 0];
+          });
+        }
+      } catch (e) {}
+      const startLikes    = NEW_LABELS.map((t) => (prevByTag[t] || [0, 0])[0]);
+      const startDislikes = NEW_LABELS.map((t) => (prevByTag[t] || [0, 0])[1]);
+
+      const tagChart = new Chart(document.getElementById("tagChart"), {
+        type: "bar",
+        data: {
+          labels: NEW_LABELS,
+          datasets: [
+            { label: "Likes", data: startLikes, backgroundColor: "#2e9b3f", stack: "s", maxBarThickness: 28, borderRadius: 3 },
+            { label: "Dislikes", data: startDislikes, backgroundColor: "#e23c3c", stack: "s", maxBarThickness: 28, borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: true,
+              // show every tag, angled so they all fit without scrolling
+              ticks: {
+                autoSkip: false,
+                maxRotation: 60,
+                minRotation: 45,
+                font: { size: 13, weight: 700 }
+              },
+              grid: { display: false }
+            },
+            y: {
+              stacked: true,
+              // Fixed scale (same as the Mary's Profile page): one like is
+              // always one step tall, so bars don't jump when a new tag is added.
+              min: -4,
+              max: 5,
+              ticks: { precision: 0, stepSize: 1 },
+              grid: {
+                color: (c) => (c.tick.value === 0 ? "#333" : "#e5e7eb"),
+                lineWidth: (c) => (c.tick.value === 0 ? 3 : 1)
+              }
+            }
+          },
+          plugins: { legend: { display: false } },
+          // First draw shows the previous values instantly (see above).
+          animation: false,
+          transitions: {
+            active: { animation: { duration: 300 } }
+          }
+        }
+      });
+
+      // Now move to the new counts: unchanged bars stay still, changed bars
+      // grow or shrink, new tags grow out of the zero line.
+      tagChart.options.animation = {
+        duration: 700,
+        easing: "easeOutQuart",
+        onComplete: revealChart
+      };
+      tagChart.data.datasets[0].data = NEW_LIKES;
+      tagChart.data.datasets[1].data = NEW_DISLIKES;
+      tagChart.update();
+      try {
+        sessionStorage.setItem(CHART_KEY, JSON.stringify({
+          labels: NEW_LABELS, likes: NEW_LIKES, dislikes: NEW_DISLIKES
+        }));
+      } catch (e) {}
+
+      // The chart now fits the panel, so there is nothing to pan to and no
+      // hidden bars to fade — keep these as no-ops.
+      function updateFades() {
+        fadeLeft.classList.remove("show");
+        fadeRight.classList.remove("show");
+      }
+
+      let panTimer = null;
+      let panned = false;
+      function peekAcross() {
+        const max = scroller.scrollWidth - scroller.clientWidth;
+        if (max < 10) return;               // whole chart already fits
+        clearTimeout(panTimer);
+        scroller.scrollTo({ left: max, behavior: "smooth" });   // slide right
+        panTimer = setTimeout(() => {
+          scroller.scrollTo({ left: 0, behavior: "smooth" });   // slide back
+        }, HOLD_MS);
+      }
+
+      function revealChart() {
+        updateFades();   // everything is already visible — no sweep needed
+      }
+
+      scroller.addEventListener("scroll", updateFades);
+      window.addEventListener("resize", updateFades);
+      // a learner who grabs the scrollbar mid-sweep should win
+      ["pointerdown", "wheel", "touchstart"].forEach((ev) =>
+        scroller.addEventListener(ev, () => clearTimeout(panTimer), { passive: true })
+      );
+      updateFades();
+      {% endif %}
+    </script>
+  </body>
+</html>

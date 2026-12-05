@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collaborative Filtering — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto; /* Fallback to scrolling if content exceeds screen */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center; /* Centers content vertically when it fits */
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        /* Fluid padding compresses vertically on shorter screens */
+        padding: clamp(38px, 5vh, 46px) 14px clamp(10px, 2vh, 24px);
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: clamp(6px, 1.5vh, 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        max-width: calc(100vw - 20px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+
+      .lp-text {
+        font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+
+      .lp-seg {
+        width: clamp(16px, 3vw, 36px);
+        height: clamp(6px, 1vh, 8px);
+        border-radius: 4px;
+        background: #e2e8f0;
+        flex-shrink: 1;
+      }
+
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.3rem, 3vh, 2rem);
+        margin-top: 0;
+        margin-bottom: clamp(6px, 1.5vh, 12px);
+        font-weight: 900;
+        color: #1e1b4b;
+        text-align: center;
+        line-height: 1.04;
+        flex-shrink: 0;
+      }
+
+      .big-panel {
+        width: 100%;
+        max-width: 1150px;
+        background: rgba(255, 248, 220, 0.94);
+        border-radius: 20px;
+        padding: clamp(12px, 2vh, 16px) clamp(16px, 2vw, 24px)
+          clamp(14px, 2.5vh, 20px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        flex: 0 0 auto;
+      }
+
+      .panel-intro {
+        font-size: clamp(0.9rem, 1.5vh, 1.15rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: clamp(6px, 1.5vh, 12px);
+      }
+
+      .steps {
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: clamp(4px, 1vw, 8px);
+      }
+
+      .step {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 1vh, 8px);
+      }
+
+      .step-1 {
+        flex: 1.6;
+      }
+      .step-2 {
+        flex: 1.1;
+      }
+      .step-3 {
+        flex: 0.9;
+      }
+
+      .step-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .step-num {
+        width: clamp(22px, 3vh, 26px);
+        height: clamp(22px, 3vh, 26px);
+        border-radius: 50%;
+        background: #22a447;
+        color: #fff;
+        font-weight: 900;
+        font-size: clamp(0.75rem, 1.2vh, 0.9rem);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .step-title {
+        font-size: clamp(0.85rem, 1.25vw, 1.15rem);
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+
+      .bracket-container {
+        position: relative;
+        margin-top: clamp(8px, 2vh, 16px);
+      }
+
+      .bracket-label {
+        position: absolute;
+        top: -14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(255, 248, 220, 0.94);
+        padding: 0 8px;
+        font-size: clamp(0.75rem, 1.2vh, 0.85rem);
+        font-weight: 900;
+        color: #475569;
+        z-index: 2;
+        white-space: nowrap;
+      }
+
+      .bracket-lines {
+        position: absolute;
+        top: -6px;
+        left: 15%;
+        right: 15%;
+        height: 6px;
+        border-top: 2px solid #64748b;
+        border-left: 2px solid #64748b;
+        border-right: 2px solid #64748b;
+        z-index: 1;
+      }
+
+      .bracket-center-line {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        height: 6px;
+        border-left: 2px solid #64748b;
+        z-index: 1;
+      }
+
+      .arrow {
+        align-self: center;
+        font-size: clamp(1.2rem, 2vh, 1.6rem);
+        font-weight: 900;
+        color: #8b5cf6;
+      }
+
+      .people {
+        display: flex;
+        gap: clamp(4px, 0.5vw, 6px);
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+      .person {
+        flex: 1;
+        background: #fff;
+        border-radius: 12px;
+        padding: clamp(6px, 1vh, 8px) 4px clamp(6px, 1.2vh, 10px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(2px, 0.5vh, 4px);
+        z-index: 3;
+      }
+
+      .person img {
+        width: clamp(36px, 6vh, 50px);
+        height: clamp(36px, 6vh, 50px);
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .person.center {
+        border: 2px solid #ea580c;
+        transform: translateY(0);
+        padding-top: clamp(6px, 1.5vh, 10px);
+      }
+
+      .person.center img {
+        width: clamp(42px, 7.5vh, 60px);
+        height: clamp(42px, 7.5vh, 60px);
+      }
+
+      .name-pill {
+        color: #fff;
+        font-weight: 900;
+        font-size: clamp(0.7rem, 1.2vh, 0.85rem);
+        border-radius: 50px;
+        padding: 2px 10px;
+        white-space: nowrap;
+      }
+
+      .pill-leo {
+        background: #22a447;
+      }
+      .pill-mary {
+        background: #f97316;
+      }
+      .pill-ava {
+        background: #2563eb;
+      }
+
+      .nb-tastes {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        margin-top: 2px;
+      }
+
+      .nb-tastes .t {
+        font-size: clamp(0.65rem, 1.1vh, 0.75rem);
+        font-weight: 800;
+        line-height: 1.35;
+        text-align: center;
+      }
+
+      /* Same colours as the regions on the maps below:
+         liked = green, disliked = red. */
+      .nb-tastes .t.shared,
+      .nb-tastes .t.own,
+      .nb-tastes .t.funny {
+        color: #15803d;
+      }
+      .nb-tastes .t.no {
+        color: #dc2626;
+      }
+
+      /* Box around the tastes Leo and Ava share with Mary */
+      .nb-tastes .match-box {
+        border: 2px solid #15803d;
+        border-radius: 8px;
+        padding: 1px 8px;
+        margin-bottom: 2px;
+      }
+
+      .mini-map {
+        width: 100%;
+        max-width: min(
+          220px,
+          18vh
+        ); /* Fluid sizing constraints for short screens */
+        aspect-ratio: 1;
+        margin-top: clamp(2px, 0.5vh, 4px);
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      .person.center .mini-map {
+        border-color: #fdba74;
+      }
+
+      .mini-map svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .step-sub {
+        font-size: clamp(0.75rem, 1.2vh, 0.85rem);
+        font-weight: 800;
+        color: #334155;
+        line-height: 1.2;
+        min-height: clamp(24px, 3.5vh, 32px);
+      }
+
+      .vid-thumb {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .vid-thumb video {
+        width: 100%;
+        max-height: 12vh;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #000;
+      }
+
+      .play-badge {
+        position: absolute;
+        right: 6px;
+        bottom: clamp(18px, 3vh, 24px);
+        width: clamp(18px, 3vh, 22px);
+        height: clamp(18px, 3vh, 22px);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        color: #1a1a1a;
+        font-size: clamp(0.6rem, 1vh, 0.7rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .vid-name {
+        font-size: clamp(0.65rem, 1.1vh, 0.75rem);
+        font-weight: 800;
+        color: #1a1a1a;
+      }
+
+      .thumb-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+      }
+
+      .thumb-grid .vid-thumb {
+        width: calc(50% - 4px);
+      }
+
+      .thumb-grid .vid-thumb.full {
+        width: 70%;
+      }
+
+      .rec-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .rec-card {
+        position: relative;
+        flex: 1;
+      }
+
+      .rec-card video {
+        width: 100%;
+        max-height: 18vh;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 10px;
+        background: #000;
+      }
+
+      .new-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: #8b5cf6;
+        color: #fff;
+        font-size: clamp(0.6rem, 1vh, 0.7rem);
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 3px 10px;
+        border: 2px solid #fff;
+      }
+
+      .rec-name {
+        font-size: clamp(0.7rem, 1.2vh, 0.8rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-top: 4px;
+      }
+
+      .happy-mary {
+        width: clamp(40px, 7vh, 56px);
+        height: clamp(40px, 7vh, 56px);
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+
+      .note-box {
+        margin-top: clamp(6px, 1.5vh, 8px);
+        background: #fffbeb;
+        border: 1.5px solid #fcd34d;
+        border-radius: 10px;
+        padding: clamp(6px, 1.5vh, 8px) 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-align: left;
+        font-size: clamp(0.75rem, 1.2vh, 0.85rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        line-height: 1.3;
+      }
+
+      .takeaway {
+        margin-top: clamp(8px, 1.5vh, 14px);
+        background: #ffffff;
+        border: 2px solid #1a1a1c;
+        border-radius: 12px;
+        padding: clamp(6px, 1.5vh, 10px) 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+        font-size: clamp(0.85rem, 1.4vh, 1.1rem);
+        font-weight: 800;
+        color: #2e1065;
+        line-height: 1.35;
+        text-align: left;
+      }
+
+      .takeaway b {
+        color: #6d28d9;
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 1150px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: clamp(8px, 2vh, 12px);
+        flex-shrink: 0;
+      }
+
+      /* Unified Responsive Button Formatting */
+      .nav-back-btn,
+      .btn-next {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.8rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(10px, 1.8vh, 14px) clamp(24px, 4vw, 60px);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        white-space: nowrap;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-next {
+        background: #3aaa35;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 950px) {
+        body {
+          padding-top: 50px;
+          background-attachment: scroll;
+        }
+        .steps {
+          flex-direction: column;
+        }
+        .arrow {
+          transform: rotate(90deg);
+        }
+        .bracket-lines {
+          left: 10%;
+          right: 10%;
+        }
+        .nav-back-btn,
+        .btn-next {
+          padding: 12px 30px;
+          font-size: clamp(1rem, 3vw, 1.5rem);
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        .nav-back-btn:hover,
+        .btn-next:hover {
+          transform: none;
+        }
+      }
+
+      /* All three people cards line up: same top, same bottom, same
+         picture size, and the maps sit on one line at the bottom. */
+      .people { align-items: stretch; }
+      .person { border: 2px solid transparent; }
+      .person.center { padding-top: clamp(6px, 1vh, 8px); }
+      .person.center img {
+        width: clamp(36px, 6vh, 50px);
+        height: clamp(36px, 6vh, 50px);
+      }
+      .person .mini-map { margin-top: auto; }
+      .nb-tastes { margin-bottom: 6px; }
+      /* The third video is the same size as the other two. */
+      .thumb-grid .vid-thumb.full { width: calc(50% - 4px); }
+
+      /* Laptop and desktop: the panel fills the window. Everything inside
+         scales with the window height instead of leaving a gap below. */
+      @media (min-width: 951px) and (min-height: 960px) {
+        body.guided-intro-7 > .big-panel {
+          flex: 1 1 auto;
+          min-height: 0;
+          max-width: 1240px;
+          display: flex;
+          flex-direction: column;
+        }
+        body.guided-intro-7 > .footer-row { max-width: 1240px; }
+        body.guided-intro-7 .steps { flex: 1 1 auto; min-height: 0; }
+        body.guided-intro-7 .step-1 { flex: 2.1; }
+        body.guided-intro-7 .step-2 { flex: 1.05; }
+        body.guided-intro-7 .step-3 { flex: 1; }
+
+        /* Step 1: the three people */
+        body.guided-intro-7 .step-1 .bracket-container {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          margin-top: 18px;
+        }
+        body.guided-intro-7 .people { flex: 1 1 auto; gap: 8px; }
+        body.guided-intro-7 .person {
+          justify-content: center;
+          padding: 12px 8px;
+          gap: clamp(8px, 3.4vh, 38px);
+        }
+        /* Name pill stays right under the picture */
+        body.guided-intro-7 .person .name-pill {
+          margin-top: calc(-1 * clamp(8px, 3.4vh, 38px) + 4px);
+        }
+        body.guided-intro-7 .person img,
+        body.guided-intro-7 .person.center img {
+          width: clamp(56px, 10vh, 110px);
+          height: clamp(56px, 10vh, 110px);
+        }
+        body.guided-intro-7 .name-pill { font-size: 1rem; padding: 3px 16px; }
+        body.guided-intro-7.lab-lesson .person .nb-tastes .t {
+          font-size: clamp(0.9375rem, 1.65vh, 1.125rem);
+          line-height: 1.45;
+        }
+        body.guided-intro-7 .person .nb-tastes { min-height: calc(5 * 1.45 * clamp(0.9375rem, 1.65vh, 1.125rem) + 22px); }
+        body.guided-intro-7 .person .match-box { padding: 4px 12px; }
+        body.guided-intro-7 .person .mini-map {
+          margin-top: 0;
+          width: 100%;
+          max-width: min(100%, 30vh);
+        }
+
+        /* Step 2: the three videos stacked, filling the column */
+        body.guided-intro-7 .step-2 .thumb-grid {
+          flex: 1 1 auto;
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: center;
+          justify-content: space-evenly;
+          gap: 10px;
+        }
+        body.guided-intro-7 .thumb-grid .vid-thumb,
+        body.guided-intro-7 .thumb-grid .vid-thumb.full { width: min(100%, calc((100vh - 430px) / 3 * 16 / 9)); }
+        body.guided-intro-7 .vid-thumb video { max-height: none; }
+
+        /* Step 3: bigger recommended video, Mary and note */
+        body.guided-intro-7 .step-3 { justify-content: center; }
+        body.guided-intro-7 .step-3 .step-sub { display: block; }
+        body.guided-intro-7 .step-3 .step-head { margin-bottom: auto; }
+        body.guided-intro-7 .rec-row { flex-direction: column; gap: 12px; }
+        body.guided-intro-7 .rec-card { width: 100%; }
+        body.guided-intro-7 .rec-card video { max-height: none; }
+        body.guided-intro-7 .happy-mary {
+          width: clamp(56px, 10vh, 110px);
+          height: clamp(56px, 10vh, 110px);
+        }
+        body.guided-intro-7 .note-box { margin-top: 16px; margin-bottom: auto; }
+
+        /* Text one step larger */
+        body.guided-intro-7 .panel-intro { font-size: 1.15rem; }
+        body.guided-intro-7 .step-title { font-size: 1.25rem; }
+        body.guided-intro-7 .step-num { width: 28px; height: 28px; font-size: 0.95rem; }
+        body.guided-intro-7 .bracket-label { font-size: 1rem; top: -15px; }
+        body.guided-intro-7 .step-sub { font-size: 1.05rem; }
+        body.guided-intro-7.lab-lesson .vid-name,
+        body.guided-intro-7.lab-lesson .rec-name { font-size: 1.05rem; }
+        body.guided-intro-7 .note-box { font-size: 1.1rem; padding: 14px 16px; }
+        body.guided-intro-7 .takeaway { font-size: 1.15rem; padding: 14px 18px; }
+        body.guided-intro-7 .new-badge { font-size: 0.9rem; }
+        body.guided-intro-7 .arrow { font-size: 1.8rem; }
+      }
+      /* Step 1 cards hug their content (not the full column height) and
+         sit in the middle of the column. */
+      @media (min-width: 951px) and (min-height: 960px) {
+        body.guided-intro-7 .step-1 .bracket-container {
+          flex: 0 0 auto;
+          margin-top: auto;
+          margin-bottom: auto;
+        }
+        body.guided-intro-7 .people { flex: 0 0 auto; }
+        body.guided-intro-7 .person { gap: 14px; padding: 16px 8px; }
+        body.guided-intro-7 .person .name-pill { margin-top: -10px; }
+      }
+      /* More room between the intro line and the 1 / 2 / 3 step headings. */
+      body.guided-intro-7 .steps { margin-top: clamp(6px, 1.2vh, 12px); }
+
+      /* Keep each step heading right above its own content: content starts
+         at the top of its column, and the whole steps block sits in the
+         middle of the panel between the intro line and the takeaway. */
+      @media (min-width: 951px) and (min-height: 960px) {
+        body.guided-intro-7 .steps {
+          flex: 0 0 auto;
+          margin-top: auto;
+          margin-bottom: auto;
+          align-items: flex-start;
+        }
+        body.guided-intro-7 .step { justify-content: flex-start; }
+        body.guided-intro-7 .step-1 .bracket-container {
+          margin-top: 22px;
+          margin-bottom: 0;
+        }
+        body.guided-intro-7 .step-2 .thumb-grid {
+          flex: 0 0 auto;
+          justify-content: flex-start;
+          gap: 16px;
+          margin-top: 6px;
+        }
+        body.guided-intro-7 .step-3 .step-head { margin-bottom: 0; }
+        body.guided-intro-7 .step-3 .rec-row { margin-top: 22px; }
+        body.guided-intro-7 .step-3 .note-box { margin-bottom: 0; }
+        body.guided-intro-7 .arrow { align-self: center; }
+        body.guided-intro-7 .takeaway { margin-top: 0; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-intro-7 lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 3</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title">Collaborative Filtering</h1>
+
+    <div class="big-panel">
+      <div class="panel-intro">
+        The recommender system can also learn from people who like many of the
+        same videos Mary likes.
+      </div>
+
+      <div class="steps">
+        <div class="step step-1">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <span class="step-title">Find Similar People</span>
+          </div>
+
+          <div class="bracket-container">
+            <div class="bracket-label">Similar Tastes</div>
+            <div class="bracket-lines"></div>
+            <div class="bracket-center-line"></div>
+
+            <div class="people">
+              <div class="person">
+                <img
+                  src="{{ url_for('static', filename='Leo.png') }}"
+                  alt="Leo"
+                />
+                <span class="name-pill pill-leo">Leo</span>
+                <div class="nb-tastes">
+                  <div class="match-box">
+                    <div class="t shared">Cat videos</div>
+                    <div class="t shared">Space videos</div>
+                  </div>
+                  <div class="t own">Ocean videos</div>
+                  <div class="t own">Food videos</div>
+                </div>
+                <div class="mini-map">
+                  <svg
+                    id="map-leo"
+                    viewBox="0 0 520 520"
+                    xmlns="http://www.w3.org/2000/svg"
+                  ></svg>
+                </div>
+              </div>
+              <div class="person center">
+                <img
+                  src="{{ url_for('static', filename='Mary.png') }}"
+                  alt="Mary"
+                />
+                <span class="name-pill pill-mary">Mary</span>
+                <div class="nb-tastes">
+                  <div class="match-box">
+                    <div class="t shared">Cat videos</div>
+                    <div class="t shared">Space videos</div>
+                  </div>
+                  <div class="t funny">Funny videos</div>
+                  <div class="t no">Not dog videos</div>
+                </div>
+                <div class="mini-map">
+                  <svg
+                    id="map-mary"
+                    viewBox="0 0 520 520"
+                    xmlns="http://www.w3.org/2000/svg"
+                  ></svg>
+                </div>
+              </div>
+              <div class="person">
+                <img
+                  src="{{ url_for('static', filename='Ava.png') }}"
+                  alt="Ava"
+                />
+                <span class="name-pill pill-ava">Ava</span>
+                <div class="nb-tastes">
+                  <div class="match-box">
+                    <div class="t shared">Cat videos</div>
+                    <div class="t shared">Space videos</div>
+                  </div>
+                  <div class="t own">Ocean videos</div>
+                  <div class="t own">Volcano videos</div>
+                  <div class="t no">Not sports videos</div>
+                </div>
+                <div class="mini-map">
+                  <svg
+                    id="map-ava"
+                    viewBox="0 0 520 520"
+                    xmlns="http://www.w3.org/2000/svg"
+                  ></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow">&#10142;</div>
+
+        <div class="step step-2">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <span class="step-title">See What They Like</span>
+          </div>
+          <div class="step-sub">
+            Videos Leo &amp; Ava liked but Mary hasn't seen yet.
+          </div>
+          <div class="thumb-grid">
+            <div class="vid-thumb">
+              <video
+                src="{{ url_for('static', filename='videos/Ocean_Turtle_Adventure.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="play-badge">&#9654;</span>
+              <span class="vid-name">Ocean Turtle Facts</span>
+            </div>
+            <div class="vid-thumb">
+              <video
+                src="{{ url_for('static', filename='videos/Dolphins_Swimming_Together.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="play-badge">&#9654;</span>
+              <span class="vid-name">Dolphin Adventure</span>
+            </div>
+            <div class="vid-thumb full">
+              <video
+                src="{{ url_for('static', filename='videos/Coral_Reef_Adventure.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="play-badge">&#9654;</span>
+              <span class="vid-name">Coral Reef Colors</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow">&#10142;</div>
+
+        <div class="step step-3">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <span class="step-title">Recommend to Mary</span>
+          </div>
+          <div class="step-sub">Mary gets a video that people like her enjoyed.</div>
+          <div class="rec-row">
+            <div class="rec-card">
+              <video
+                src="{{ url_for('static', filename='videos/Ocean_Turtle_Adventure.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="new-badge">New Video</span>
+              <span class="play-badge">&#9654;</span>
+              <div class="rec-name">Ocean Turtle Facts</div>
+            </div>
+            <img
+              class="happy-mary"
+              src="{{ url_for('static', filename='Mary.png') }}"
+              alt="Mary"
+            />
+          </div>
+          <div class="note-box">
+            <span>
+              If people similar to Mary liked a video she has not seen yet, the
+              system can suggest it to Mary.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway">
+        <span>
+          <b>Big Takeaway:</b> Collaborative filtering uses similar people's
+          choices to find new videos Mary might enjoy.
+        </span>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      const ZONES = NatureGroup.MAP_ZONES;
+      const FILL = {
+        like: "#bbf7d0",
+        dislike: "#fecaca",
+        mixed: "#fef9c3",
+        unknown: "#ffffff",
+      };
+      const BORDER = {
+        like: "#86efac",
+        dislike: "#fca5a5",
+        mixed: "#fde68a",
+        unknown: "#cbd5e1",
+      };
+      const TEXT = {
+        like: "#15803d",
+        dislike: "#dc2626",
+        mixed: "#854d0e",
+        unknown: "#64748b",
+      };
+      const W = 520,
+        H = 520;
+
+      const PEOPLE = {
+        "map-mary": {
+          zones: { Space: "like", Humor: "like", Animals: "mixed" },
+          cats: "like",
+          dogs: "dislike",
+        },
+        "map-leo": {
+          zones: { Space: "like", Animals: "like", Ocean: "like", Food: "like" },
+          cats: "like",
+          dogs: null,
+        },
+        "map-ava": {
+          zones: {
+            Space: "like",
+            Animals: "like",
+            Ocean: "like",
+            Volcano: "like",
+            Sports: "dislike",
+          },
+          cats: "like",
+          dogs: null,
+        },
+      };
+
+      function renderMiniMap(svgId, person) {
+        const svg = d3.select("#" + svgId);
+        const delaunay = d3.Delaunay.from(ZONES.map((g) => [g.x, g.y]));
+        const voronoi = delaunay.voronoi([0, 0, W, H]);
+
+        ZONES.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+          const pathD = "M" + cell.map((p) => p.join(",")).join("L") + "Z";
+          const cx = d3.mean(cell, (p) => p[0]);
+          const cy = d3.mean(cell, (p) => p[1]);
+          const status = g.name === "Nature"
+            ? NatureGroup.natureStatus(person.zones)
+            : person.zones[g.name] || "unknown";
+
+          svg
+            .append("path")
+            .attr("d", pathD)
+            .attr("fill", FILL[status])
+            .attr("stroke", "#cbd5e1")
+            .attr("stroke-width", 3);
+
+          // Nature holds Ocean + Volcano as circles (like Cats/Dogs in Animals)
+          if (g.name === "Nature") {
+            NatureGroup.draw(svg, cell, {
+              subs: NatureGroup.SUBS.map((n) => ({ name: n, status: person.zones[n] || "unknown" })),
+              nameSize: 30, subSize: 24, radius: 52, strokeWidth: 3,
+              nameColor: TEXT[status], fill: FILL, stroke: BORDER, text: TEXT,
+            });
+            return;
+          }
+
+          // Animals: name at the top of the cell (like the other maps),
+          // Cats / Dogs circles placed inside the cell below it.
+          if (g.name === "Animals") {
+            const subs = [];
+            if (person.cats) subs.push({ name: "Cats", status: person.cats, r: 52 });
+            if (person.dogs) subs.push({ name: "Dogs", status: person.dogs, r: 44 });
+            const L = NatureGroup.layout(cell, {
+              radii: subs.map((x) => x.r),
+              labelH: 30,
+              labelW: 30 * 0.62 * 7 + 8,
+            });
+            svg
+              .append("text")
+              .attr("x", L.label.x)
+              .attr("y", L.label.y)
+              .attr("text-anchor", "middle")
+              .attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", "30")
+              .attr("font-weight", "900")
+              .attr("fill", "#1e293b")
+              .text("Animals");
+            subs.forEach((x, k) => {
+              const sp = L.spots[k];
+              if (sp) drawMini(svg, sp.x, sp.y, sp.r, x.name, x.status);
+            });
+            return;
+          }
+          svg
+            .append("text")
+            .attr("x", cx)
+            .attr("y", cy)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", "30")
+            .attr("font-weight", "900")
+            .attr("fill", TEXT[status])
+            .text(g.name);
+        });
+      }
+
+      function drawMini(svg, cx, cy, r, label, status) {
+        svg
+          .append("circle")
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", r)
+          .attr("fill", FILL[status])
+          .attr("stroke", BORDER[status])
+          .attr("stroke-width", 3);
+        svg
+          .append("text")
+          .attr("x", cx)
+          .attr("y", cy)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", "24")
+          .attr("font-weight", "900")
+          .attr("fill", TEXT[status])
+          .text(label);
+      }
+
+      Object.entries(PEOPLE).forEach(([id, person]) =>
+        renderMiniMap(id, person),
+      );
+    </script>
+
+    <script>
+      // Line the three columns up: the people cards (column 1) and the
+      // recommended video (column 3) start at the same height as the first
+      // video in column 2. "Similar Tastes" stays where it is; its bracket
+      // lines grow down to reach the cards.
+      (function () {
+        function align() {
+          var people = document.querySelector(".step-1 .people");
+          var vid = document.querySelector(".step-2 .thumb-grid");
+          var rec = document.querySelector(".step-3 .rec-row");
+          if (!people || !vid) return;
+          [people, rec].forEach(function (el) { if (el) el.style.marginTop = ""; });
+          document.querySelectorAll(".step-1 .bracket-lines, .step-1 .bracket-center-line")
+            .forEach(function (l) { l.style.height = ""; });
+          var steps = document.querySelector(".steps");
+          if (steps && getComputedStyle(steps).flexDirection === "column") return;
+          var target = vid.getBoundingClientRect().top;
+          var d1 = Math.round(target - people.getBoundingClientRect().top);
+          if (d1 > 0) {
+            people.style.marginTop = d1 + "px";
+            document.querySelectorAll(".step-1 .bracket-lines, .step-1 .bracket-center-line")
+              .forEach(function (l) { l.style.height = (6 + d1) + "px"; });
+          }
+          if (rec) {
+            var d3 = Math.round(target - rec.getBoundingClientRect().top);
+            if (d3 > 0) rec.style.marginTop = (parseFloat(getComputedStyle(rec).marginTop) + d3) + "px";
+          }
+        }
+        window.addEventListener("load", align);
+        window.addEventListener("resize", align);
+        align();
+      })();
+    </script>
+  </body>
+</html>

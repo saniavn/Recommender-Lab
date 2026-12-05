@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test the Explore Setting - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Comic Neue", cursive, sans-serif;
+        padding-top: 50px;
+        background: url('{{ url_for("static", filename="bg.png") }}') center
+          center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: 18px;
+        text-align: center;
+        color: #000;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 6px;
+        margin-bottom: 16px;
+      }
+      .guide-box {
+        max-width: 1080px;
+        border-radius: 10px;
+        padding: 12px 18px;
+        font-size: 1.05em;
+        font-weight: bold;
+        align-text: left;
+      }
+
+      .panel-black {
+        max-width: 1080px;
+        margin: 0 auto 14px;
+        background: #000;
+        color: #fff;
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .slider-area {
+        margin-bottom: 14px;
+      }
+      .slider-area .val {
+        font-size: 1.3em;
+        font-weight: bold;
+        margin-bottom: 6px;
+      }
+      .slider-line {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .slider-line .lab {
+        font-weight: bold;
+      }
+      #explore-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 340px;
+        max-width: 70vw;
+        height: 12px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        outline: none;
+        background: linear-gradient(to right, #9ca3af 50%, #38bdf8 50%);
+      }
+      #explore-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #000;
+        cursor: pointer;
+      }
+      #explore-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #000;
+        cursor: pointer;
+      }
+      .slider-ticks {
+        display: flex;
+        justify-content: space-between;
+        width: 340px;
+        max-width: 70vw;
+        margin: 4px auto 0;
+        padding: 0 11px;
+        box-sizing: border-box;
+        font-weight: bold;
+        color: white;
+        font-size: 0.9em;
+      }
+      .gen-btn {
+        background: #8b5cf6;
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 1.05em;
+        font-weight: bold;
+        padding: 8px 22px;
+        font-family: inherit;
+      }
+      .gen-btn:hover {
+        transform: scale(1.03);
+      }
+      .test-progress {
+        margin-top: 8px;
+        font-size: 0.92em;
+      }
+      .test-progress .ok {
+        color: #4ade80;
+        font-weight: bold;
+      }
+      .test-progress .no {
+        color: #fca5a5;
+        font-weight: bold;
+      }
+
+      .charts-row {
+        display: flex;
+        gap: 18px;
+        align-items: stretch;
+      }
+      .chart-col {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #000;
+      }
+      .history-col {
+        flex: 0 0 290px;
+        max-width: 290px;
+      }
+      .chart-col.tags {
+        flex: 1;
+        min-width: 0;
+      }
+      .history-list {
+        width: 100%;
+        height: 180px;
+        overflow-y: auto;
+        text-align: left;
+        padding: 8px;
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        font-size: 0.88em;
+        margin-top: 8px;
+      }
+      .history-item {
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 4px;
+        border-left: 4px solid #4caf50;
+        background: #f9f9f9;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .history-item.dislike {
+        border-left-color: #f44336;
+      }
+      .history-video-thumb {
+        width: 62px;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #000;
+      }
+      .history-text {
+        font-size: 0.82em;
+        font-weight: bold;
+        text-align: left;
+      }
+      .history-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin-top: 3px;
+      }
+      .history-tag-badge {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 1px 5px;
+        border-radius: 6px;
+        font-size: 0.7em;
+        border: 1px solid #e2e8f0;
+      }
+      .chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin-top: 8px;
+      }
+      .chart-wrap {
+        height: 180px; /* width is set by JS via min-width so it can overflow */
+      }
+
+      .insight {
+        max-width: 1080px;
+        margin: 0 auto 14px;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 1.05em;
+        font-weight: bold;
+        line-height: 1.4;
+        min-height: 84px;
+      }
+      .insight.high {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid #f87171;
+      }
+      .insight.low {
+        background: #e0f2fe;
+        color: #075985;
+        border: 2px solid #38bdf8;
+      }
+      .insight.mid {
+        background: #f3f4f6;
+        color: #374151;
+        border: 2px solid #d1d5db;
+      }
+      .balance {
+        max-width: 1080px;
+        margin: 0 auto 14px;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 1.05em;
+        font-weight: bold;
+        line-height: 1.45;
+        background: #dcfce7;
+        color: #166534;
+        border: 2px solid #4ade80;
+      }
+
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        /* grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); */
+        gap: 22px;
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      .video-card {
+        background: #fff;
+        border: 3px solid #ffab00;
+        border-radius: 12px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .video-card video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        border-radius: 8px;
+        background: #000;
+        max-height: 140px;
+      }
+      .vtitle {
+        margin: 10px 0 6px;
+        font-weight: bold;
+        font-size: 1.05em;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .tag-badge {
+        background: #e0e7ff;
+        color: #3730a3;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8em;
+        font-weight: bold;
+      }
+      .score-box {
+        width: 100%;
+        border-radius: 8px;
+        padding: 6px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+      .score-box.exploit {
+        background: #fefce8;
+        color: #ca8a04;
+      }
+      .score-box.explore {
+        background: #e0f2fe;
+        color: #0284c7;
+      }
+      .score-num {
+        font-family: monospace;
+        font-size: 1.1em;
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        margin-top: auto;
+      }
+      .btn-row form {
+        flex: 1;
+      }
+      .watch-button {
+        background: #4caf50;
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: bold;
+        padding: 9px;
+        width: 100%;
+        font-family: inherit;
+      }
+      .watch-button.dislike {
+        background: #f44336;
+      }
+      .watch-button:hover {
+        transform: scale(1.03);
+      }
+
+      .next-row {
+        max-width: 1080px;
+        margin: 18px auto 0;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+      }
+      .btn-next {
+        display: inline-block;
+        background: #3aaa35;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(2rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 60px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        align-self: flex-start;
+        margin-top: 5px;
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+      .btn-next.locked {
+        background: #c7c7c7;
+        color: #777;
+        cursor: not-allowed;
+        box-shadow: none;
+        pointer-events: none;
+      }
+      .lock-hint {
+        font-size: 0.9em;
+        color: #444;
+        font-weight: bold;
+      }
+
+      @media (max-width: 1000px) {
+        .charts-row {
+          flex-direction: column;
+        }
+        .history-col {
+          flex: 1;
+          max-width: 100%;
+        }
+      }
+    
+      .lesson-progress-bar {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255,255,255,0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 7px 14px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.09);
+      }
+      .lp-seg {
+        width: 36px;
+        height: 8px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      /* Charts masked so focus stays on slider */
+      .charts-mask {
+        position: relative;
+        border-radius: 10px;
+        margin-bottom: 14px;
+      }
+      .charts-mask::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .charts-mask-label {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 900;
+        background: rgba(0,0,0,0.55);
+        padding: 3px 12px;
+        border-radius: 20px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-explore lab-guided lab-lesson">
+    <div class="lesson-progress-bar">
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+    </div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+    </div>
+    <h1>How Much Should We Explore?</h1>
+
+    <!-- ONE black container: slider + history + chart -->
+    <div class="panel-black">
+      <div class="charts-mask">
+        <span class="charts-mask-label">Your history so far — focus on the slider below ↓</span>
+        <div class="charts-row">
+        <div class="chart-col history-col">
+          <strong>Mary's Interaction History</strong>
+          <div class="history-list" id="history-box">
+            {% for entry in interaction_log %}
+            <div
+              class="history-item {{ 'dislike' if entry.type == 'dislike' else '' }}"
+            >
+              <video
+                src="{{ url_for('static', filename=entry.video_path) }}"
+                class="history-video-thumb"
+                muted
+                autoplay
+                loop
+                playsinline
+              ></video>
+              <div class="history-text">
+                {{ '👍' if entry.type == 'like' else '👎' }} {{ entry.title }}
+                <div class="history-tags">
+                  {% for tag in entry.tags %}<span class="history-tag-badge"
+                    >{{ tag }}</span
+                  >{% endfor %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="chart-col tags">
+          <strong>Mary's Profile (Likes &amp; Dislikes by Tag)</strong>
+          <div class="chart-scroll">
+            <div class="chart-wrap" id="chart-wrap">
+              <canvas id="tagChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+        </div><!-- /charts-mask -->
+      <div class="guide-box">
+        "Explore" means showing Mary <strong>new</strong> videos she hasn't
+        seen, to discover what else she might like. Slide it all the way to
+        <strong>3</strong> (all Explore) then all the way to
+        <strong>0</strong> (no Explore) to see how it changes what Mary is
+        shown. You can also Like/Dislike videos to keep teaching the system.
+      </div>
+
+      <div class="slider-area">
+        <div class="val">
+          Explore Videos: <output id="explore-num">{{ explore }}</output>
+        </div>
+        <div class="slider-line">
+          <div
+            style="display: flex; flex-direction: column; align-items: stretch"
+          >
+            <input
+              type="range"
+              id="explore-slider"
+              min="0"
+              max="3"
+              step="1"
+              value="{{ explore }}"
+            />
+            <div class="slider-ticks">
+              <span>0</span><span>1</span><span>2</span><span>3</span>
+            </div>
+          </div>
+          <button type="button" id="gen-btn" class="gen-btn">Generate</button>
+        </div>
+        <div class="test-progress" id="test-progress-text"></div>
+        <div id="insight-box" class="insight mid"></div>
+        <div id="balance-box" class="balance" style="display: none">
+          The recommender has to <strong>balance</strong> the two: enough
+          Explore to find new things Mary might love, but not so much that she
+          gets disappointed. Exploit keeps Mary happy — Explore helps her grow.
+          A good system mixes both!
+        </div>
+      </div>
+    </div>
+
+    <div class="video-grid" id="video-grid">
+      {% for item in exploit_pool %}
+      <div class="video-card exploit-card" style="display: none">
+        <video
+          src="{{ url_for('static', filename=item.video.filename) }}"
+          muted
+          autoplay
+          loop
+          playsinline
+        ></video>
+        <div class="vtitle">{{ item.video.title }}</div>
+        <div class="tags">
+          {% for tag in item.video.tags %}<span class="tag-badge"
+            >{{ tag }}</span
+          >{% endfor %}
+        </div>
+        <div class="score-box exploit">
+          Exploit pick · Score: <span class="score-num">{{ item.score }}</span>
+          {% if item.breakdown_dict %}
+          <details
+            style="
+              position: relative;
+              margin-top: 6px;
+              font-size: 0.85em;
+              cursor: pointer;
+              text-align: left;
+            "
+          >
+            <summary style="font-weight: bold; color: #92400e">
+              ▶ How was this score calculated?
+            </summary>
+            <div
+              style="
+                position: absolute;
+                bottom: 100%;
+                left: 0;
+                width: 220px;
+                z-index: 50;
+                background: rgba(255, 255, 255, 0.98);
+                border: 2px solid #f59e0b;
+                padding: 10px;
+                border-radius: 8px;
+                margin-bottom: 6px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+                line-height: 1.4;
+              "
+            >
+              <div
+                style="
+                  font-weight: bold;
+                  color: #333;
+                  border-bottom: 1px solid #ddd;
+                  padding-bottom: 4px;
+                  margin-bottom: 6px;
+                "
+              >
+                Score Breakdown:
+              </div>
+              <ul
+                style="
+                  margin: 0 0 6px 0;
+                  padding-left: 16px;
+                  color: #555;
+                  font-size: 0.9em;
+                "
+              >
+                {% for b in item.breakdown_dict.content_details %}
+                <li style="margin-bottom: 3px">
+                  <strong
+                    style="color:{{ '#ef4444' if b.points < 0 else '#22c55e' }};"
+                    >{{ '+' if b.points > 0 else '' }}{{ b.points }} pts</strong
+                  >
+                  — you liked <strong>{{ b.family | capitalize }}</strong>
+                  <span style="color: #999; font-size: 0.85em"
+                    >({{ b.found_tags | join(', ') }})</span
+                  >
+                </li>
+                {% endfor %}
+              </ul>
+              <div
+                style="
+                  border-top: 1px dashed #ccc;
+                  padding-top: 4px;
+                  font-weight: bold;
+                  color: #111;
+                "
+              >
+                Total = {{ item.score }}
+              </div>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+        <div class="btn-row">
+          <form method="get" action="{{ url_for('guided_explore') }}">
+            <input type="hidden" name="vote" value="like" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="explore" class="explore-h" value="" />
+            <input type="hidden" name="from_exploit" value="1" />
+            <input
+              type="hidden"
+              name="tested_high"
+              class="tested-high-h"
+              value=""
+            />
+            <input
+              type="hidden"
+              name="tested_low"
+              class="tested-low-h"
+              value=""
+            />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button">👍 Like</button>
+          </form>
+          <form method="get" action="{{ url_for('guided_explore') }}">
+            <input type="hidden" name="vote" value="dislike" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="explore" class="explore-h" value="" />
+            <input type="hidden" name="from_exploit" value="1" />
+            <input
+              type="hidden"
+              name="tested_high"
+              class="tested-high-h"
+              value=""
+            />
+            <input
+              type="hidden"
+              name="tested_low"
+              class="tested-low-h"
+              value=""
+            />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button dislike">
+              👎 Dislike
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %} {% for item in explore_pool %}
+      <div class="video-card explore-card" style="display: none">
+        <video
+          src="{{ url_for('static', filename=item.video.filename) }}"
+          muted
+          autoplay
+          loop
+          playsinline
+        ></video>
+        <div class="vtitle">{{ item.video.title }}</div>
+        <div class="tags">
+          {% for tag in item.video.tags %}<span class="tag-badge"
+            >{{ tag }}</span
+          >{% endfor %}
+        </div>
+        <div class="score-box explore">
+          Explore pick · Score: <span class="score-num">{{ item.score }}</span>
+          {% if item.breakdown_dict %}
+          <details
+            style="
+              position: relative;
+              margin-top: 6px;
+              font-size: 0.85em;
+              cursor: pointer;
+              text-align: left;
+            "
+          >
+            <summary style="font-weight: bold; color: #1e40af">
+              ▶ How was this score calculated?
+            </summary>
+            <div
+              style="
+                position: absolute;
+                bottom: 100%;
+                left: 0;
+                width: 220px;
+                z-index: 50;
+                background: rgba(255, 255, 255, 0.98);
+                border: 2px solid #38bdf8;
+                padding: 10px;
+                border-radius: 8px;
+                margin-bottom: 6px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+                line-height: 1.4;
+              "
+            >
+              <div
+                style="
+                  font-weight: bold;
+                  color: #333;
+                  border-bottom: 1px solid #ddd;
+                  padding-bottom: 4px;
+                  margin-bottom: 6px;
+                "
+              >
+                Score Breakdown:
+              </div>
+              <ul
+                style="
+                  margin: 0 0 6px 0;
+                  padding-left: 16px;
+                  color: #555;
+                  font-size: 0.9em;
+                "
+              >
+                {% for b in item.breakdown_dict.content_details %}
+                <li style="margin-bottom: 3px">
+                  <strong
+                    style="color:{{ '#ef4444' if b.points < 0 else '#22c55e' }};"
+                    >{{ '+' if b.points > 0 else '' }}{{ b.points }} pts</strong
+                  >
+                  — you liked <strong>{{ b.family | capitalize }}</strong>
+                  <span style="color: #999; font-size: 0.85em"
+                    >({{ b.found_tags | join(', ') }})</span
+                  >
+                </li>
+                {% endfor %}
+              </ul>
+              <div
+                style="
+                  border-top: 1px dashed #ccc;
+                  padding-top: 4px;
+                  font-weight: bold;
+                  color: #111;
+                "
+              >
+                Total = {{ item.score }}
+              </div>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+        <div class="btn-row">
+          <form method="get" action="{{ url_for('guided_explore') }}">
+            <input type="hidden" name="vote" value="like" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="explore" class="explore-h" value="" />
+            <input type="hidden" name="from_exploit" value="1" />
+            <input
+              type="hidden"
+              name="tested_high"
+              class="tested-high-h"
+              value=""
+            />
+            <input
+              type="hidden"
+              name="tested_low"
+              class="tested-low-h"
+              value=""
+            />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button">👍 Like</button>
+          </form>
+          <form method="get" action="{{ url_for('guided_explore') }}">
+            <input type="hidden" name="vote" value="dislike" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="explore" class="explore-h" value="" />
+            <input type="hidden" name="from_exploit" value="1" />
+            <input
+              type="hidden"
+              name="tested_high"
+              class="tested-high-h"
+              value=""
+            />
+            <input
+              type="hidden"
+              name="tested_low"
+              class="tested-low-h"
+              value=""
+            />
+            {% for h in history %}<input
+              type="hidden"
+              name="history"
+              value="{{ h }}"
+            />{% endfor %} {% for d in dislikes %}<input
+              type="hidden"
+              name="dislikes"
+              value="{{ d }}"
+            />{% endfor %}
+            <button type="submit" class="watch-button dislike">
+              👎 Dislike
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="next-row">
+      <span
+        class="lock-hint"
+        id="lock-hint"
+        style="display: {{ 'none' if tested_high and tested_low else 'inline' }};"
+        >Try sliding to 3 and back to 0 to unlock Next →</span
+      >
+      <a
+        id="btn-next"
+        class="btn-next {{ '' if tested_high and tested_low else 'locked' }}"
+        href="{{ next_url if tested_high and tested_low else '#' }}"
+        >Next</a
+      >
+    </div>
+
+    <script>
+      const slider = document.getElementById("explore-slider");
+      const out = document.getElementById("explore-num");
+      const userId = "{{ user_id }}";
+      const pageMode = "{{ mode }}";
+      const historyList = {{ history | tojson }};
+      const dislikesList = {{ dislikes | tojson }};
+      const nextUrl = {{ next_url | tojson }};
+
+      let testedHigh = {{ 'true' if tested_high else 'false' }};
+      let testedLow  = {{ 'true' if tested_low else 'false' }};
+
+      function paint(v) {
+        const pct = (v / 3) * 100;
+        slider.style.background = `linear-gradient(to right, #9ca3af ${pct}%, #38bdf8 ${pct}%)`;
+      }
+
+      function checkUnlock() {
+        const progressText = document.getElementById("test-progress-text");
+        progressText.innerHTML = `Tested: Maximum Explore (3) <span class="${testedHigh ? 'ok' : 'no'}">${testedHigh ? '✓' : '✗'}</span> &nbsp;·&nbsp; Minimum Explore (0) <span class="${testedLow ? 'ok' : 'no'}">${testedLow ? '✓' : '✗'}</span>`;
+        const nextBtn = document.getElementById("btn-next");
+        const lockHint = document.getElementById("lock-hint");
+        const balanceBox = document.getElementById("balance-box");
+        if (testedHigh && testedLow) {
+          nextBtn.classList.remove("locked");
+          nextBtn.href = nextUrl;
+          if (lockHint) lockHint.style.display = "none";
+          if (balanceBox) balanceBox.style.display = "block";
+        } else {
+          nextBtn.classList.add("locked");
+          nextBtn.removeAttribute("href");
+          if (lockHint) lockHint.style.display = "inline";
+          if (balanceBox) balanceBox.style.display = "none";
+        }
+      }
+
+      function updateInsights(v, isUserInteraction) {
+        const box = document.getElementById("insight-box");
+        if (v >= 3) {
+          box.className = "insight high";
+          box.innerHTML = "<strong>3 Explore Videos (Maximum Explore)</strong> → Mary sees lots of NEW kinds of videos. Great for discovering new tastes... but many won't match her, and she might get disappointed.";
+          if (isUserInteraction) testedHigh = true;
+        } else if (v <= 0) {
+          box.className = "insight low";
+          box.innerHTML = "<strong>0 Explore Videos (Minimum Explore)</strong> → Mary mostly gets her safe favorites (high scores). Comfortable, but she rarely discovers anything new.";
+          if (isUserInteraction) testedLow = true;
+        } else {
+          box.className = "insight mid";
+          box.innerHTML = "Push the slider all the way to 3 and all the way to 0 to see how explore changes what Mary is shown.";
+        }
+        checkUnlock();
+      }
+
+      function renderCards(numExplore) {
+        const numExploit = 3 - numExplore;
+        const exploitCards = document.querySelectorAll('.exploit-card');
+        const exploreCards = document.querySelectorAll('.explore-card');
+
+        exploitCards.forEach(c => c.style.display = 'none');
+        exploreCards.forEach(c => c.style.display = 'none');
+
+        for (let i = 0; i < numExploit; i++) { if (exploitCards[i]) exploitCards[i].style.display = 'flex'; }
+        for (let i = 0; i < numExplore; i++) { if (exploreCards[i]) exploreCards[i].style.display = 'flex'; }
+
+        document.querySelectorAll(".explore-h").forEach(i => i.value = slider.value);
+        document.querySelectorAll(".tested-high-h").forEach(i => i.value = testedHigh ? "1" : "0");
+        document.querySelectorAll(".tested-low-h").forEach(i => i.value = testedLow ? "1" : "0");
+      }
+
+      function handleSliderChange(val, isUserInteraction) {
+        out.textContent = val;
+        paint(val);
+        updateInsights(val, isUserInteraction);
+        renderCards(parseInt(val));
+      }
+
+      // Initialize on page load (don't mark as tested)
+      handleSliderChange(slider.value, false);
+
+      slider.oninput = function() { handleSliderChange(this.value, true); };
+
+      const hb = document.getElementById("history-box");
+      if (hb) hb.scrollTop = hb.scrollHeight;
+
+      document.getElementById("gen-btn").addEventListener("click", function() {
+        const v = parseInt(slider.value, 10);
+        const p = new URLSearchParams();
+        p.append("user_id", userId);
+        p.append("mode", pageMode);
+        p.append("explore", v);
+        p.append("from_exploit", "1");
+        p.append("tested_high", (testedHigh || v >= 3) ? "1" : "0");
+        p.append("tested_low",  (testedLow  || v <= 0) ? "1" : "0");
+        historyList.forEach(h => p.append("history", h));
+        dislikesList.forEach(d => p.append("dislikes", d));
+        window.location = "{{ url_for('guided_explore') }}?" + p.toString();
+      });
+
+      {% if chart_data %}
+      document.getElementById("chart-wrap").style.minWidth =
+        Math.max(100, {{ chart_data.labels | length }} * 45) + "px";
+      new Chart(document.getElementById("tagChart"), {
+        type:"bar",
+        data:{ labels:{{ chart_data.labels | tojson }},
+          datasets:[
+            {label:"Likes",data:{{ chart_data.likes_data | tojson }},backgroundColor:"#2e9b3f",stack:"s"},
+            {label:"Dislikes",data:{{ chart_data.dislikes_data | tojson }},backgroundColor:"#e23c3c",stack:"s"}
+          ]},
+        options:{ responsive:true, maintainAspectRatio:false,
+          scales:{ x:{stacked:true}, y:{stacked:true,beginAtZero:true,ticks:{precision:0},
+            grid:{ color:(c)=>c.tick.value===0?"#333":"#e5e7eb", lineWidth:(c)=>c.tick.value===0?3:1 }}},
+          plugins:{ legend:{display:false} } }
+      });
+      {% endif %}
+    </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  </body>
+</html>

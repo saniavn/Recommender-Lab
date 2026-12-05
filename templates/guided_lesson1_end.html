@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lesson 1 Complete! - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        /* Dynamically shrink body padding on shorter screens */
+        padding: clamp(10px, 2vh, 30px) 20px;
+      }
+      #confetti-canvas {
+        margin-top: 5px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .card {
+        margin-top: 5px;
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 780px;
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 28px;
+        /* Fluid padding: shrinks vertically on short screens */
+        padding: clamp(24px, 4vh, 44px) clamp(24px, 5vw, 52px) clamp(20px, 4vh, 40px);
+        box-shadow: 0 8px 40px rgba(0, 0, 0, 0.14);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        /* Fluid gap: brings elements closer together on short screens */
+        gap: clamp(10px, 2vh, 20px);
+        opacity: 0;
+        animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+      }
+      @keyframes popIn {
+        from {
+          opacity: 0;
+          transform: scale(0.85) translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+      .badge {
+        /* Fluid font size: scales the trophy down on shorter screens */
+        font-size: clamp(3rem, 8vh, 5rem);
+        line-height: 1;
+        animation: spin 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+      }
+      @keyframes spin {
+        from {
+          transform: rotate(-20deg) scale(0.5);
+          opacity: 0;
+        }
+        to {
+          transform: rotate(0deg) scale(1);
+          opacity: 1;
+        }
+      }
+      h1 {
+        font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        text-align: center;
+      }
+      .subtitle {
+        font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+        font-weight: 700;
+        color: #444;
+        text-align: center;
+        max-width: 560px;
+        line-height: 1.5;
+      }
+      .recap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin: 4px 0;
+      }
+      .recap-pill {
+        background: #f0faf2;
+        border: 2px solid #3aaa35;
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #1f7a36;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        animation: fadeUp 0.4s ease-out forwards;
+      }
+      .recap-pill:nth-child(1) {
+        animation-delay: 0.7s;
+      }
+      .recap-pill:nth-child(2) {
+        animation-delay: 0.85s;
+      }
+      .recap-pill:nth-child(3) {
+        animation-delay: 1s;
+      }
+      .recap-pill:nth-child(4) {
+        animation-delay: 1.15s;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .divider {
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #d0d0d0, transparent);
+        border-radius: 2px;
+      }
+      .next-label {
+        font-size: clamp(1rem, 1.4vw, 1.15rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        text-align: center;
+      }
+      .lesson2-preview {
+        background: rgba(255, 248, 220, 0.95);
+        border: 1.5px solid #e0c84a;
+        border-radius: 16px;
+        /* Fluid padding inside the preview box */
+        padding: clamp(10px, 2vh, 16px) 24px;
+        text-align: center;
+        font-size: clamp(0.9rem, 1.3vw, 1.1rem);
+        font-weight: 700;
+        color: #5a4a00;
+        line-height: 1.5;
+        max-width: 520px;
+      }
+      .btn-row {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        /* Fluid margin above the buttons */
+        margin-top: clamp(8px, 1.5vh, 14px);
+      }
+      .btn-logout {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        color: #555;
+        border: 2px solid #bbb;
+        font-family: inherit;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 14px;
+        padding: 13px 28px;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          border-color 0.18s,
+          color 0.18s,
+          transform 0.12s;
+      }
+      .btn-logout:hover {
+        background: #f5f5f5;
+        border-color: #888;
+        color: #222;
+        transform: translateY(-2px);
+      }
+      .btn-continue {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: #3aaa35;
+        color: #fff;
+        font-family: inherit;
+        font-size: 1.25rem;
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 36px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 18px rgba(40, 140, 36, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+      .btn-continue:hover {
+        background: #2e8a2a;
+        transform: translateY(-2px);
+      }
+      @media (max-width: 600px) {
+        .card {
+          padding: 32px 24px 28px;
+        }
+        .btn-row {
+          flex-direction: column;
+          width: 100%;
+        }
+        .btn-logout,
+        .btn-continue {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-lesson1-end lab-centered">
+    <canvas id="confetti-canvas"></canvas>
+    <div class="card">
+      <div class="badge">&#127942;</div>
+      <h1>Lesson 1 Complete!</h1>
+      <p class="subtitle">
+        Great work! You've learned how recommendation systems understand users
+        by creating them profiles based on their interactions.
+      </p>
+      <div class="recap">
+        <div class="recap-pill">&#10003;&nbsp; How profiles are built</div>
+        <div class="recap-pill">&#10003;&nbsp; Tag matching &amp; scoring</div>
+      </div>
+      <div class="divider"></div>
+      <p class="next-label">What's next?</p>
+      <div class="lesson2-preview">
+        <strong>Lesson 2 </strong><br />
+        Next, you’ll take control of Mary’s feed. Should the algorithm keep
+        showing videos that match Mary’s profile, or try something new to learn
+        more?
+      </div>
+    </div>
+    <div class="btn-row">
+      <a class="btn-logout" href="/">&#8962; Back to Home</a>
+      <a class="btn-continue" href="{{ next_url }}">Start Lesson 2 &#8594;</a>
+    </div>
+
+    <script>
+      (function () {
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        const COLORS = [
+          "#3aaa35",
+          "#f7c948",
+          "#e23c3c",
+          "#4a90d9",
+          "#a855f7",
+          "#f97316",
+        ];
+        const pieces = Array.from({ length: 120 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * 300,
+          r: 5 + Math.random() * 7,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          vx: (Math.random() - 0.5) * 3,
+          vy: 2 + Math.random() * 3.5,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.18,
+          shape: Math.random() > 0.5 ? "rect" : "circle",
+        }));
+        let running = true;
+        function draw() {
+          if (!running) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.angle += p.spin;
+            p.vy += 0.04;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            if (p.shape === "circle") {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+            }
+            ctx.restore();
+            if (p.y > canvas.height + 20) {
+              p.y = -20;
+              p.x = Math.random() * canvas.width;
+            }
+          });
+          requestAnimationFrame(draw);
+        }
+        setTimeout(() => {
+          running = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }, 4000);
+        draw();
+      })();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1928 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Challenge Mode - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      :root {
+        /* Fluid stage height that adapts to available viewport space */
+        --stage-h: clamp(480px, 76vh, 660px);
+        --col-gap: 20px;
+        --inner-gap: 12px;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto; /* Fallback to scrolling if content exceeds screen */
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+        background-size: cover;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center; /* Centers content vertically when it fits */
+        padding: clamp(12px, 2.5vh, 20px) 16px;
+      }
+
+      /* ── SCREENS ── */
+      .screen {
+        display: none;
+        width: 100%;
+        max-width: 1180px;
+      }
+      .screen.active {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* ── INTRO SCREEN ── */
+      .intro-box {
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 24px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+        padding: clamp(20px, 3.5vh, 32px) clamp(24px, 4vw, 36px);
+        max-width: 820px;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: clamp(20px, 3vw, 32px);
+        animation: slideInUp 0.5s ease-out forwards;
+      }
+
+      .intro-img-wrap {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(120px, 18vw, 160px);
+      }
+
+      .intro-char-img {
+        height: clamp(120px, 20vh, 180px);
+        width: auto;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        animation: float 4s ease-in-out 0.6s infinite;
+      }
+
+      .intro-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1.2vh, 12px);
+      }
+
+      .intro-badge {
+        display: inline-block;
+        background: #f97316;
+        color: #fff;
+        font-size: clamp(0.7rem, 1.2vh, 0.78rem);
+        font-weight: 800;
+        padding: 3px 14px;
+        border-radius: 50px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        align-self: flex-start;
+      }
+
+      .intro-box h1 {
+        font-size: clamp(1.3rem, 2.2vh, 1.9rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        line-height: 1.1;
+      }
+
+      .problem-desc {
+        background: #fff7ed;
+        border: 2px solid #fed7aa;
+        border-radius: 12px;
+        padding: clamp(8px, 1.2vh, 12px) 16px;
+        font-size: clamp(0.8rem, 1.2vh, 0.95rem);
+        font-weight: 700;
+        color: #7c2d12;
+        line-height: 1.4;
+      }
+
+      .how-to-play {
+        background: #f0fdf4;
+        border: 2px solid #86efac;
+        border-radius: 12px;
+        padding: clamp(8px, 1.2vh, 12px) 16px;
+      }
+
+      .how-to-play h3 {
+        font-size: clamp(0.85rem, 1.3vh, 1rem);
+        font-weight: 900;
+        color: #166534;
+        margin-bottom: 3px;
+      }
+
+      .how-to-play p {
+        font-size: clamp(0.8rem, 1.2vh, 0.95rem);
+        font-weight: 700;
+        color: #15803d;
+        line-height: 1.35;
+      }
+
+      /* ── GAME LAYOUT (shared by Phase 1 & Phase 2) ── */
+      .game-layout {
+        display: flex;
+        gap: var(--col-gap);
+        width: 100%;
+        max-width: 1180px;
+        align-items: stretch;
+      }
+
+      /* LEFT column */
+      .game-main {
+        flex: 1.6;
+        height: var(--stage-h);
+        display: flex;
+        flex-direction: column;
+        gap: var(--inner-gap);
+        min-width: 0;
+      }
+
+      .progress-bar-wrap {
+        flex: 0 0 auto;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 14px;
+        padding: clamp(6px, 1.2vh, 12px) 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+
+      .progress-label {
+        font-size: clamp(0.78rem, 1.1vh, 0.9rem);
+        font-weight: 800;
+        color: #555;
+        margin-bottom: 4px;
+      }
+
+      .progress-track {
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        border-radius: 99px;
+        transition: width 0.4s ease;
+        width: 0%;
+      }
+
+      /* Video card */
+      .video-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        animation: fadeInUp 0.4s ease-out forwards;
+      }
+
+      .video-preview {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+        object-fit: contain;
+        display: block;
+        background: #000;
+      }
+
+      .video-info {
+        flex: 0 0 auto;
+        padding: clamp(6px, 1.2vh, 14px) 20px clamp(4px, 0.8vh, 10px);
+      }
+
+      .video-title {
+        font-size: clamp(1.1rem, 1.8vh, 1.4rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .tags-row {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow: hidden;
+        height: 26px;
+      }
+
+      .tag {
+        flex: 0 0 auto;
+        background: #e0f2fe;
+        color: #075985;
+        font-size: clamp(0.72rem, 1.1vh, 0.82rem);
+        font-weight: 800;
+        padding: 2px 10px;
+        border-radius: 50px;
+        border: 1.5px solid #7dd3fc;
+        white-space: nowrap;
+      }
+
+      .action-area {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        padding: 4px 20px clamp(6px, 1.2vh, 14px);
+      }
+
+      .btn-rate {
+        flex: 1;
+        padding: clamp(10px, 1.6vh, 14px);
+        font-family: inherit;
+        font-size: clamp(1rem, 1.6vh, 1.15rem);
+        font-weight: 900;
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: transform 0.15s, filter 0.15s;
+      }
+
+      .btn-like { background: #22c55e; color: #fff; }
+      .btn-dislike { background: #ef4444; color: #fff; }
+
+      .btn-rate:hover { transform: scale(1.03); filter: brightness(1.08); }
+      .btn-rate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+      /* Feedback zone */
+      .feedback-zone {
+        flex: 0 0 clamp(80px, 14vh, 110px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      .feedback-box {
+        border-radius: 14px;
+        padding: clamp(8px, 1.2vh, 12px) 16px;
+        font-size: clamp(0.82rem, 1.3vh, 0.98rem);
+        font-weight: 800;
+        line-height: 1.35;
+        display: none;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        animation: fadeInUp 0.3s ease-out forwards;
+      }
+
+      .feedback-box.neutral {
+        background: rgba(255, 255, 255, 0.92);
+        border: 2px dashed #cbd5e1;
+        color: #64748b;
+        display: block;
+      }
+
+      .feedback-box.correct {
+        background: #f0fdf4;
+        border: 2px solid #86efac;
+        color: #166534;
+        display: block;
+      }
+
+      .feedback-box.wrong {
+        background: #fef2f2;
+        border: 2px solid #fca5a5;
+        color: #991b1b;
+        display: block;
+      }
+
+      .btn-next-video {
+        visibility: hidden;
+        background: #3b82f6;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(0.9rem, 1.4vh, 1.05rem);
+        font-weight: 900;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(8px, 1.2vh, 12px) 24px;
+        cursor: pointer;
+        align-self: flex-end;
+        flex: 0 0 auto;
+        transition: background 0.15s, transform 0.12s;
+      }
+
+      .btn-next-video:hover { background: #2563eb; transform: translateY(-2px); }
+      .btn-next-video.visible { visibility: visible; }
+
+      /* ── PROFILE PANEL (RIGHT column) ── */
+      .profile-panel {
+        flex: 1;
+        height: var(--stage-h);
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        padding: clamp(14px, 2vh, 20px) clamp(16px, 2vw, 22px);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .profile-panel h3 {
+        font-size: clamp(1.1rem, 1.8vh, 1.25rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        text-align: center;
+        flex: 0 0 auto;
+      }
+
+      .profile-panel .panel-sub {
+        font-size: clamp(0.75rem, 1.1vh, 0.88rem);
+        font-weight: 700;
+        color: #666;
+        text-align: center;
+        margin-bottom: 4px;
+        flex: 0 0 auto;
+      }
+
+      .char-panel-img {
+        display: block;
+        height: clamp(55px, 9vh, 84px);
+        margin: 0 auto 4px;
+        flex: 0 0 auto;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12));
+        animation: float 4s ease-in-out infinite;
+      }
+
+      .chart-canvas-wrap {
+        position: relative;
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      .chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        margin-top: 6px;
+        font-size: clamp(0.72rem, 1.1vh, 0.82rem);
+        font-weight: 700;
+        color: #444;
+        flex: 0 0 auto;
+      }
+
+      .swatch {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+
+      .swatch.pos { background: #22c55e; }
+      .swatch.neg { background: #ef4444; }
+
+      .score-row {
+        display: flex;
+        justify-content: center;
+        gap: clamp(6px, 1vw, 12px);
+        margin-top: clamp(6px, 1.2vh, 12px);
+        flex-wrap: wrap;
+        flex: 0 0 auto;
+      }
+
+      .score-chip {
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: clamp(0.72rem, 1.1vh, 0.9rem);
+        font-weight: 800;
+        color: #334155;
+        text-align: center;
+      }
+
+      .score-chip span {
+        font-size: clamp(0.95rem, 1.6vh, 1.2rem);
+        display: block;
+      }
+
+      .score-chip.points { background: #fffbeb; color: #92400e; border: 1.5px solid #fcd34d; }
+      .score-chip.streak { background: #fff1f2; color: #9f1239; border: 1.5px solid #fda4af; }
+      .score-chip.streak.on-fire { animation: chipPulse 0.8s ease-in-out infinite; }
+
+      @keyframes chipPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.08); }
+      }
+
+      /* ── PHASE 2 TRANSITION ── */
+      .transition-box {
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 24px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+        padding: clamp(20px, 3.5vh, 36px) clamp(24px, 4vw, 44px);
+        max-width: 760px;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 28px;
+        animation: slideInUp 0.5s ease-out forwards;
+      }
+
+      .transition-img {
+        height: clamp(110px, 18vh, 140px);
+        flex-shrink: 0;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        animation: float 4s ease-in-out 0.5s infinite;
+      }
+
+      .transition-content h2 {
+        font-size: clamp(1.3rem, 2.2vh, 1.7rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 6px;
+      }
+
+      .concept-row {
+        display: flex;
+        gap: 12px;
+        margin: clamp(6px, 1.2vh, 14px) 0;
+      }
+
+      .concept-chip {
+        flex: 1;
+        border-radius: 12px;
+        padding: clamp(8px, 1.2vh, 12px) 14px;
+        font-size: clamp(0.78rem, 1.1vh, 0.9rem);
+        font-weight: 800;
+        line-height: 1.4;
+      }
+
+      .chip-exploit { background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; }
+      .chip-explore { background: #eff6ff; border: 2px solid #93c5fd; color: #1e3a8a; }
+
+      /* ── RESULTS SCREEN ── */
+      .results-box {
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 24px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+        padding: clamp(20px, 3vh, 26px) clamp(24px, 3vw, 32px);
+        max-width: 900px;
+        width: 100%;
+        animation: fadeInUp 0.5s ease-out forwards;
+      }
+
+      .results-header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: clamp(10px, 2vh, 18px);
+      }
+
+      .results-char-img {
+        height: clamp(55px, 9vh, 76px);
+        width: auto;
+        flex: 0 0 auto;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12));
+        animation: float 4s ease-in-out infinite;
+      }
+
+      .results-head-text { flex: 1; min-width: 0; }
+
+      .results-box h1 {
+        font-size: clamp(1.3rem, 2.2vh, 1.7rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 2px;
+      }
+
+      .results-msg {
+        font-size: clamp(0.82rem, 1.2vh, 0.95rem);
+        font-weight: 700;
+        color: #555;
+        line-height: 1.4;
+      }
+
+      .results-score, .results-points {
+        flex: 0 0 auto;
+        font-size: clamp(1.8rem, 3vh, 2.6rem);
+        font-weight: 900;
+        line-height: 1;
+        border-radius: 16px;
+        padding: 10px 16px;
+        text-align: center;
+      }
+      .results-score { background: #f0fdf4; border: 2px solid #bbf7d0; color: #16a34a; }
+      .results-points { background: #fffbeb; border: 2px solid #fcd34d; color: #b45309; font-size: clamp(1.3rem, 2.4vh, 1.9rem); }
+      .results-points small { display: block; font-size: 0.72rem; font-weight: 800; color: #92400e; }
+
+      .stars-row { display: flex; gap: 4px; font-size: 1.3rem; margin: 2px 0 4px; }
+      .star { opacity: 0.22; filter: grayscale(1); transform: scale(0.85); display: inline-block; transition: opacity 0.3s, transform 0.3s; }
+      .star.lit { opacity: 1; filter: none; transform: scale(1); animation: starPop 0.45s ease both; }
+
+      @keyframes starPop {
+        0% { transform: scale(0.4) rotate(-20deg); }
+        60% { transform: scale(1.25) rotate(8deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+
+      .badge-title {
+        display: inline-block;
+        background: linear-gradient(90deg, #f59e0b, #f97316);
+        color: #fff;
+        font-weight: 900;
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 3px 12px;
+        border-radius: 50px;
+        margin-bottom: 4px;
+      }
+
+      .results-grid {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+        margin-bottom: clamp(10px, 2vh, 18px);
+      }
+
+      .results-chart-wrap { flex: 1; position: relative; min-width: 0; height: 180px; }
+      .results-lesson {
+        flex: 1; min-width: 0; background: #fffbeb; border: 2px solid #fcd34d;
+        border-radius: 14px; padding: 12px 14px; font-size: clamp(0.8rem, 1.1vh, 0.9rem);
+        font-weight: 700; color: #78350f; line-height: 1.4; text-align: left;
+      }
+
+      .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+      .btn-action {
+        padding: 12px 24px; font-family: inherit; font-size: 1rem; font-weight: 900;
+        border: none; border-radius: 14px; cursor: pointer; text-decoration: none;
+        display: inline-block; transition: transform 0.12s, filter 0.12s; color: #fff;
+      }
+      .btn-action:hover { transform: scale(1.04); filter: brightness(1.08); }
+      .btn-again { background: #f97316; }
+      .btn-home { background: #3b82f6; }
+
+      /* Sound Toggle */
+      .sound-toggle {
+        position: fixed; top: 10px; right: 14px; z-index: 80;
+        background: rgba(255, 255, 255, 0.95); border: 2px solid #e5e7eb;
+        border-radius: 50px; padding: 5px 14px; font-family: inherit;
+        font-size: 0.82rem; font-weight: 900; color: #374151; cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .points-pop {
+        position: absolute; left: 50%; top: 38%; transform: translateX(-50%);
+        font-size: 2.1rem; font-weight: 900; color: #16a34a;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.95), 0 2px 6px rgba(0, 0, 0, 0.25);
+        pointer-events: none; z-index: 20; white-space: nowrap; animation: floatUp 0.95s ease-out forwards;
+      }
+      .points-pop .mult { font-size: 1.2rem; color: #f97316; }
+
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+        25% { opacity: 1; transform: translate(-50%, -8px) scale(1.18); }
+        100% { opacity: 0; transform: translate(-50%, -70px) scale(1); }
+      }
+
+      @keyframes shakeX {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-9px); }
+        40% { transform: translateX(9px); }
+        60% { transform: translateX(-6px); }
+        80% { transform: translateX(6px); }
+      }
+      .shake { animation: shakeX 0.4s ease both; }
+
+      @keyframes charPop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.28) rotate(-5deg); }
+        100% { transform: scale(1); }
+      }
+      .char-happy { animation: charPop 0.5s ease both !important; }
+
+      @keyframes charSad {
+        0%, 100% { transform: rotate(0); }
+        25% { transform: rotate(-8deg) translateY(3px); }
+        75% { transform: rotate(8deg) translateY(3px); }
+      }
+      .char-sad { animation: charSad 0.45s ease both !important; }
+
+      .confetti-piece {
+        position: fixed; top: -14px; width: 10px; height: 14px; border-radius: 2px;
+        z-index: 90; pointer-events: none; animation: confettiFall linear forwards;
+      }
+      @keyframes confettiFall { to { transform: translateY(108vh) rotate(560deg); } }
+
+      @keyframes slideInUp {
+        from { opacity: 0; transform: translateY(32px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+      }
+
+      @media (max-width: 820px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+        .intro-box.transition-box { flex-direction: column; text-align: center; }
+        .intro-content.transition-content { align-items: center; }
+        .btn-start { align-self: center; }
+        .game-layout { flex-direction: column; }
+        .game-main, .profile-panel { height: auto; }
+        .video-preview { height: 200px; flex: 0 0 200px; }
+        .chart-canvas-wrap { height: 200px; }
+        .results-header { flex-direction: column; text-align: center; }
+        .results-head-text { display: flex; flex-direction: column; align-items: center; }
+        .results-grid { flex-direction: column; }
+        .results-chart-wrap { height: 180px; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+    <style>
+      /* ===== Same style as the Challenge Mode picker =====
+         Content starts at the top (under the Home button), panels are wide
+         white cards with an orange border, labels are orange pills, titles
+         are navy, main buttons are orange pills, and nothing floats.
+         A small script below raises any text under 13px to 13px. */
+      html body.challenge-game { justify-content: flex-start !important; padding-top: 64px !important; }
+      html body.challenge-game .screen { max-width: 1140px; margin: 0 auto; }
+      html body.challenge-game :is(.intro-box, .transition-box, .results-box, .game-main, .profile-panel) {
+        background: rgba(255, 255, 255, 0.97);
+        border: 2.5px solid #fdba74;
+        border-radius: 20px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+        animation: none !important;
+      }
+      html body.challenge-game :is(.intro-badge, .badge-title) {
+        background: #ffedd5 !important;
+        color: #c2410c !important;
+        font-size: 0.875rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        border-radius: 50px;
+        padding: 4px 14px;
+        border: 0;
+      }
+      html body.challenge-game :is(.intro-content h1, .intro-content h2, .transition-content h2, .results-head-text h1, .results-head-text h2, .who) { color: #1e1b4b; font-weight: 900; }
+      html body.challenge-game :is(.btn-start, .btn-next-video, .btn-again) {
+        display: inline-block;
+        border: 0;
+        border-radius: 50px !important;
+        padding: 11px 28px;
+        font-family: "Nunito", sans-serif;
+        font-size: 0.95rem;
+        font-weight: 900;
+        color: #fff !important;
+        background: linear-gradient(135deg, #f97316, #ea580c) !important;
+        box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+        cursor: pointer;
+        text-decoration: none;
+      }
+      html body.challenge-game :is(.btn-start, .btn-next-video, .btn-again):disabled {
+        background: #cbd5e1 !important;
+        color: #64748b !important;
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      html body.challenge-game :is(.btn-home) {
+        border-radius: 50px !important;
+        background: #fff !important;
+        color: #c2410c !important;
+        border: 2px solid #fdba74 !important;
+        font-weight: 900;
+        box-shadow: none;
+      }
+      html body.challenge-game :is(.intro-char-img, .transition-img, .results-char-img, .char-panel-img) { animation: none !important; }
+      html body.challenge-game .intro-box, html body.challenge-game .transition-box, html body.challenge-game .results-box { max-width: 1140px; width: 100%; margin: 0 auto; }
+      /* Mission screens: the whole left side (progress, video, buttons,
+         message) is ONE white card, the same height as the profile card on
+         the right, and both start at the same line. */
+      html body.challenge-game .game-layout { max-width: 1140px; margin: 0 auto; align-items: stretch; }
+      html body.challenge-game .game-main {
+        padding: 14px;
+        gap: 10px;
+      }
+      html body.challenge-game .game-main .progress-bar-wrap {
+        background: #f8fafc;
+        box-shadow: none;
+        border-radius: 10px;
+      }
+      html body.challenge-game .game-main .video-card {
+        border: 2px solid #f1f5f9;
+        border-radius: 12px;
+        box-shadow: none;
+        animation: none;
+      }
+      html body.challenge-game .game-main .action-area { padding: 0; }
+      html body.challenge-game .game-main .feedback-zone { flex: 0 0 auto; }
+      html body.challenge-game .game-main .video-card { flex: 1 1 0; min-height: 0; }
+      html body.challenge-game .game-main .video-preview { flex: 1 1 0; height: auto; min-height: 0; }
+      html body.challenge-game .game-main .feedback-box { overflow: visible; flex: 0 0 auto; }
+
+      html body.challenge-game .intro-char-img, html body.challenge-game .transition-img { height: clamp(150px, 30vh, 300px); width: auto; }
+      html body.challenge-game .intro-img-wrap { width: auto; }
+      html body.challenge-game .btn-start { align-self: flex-start; padding: 12px 36px; }
+    </style>
+  </head>
+  <body class="lab-page challenge-game">
+    {% include '_home_button.html' %}
+    <!-- Sound toggle (classroom-friendly) -->
+    <!--<button id="sound-toggle" class="sound-toggle" onclick="toggleSound()">-->
+    <!--  Read Aloud Sound on-->
+    <!--</button>-->
+
+
+    <div id="screen-intro" class="screen active">
+      <div class="intro-box">
+        <div class="intro-img-wrap">
+          <img id="intro-char-img" class="intro-char-img" src="" alt="" />
+        </div>
+        <div class="intro-content">
+          <div class="intro-badge">Challenge Mode · 3 Missions</div>
+          <h1 id="intro-char-name"></h1>
+          <div id="intro-problem" class="problem-desc"></div>
+          <div class="how-to-play">
+            <h3>Mission 1: Fix the Feed</h3>
+            <p>
+              You'll see 6 videos. For each one, decide whether
+              <strong><span class="who">this character</span></strong> would
+              <strong>actually like</strong> it or <strong>dislike</strong> it,
+              based on what <span class="who">this character</span> really
+              enjoys. Every correct call earns <strong>+100 points</strong>, and
+              a streak of correct answers multiplies your points up to
+              <strong>&times;3</strong>!
+            </p>
+          </div>
+          <button class="btn-start" onclick="startGame()">
+            Start Mission 1
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ GAME SCREEN (PHASE 1) ══════════════════ -->
+    <div id="screen-game" class="screen">
+      <div class="game-layout">
+        <!-- LEFT: video + feedback -->
+        <div class="game-main">
+          <div class="progress-bar-wrap">
+            <div class="progress-label" id="progress-label">Video 1 of 6</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="video-card" id="video-card">
+            <video
+              id="vid-player"
+              class="video-preview"
+              muted
+              playsinline
+              onmouseover="this.play()"
+              onmouseout="
+                this.pause();
+                this.currentTime = 0;
+              "
+            >
+              <source id="vid-src" src="" type="video/mp4" />
+            </video>
+            <div class="video-info">
+              <div class="video-title" id="vid-title">Loading…</div>
+              <div class="tags-row" id="vid-tags"></div>
+            </div>
+          </div>
+
+          <div class="action-area" id="action-area">
+            <button class="btn-rate btn-like" onclick="rate('like')">
+              Like
+            </button>
+            <button class="btn-rate btn-dislike" onclick="rate('dislike')">
+              Dislike
+            </button>
+          </div>
+
+          <!-- Reserved feedback zone -->
+          <div class="feedback-zone">
+            <div class="feedback-box neutral" id="feedback-box">
+              Watch the clip, then tap Like or Dislike.
+            </div>
+            <button class="btn-next-video" id="btn-next" onclick="nextVideo()">
+              Next Video →
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: live profile chart -->
+        <div class="profile-panel">
+          <img id="panel-char-img" class="char-panel-img" src="" alt="" />
+          <h3 id="panel-char-name">Profile</h3>
+          <p class="panel-sub">Updates as you rate videos</p>
+          <div class="chart-canvas-wrap">
+            <canvas id="profileChart"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span><span class="swatch pos"></span>Likes (+)</span>
+            <span><span class="swatch neg"></span>Dislikes (−)</span>
+          </div>
+          <div class="score-row">
+            <div class="score-chip points">
+              Points<span class="points-val" id="score-points">0</span>
+            </div>
+            <div class="score-chip streak" id="streak-chip-1">
+              Streak<span class="streak-val" id="score-streak">0</span>
+            </div>
+            <div class="score-chip">
+              Correct<span id="score-correct">0</span>
+            </div>
+            <div class="score-chip">Wrong<span id="score-wrong">0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ PHASE 2 TRANSITION ══════════════════ -->
+    <div id="screen-transition" class="screen">
+      <div class="transition-box">
+        <img id="transition-char-img" class="transition-img" src="" alt="" />
+        <div class="transition-content">
+          <h2>Mission 2: Explore or Exploit?</h2>
+          <p
+            id="p2-transition-msg"
+            style="
+              font-size: 0.95rem;
+              font-weight: 700;
+              color: #444;
+              line-height: 1.5;
+            "
+          >
+            Great job fixing the profile! Now the algorithm needs to choose what
+            to recommend next. Should it play it safe with videos it knows this
+            character likes, or try something new?
+          </p>
+          <div class="concept-row">
+            <div class="concept-chip chip-exploit">
+              <strong>Exploit</strong>
+              Use what the algorithm already knows. Recommend videos that match
+              the profile (high confidence).
+            </div>
+            <div class="concept-chip chip-explore">
+              <strong>Explore</strong>
+              Try something new. Show a video outside the usual taste, they
+              might discover something they love!
+            </div>
+          </div>
+          <p style="font-size: 0.88rem; font-weight: 700; color: #555">
+            Next you'll see 3 videos the algorithm might recommend. For each
+            one, decide: is this the algorithm <strong>exploiting</strong> what
+            it already knows, or <strong>exploring</strong> something new? Your
+            points and streak carry over, keep that fire going!
+          </p>
+          <button
+            class="btn-start"
+            style="margin-top: 14px"
+            onclick="startPhase2()"
+          >
+            Start Mission 2
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ PHASE 2 GAME ══════════════════ -->
+    <div id="screen-phase2" class="screen">
+      <div class="game-layout">
+        <!-- LEFT: video + buttons (same structure as Phase 1) -->
+        <div class="game-main">
+          <div class="progress-bar-wrap">
+            <div class="progress-label" id="p2-progress-label">
+              Video 1 of 3
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="p2-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="video-card" id="p2-video-card">
+            <video
+              id="p2-vid-player"
+              class="video-preview"
+              muted
+              loop
+              autoplay
+              playsinline
+            >
+              <source id="p2-vid-src" src="" type="video/mp4" />
+            </video>
+            <div class="video-info">
+              <div class="video-title" id="p2-vid-title">Loading…</div>
+              <div class="tags-row" id="p2-vid-tags"></div>
+            </div>
+          </div>
+
+          <!-- Exploit / Explore buttons -->
+          <div class="action-area" id="p2-action-area">
+            <button
+              class="btn-rate"
+              style="background: #f59e0b; color: #fff"
+              onclick="rateP2('exploit')"
+            >
+              Exploit
+            </button>
+            <button
+              class="btn-rate"
+              style="background: #3b82f6; color: #fff"
+              onclick="rateP2('explore')"
+            >
+              Explore
+            </button>
+          </div>
+
+          <div class="feedback-zone">
+            <div class="feedback-box neutral" id="p2-feedback-box">
+              Is this video the algorithm <strong>exploiting</strong> what it
+              already knows, or <strong>exploring</strong> something new?
+            </div>
+            <button
+              class="btn-next-video"
+              id="p2-btn-next"
+              onclick="nextP2Video()"
+            >
+              Next Video →
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: concept reminder panel -->
+        <div class="profile-panel">
+          <img id="p2-panel-char-img" class="char-panel-img" src="" alt="" />
+          <h3 id="p2-panel-title">Mission 2: Explore or Exploit?</h3>
+          <p class="panel-sub">Label each video the algorithm shows</p>
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              margin-top: 8px;
+              flex: 1;
+            "
+          >
+            <div class="concept-chip chip-exploit" style="flex: none">
+              <strong>Exploit</strong>
+              The algorithm picks a video it <em>already knows</em> this user
+              likes. Safe, but can create a Filter Bubble.
+            </div>
+            <div class="concept-chip chip-explore" style="flex: none">
+              <strong>Explore</strong>
+              The algorithm tries something <em>new</em>. Can be a smart
+              discovery, or totally off-base!
+            </div>
+            <div
+              style="
+                background: #fef9c3;
+                border: 2px solid #fde047;
+                border-radius: 12px;
+                padding: 10px 14px;
+                font-size: 0.82rem;
+                font-weight: 700;
+                color: #713f12;
+                flex: none;
+              "
+            >
+              Not all exploration is equal.<br />Good explore = new but still
+              relevant.<br />Bad explore = random and unrelated.
+            </div>
+          </div>
+          <div class="score-row" style="margin-top: auto">
+            <div class="score-chip points">
+              Points<span class="points-val" id="p2-score-points">0</span>
+            </div>
+            <div class="score-chip streak" id="streak-chip-2">
+              Streak<span class="streak-val" id="p2-score-streak">0</span>
+            </div>
+            <div class="score-chip">
+              Correct<span id="p2-score-correct">0</span>
+            </div>
+            <div class="score-chip">
+              Wrong<span id="p2-score-wrong">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ COLLABORATIVE FILTERING SCREEN ══════════════════ -->
+    <div id="screen-collab" class="screen">
+      <div
+        class="intro-box"
+        style="max-width: 860px; gap: 20px; align-items: flex-start"
+      >
+        <!-- LEFT: video thumbnail -->
+        <div
+          style="flex: 1; min-width: 0; position: relative"
+          id="collab-video-wrap"
+        >
+          <div
+            style="
+              border-radius: 14px;
+              overflow: hidden;
+              background: #111;
+              aspect-ratio: 16/9;
+            "
+          >
+            <video
+              id="collab-video-player"
+              muted
+              loop
+              autoplay
+              playsinline
+              style="
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+              "
+            >
+              <source id="collab-vid-src" src="" type="video/mp4" />
+            </video>
+          </div>
+          <div
+            style="
+              margin-top: 8px;
+              font-size: 1rem;
+              font-weight: 900;
+              color: #1a1a1a;
+            "
+            id="collab-vid-title"
+          ></div>
+          <div
+            class="tags-row"
+            id="collab-vid-tags"
+            style="margin-top: 5px"
+          ></div>
+        </div>
+
+        <!-- RIGHT: question + buttons + feedback -->
+        <div class="intro-content" style="flex: 1.2">
+          <!-- Hidden img needed by showCollab() JS -->
+          <img id="collab-char-img" src="" alt="" style="display: none" />
+          <div class="intro-badge">Mission 3: Friend Suggestion</div>
+          <h1 style="font-size: 1.5rem; margin: 0">
+            Should the algorithm recommend this?
+          </h1>
+          <p
+            id="collab-question"
+            style="
+              font-size: 0.9rem;
+              font-weight: 700;
+              color: #555;
+              margin: 0;
+              line-height: 1.45;
+            "
+          ></p>
+
+          <div class="how-to-play">
+            <h3>How it works</h3>
+            <p>
+              A <em>similar user</em> liked this video. Collaborative filtering
+              says: "people with similar taste also enjoyed this." But similar
+              doesn't always mean identical!
+            </p>
+          </div>
+
+          <div
+            id="collab-btn-area"
+            style="display: flex; gap: 8px; flex-wrap: wrap"
+          >
+            <button
+              class="btn-rate btn-like"
+              style="flex: 1; font-size: 0.9rem"
+              onclick="answerCollab('yes')"
+            >
+              Yes
+            </button>
+            <button
+              class="btn-rate btn-dislike"
+              style="flex: 1; font-size: 0.9rem"
+              onclick="answerCollab('no')"
+            >
+              No
+            </button>
+            <button
+              class="btn-rate"
+              style="
+                flex: 1;
+                background: #d97706;
+                color: #fff;
+                border: none;
+                border-radius: 14px;
+                cursor: pointer;
+                font-family: inherit;
+                font-weight: 900;
+                font-size: 0.9rem;
+                padding: 14px;
+              "
+              onclick="answerCollab('depends')"
+            >
+              It depends
+            </button>
+          </div>
+
+          <div
+            id="collab-feedback"
+            class="feedback-box"
+            style="display: none; font-size: 0.9rem; line-height: 1.5"
+          ></div>
+          <button
+            class="btn-next-video"
+            id="collab-continue-btn"
+            onclick="showResults()"
+          >
+            See Final Results →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ RESULTS SCREEN ══════════════════ -->
+    <div id="screen-results" class="screen">
+      <div class="results-box">
+        <div class="results-header">
+          <img id="results-char-img" class="results-char-img" src="" alt="" />
+          <div class="results-head-text">
+            <div class="badge-title" id="results-badge">Algorithm Explorer</div>
+            <h1 id="results-headline">Challenge Complete!</h1>
+            <div class="stars-row" id="results-stars">
+              <span class="star"></span><span class="star"></span
+              ><span class="star"></span>
+            </div>
+            <div class="results-msg" id="results-msg"></div>
+          </div>
+          <div class="results-points" id="results-points">
+            0<small>points</small>
+          </div>
+          <div class="results-score" id="results-score">6/6</div>
+        </div>
+
+        <div class="results-grid">
+          <div class="results-chart-wrap">
+            <canvas id="resultsChart"></canvas>
+          </div>
+          <div class="results-lesson" id="results-lesson">
+            <strong>What did you learn?</strong><br />
+            Every like and dislike teaches the algorithm what someone really
+            enjoys. When you rate videos that don't match someone's actual
+            interests, the algorithm gets confused, just like what happened to
+            <span id="lesson-char-name"></span>! Fixing the ratings fixes the
+            recommendations.
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <a href="{{ url_for('challenge_pick') }}" class="btn-action btn-again"
+            >Try Another Character</a
+          >
+          <a href="{{ url_for('start') }}" class="btn-action btn-home"
+            >Back to Home</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ── DATA FROM FLASK ──────────────────────────────────────────────────
+      const SCENARIO      = {{ scenario | tojson }};
+      const VIDEOS        = {{ videos_for_challenge | tojson }};
+      const CHARACTER     = {{ character | tojson }};
+      const PHASE2_VIDEOS = {{ phase2_videos | tojson }};
+      const COLLAB_VIDEO  = {{ collab_video | tojson }};
+
+      // ── STATE ────────────────────────────────────────────────────────────
+      let queue = [];
+      let currentIdx = 0;
+      let scoreCorrect = 0;
+      let scoreWrong   = 0;
+      let answered     = false;
+      let profileScores = {};
+      let profileChart  = null;
+      let resultsChart  = null;
+
+      // Phase 2 state
+      let p2Queue = [];
+      let p2Answered = false;
+      let p2CorrectPredictions = 0;
+      let p2TotalCount = 0;
+
+      // ── GAMIFICATION STATE ──────────────────────────────────────────────
+      let totalPoints = 0;
+      let streak = 0;
+      let bestStreak = 0;
+      let soundOn = true;
+      let audioCtx = null;
+      const REDUCED_MOTION =
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ── SOUND (WebAudio, no audio files needed) ────────────────────────
+      function ensureAudio() {
+        if (!audioCtx) {
+          try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(freq, start, dur, type = 'sine', vol = 0.16) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const g   = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+        g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur + 0.05);
+      }
+
+      function playCorrect() {
+        if (!soundOn) return;
+        tone(660, 0, 0.12, 'sine');
+        tone(880, 0.1, 0.18, 'sine');
+      }
+      function playStreak() {
+        if (!soundOn) return;
+        tone(660, 0, 0.1); tone(880, 0.08, 0.1); tone(1100, 0.16, 0.2);
+      }
+      function playWrong() {
+        if (!soundOn) return;
+        tone(220, 0, 0.18, 'square', 0.1);
+        tone(165, 0.12, 0.22, 'square', 0.1);
+      }
+      function playFanfare() {
+        if (!soundOn) return;
+        [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.22));
+        tone(1047, 0.6, 0.45);
+      }
+
+      function toggleSound() {
+        soundOn = !soundOn;
+        document.getElementById('sound-toggle').textContent =
+          soundOn ? 'Read Aloud Sound on' : 'Stop Sound off';
+        if (soundOn) { ensureAudio(); tone(880, 0, 0.1); }
+      }
+
+      // ── POINTS, STREAK & EFFECTS ────────────────────────────────────────
+      function updateHud() {
+        document.querySelectorAll('.points-val').forEach(el => el.textContent = totalPoints);
+        document.querySelectorAll('.streak-val').forEach(el =>
+          el.textContent = streak >= 2 ? `${streak} ` : streak);
+        document.querySelectorAll('.score-chip.streak').forEach(el =>
+          el.classList.toggle('on-fire', streak >= 3 && !REDUCED_MOTION));
+      }
+
+      // base points × streak multiplier (×1, ×2, ×3 max)
+      function awardPoints(base, anchorId) {
+        const mult = Math.min(Math.max(streak, 1), 3);
+        const pts  = base * mult;
+        totalPoints += pts;
+        updateHud();
+        popPoints(pts, mult, anchorId);
+        return pts;
+      }
+
+      function popPoints(pts, mult, anchorId) {
+        const anchor = document.getElementById(anchorId);
+        if (!anchor) return;
+        const pop = document.createElement('div');
+        pop.className = 'points-pop';
+        pop.innerHTML = mult > 1
+          ? `+${pts} <span class="mult">×${mult} streak!</span>`
+          : `+${pts}`;
+        anchor.appendChild(pop);
+        setTimeout(() => pop.remove(), 1000);
+      }
+
+      function reactChar(imgId, happy) {
+        const img = document.getElementById(imgId);
+        if (!img || REDUCED_MOTION) return;
+        const cls = happy ? 'char-happy' : 'char-sad';
+        img.classList.remove('char-happy', 'char-sad');
+        void img.offsetWidth;
+        img.classList.add(cls);
+        img.addEventListener('animationend', () => img.classList.remove(cls), { once: true });
+      }
+
+      function shakeEl(id) {
+        const el = document.getElementById(id);
+        if (!el || REDUCED_MOTION) return;
+        el.classList.remove('shake');
+        void el.offsetWidth;
+        el.classList.add('shake');
+        el.addEventListener('animationend', () => el.classList.remove('shake'), { once: true });
+      }
+
+      const CONFETTI_COLORS = ['#f97316', '#22c55e', '#3b82f6', '#f59e0b', '#d97706', '#ef4444'];
+      function confettiBurst(n = 26) {
+        if (REDUCED_MOTION) return;
+        for (let i = 0; i < n; i++) {
+          const p = document.createElement('div');
+          p.className = 'confetti-piece';
+          p.style.left = Math.random() * 100 + 'vw';
+          p.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+          p.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+          p.style.animationDelay = (Math.random() * 0.4) + 's';
+          p.style.transform = `rotate(${Math.random() * 360}deg)`;
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 3600);
+        }
+      }
+
+      // ── HELPERS ──────────────────────────────────────────────────────────
+      // Phase2 types: 'exploit', 'good_explore', 'bad_explore'
+      // For probability math, good_explore and bad_explore both count as 'explore'
+      function baseType(t) { return t === 'exploit' ? 'exploit' : 'explore'; }
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function videoUrl(v) {
+        const file = v.filename || (`videos/${v.id}.mp4`);
+        return `/static/${file}`;
+      }
+
+      // correct action: DISLIKE broken (wrongly liked), LIKE the correct ones
+      function correctAction(v) {
+        return SCENARIO.broken_like_ids.includes(String(v.id)) ? 'dislike' : 'like';
+      }
+
+      // tags sorted by score, highest → lowest
+      // (e.g. +3, +1, −1, −2): likes lead, dislikes trail with −1 before −2
+      function sortedTags(scores) {
+        return Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+      }
+
+      // ── CHART ────────────────────────────────────────────────────────────
+      const POS = '#22c55e', NEG = '#ef4444';
+
+      const CHART_BASE_OPTS = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400 },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#333', font: { weight: 700, size: 10 } }, grid: { display: false } },
+          y: {
+            ticks: { stepSize: 1, precision: 0, color: '#666', font: { size: 10 } },
+            grid: {
+              color: c => c.tick.value === 0 ? '#333' : 'rgba(0,0,0,0.1)',
+              lineWidth: c => c.tick.value === 0 ? 2 : 1,
+            },
+          },
+        },
+      };
+
+      function buildChart(canvasId) {
+        const tags = sortedTags(profileScores);
+        const vals = tags.map(t => profileScores[t]);
+        const ctx  = document.getElementById(canvasId).getContext('2d');
+        return new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: tags.length ? tags : [', '],
+            datasets: [{
+              data: vals.length ? vals : [0],
+              backgroundColor: vals.map(v => v >= 0 ? POS : NEG),
+              borderRadius: 4, maxBarThickness: 32,
+            }],
+          },
+          options: CHART_BASE_OPTS,
+        });
+      }
+
+      function refreshChart() {
+        if (!profileChart) return;
+        const tags = sortedTags(profileScores);
+        const vals = tags.map(t => profileScores[t]);
+        profileChart.data.labels = tags.length ? tags : [', '];
+        profileChart.data.datasets[0].data = vals.length ? vals : [0];
+        profileChart.data.datasets[0].backgroundColor = vals.map(v => v >= 0 ? POS : NEG);
+        profileChart.update();
+      }
+
+      // ── SCREENS ──────────────────────────────────────────────────────────
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      // ── INIT ───────────────────────────────────────────────────────────-─
+      (function init() {
+        const imgBase = `/static/${SCENARIO.image}`;
+        document.getElementById('intro-char-img').src = imgBase;
+        document.getElementById('intro-char-img').alt = SCENARIO.name;
+        document.getElementById('intro-char-name').textContent = `Help ${SCENARIO.name}!`;
+        // Use the character's actual name in the mission text rather than the
+        // generic "this character", which reads oddly next to their picture.
+        document.querySelectorAll('.who').forEach(el => {
+          el.textContent = SCENARIO.name;
+        });
+        document.getElementById('intro-problem').textContent = SCENARIO.problem;
+        document.getElementById('panel-char-img').src = imgBase;
+        document.getElementById('panel-char-name').textContent = `${SCENARIO.name}'s Profile`;
+        document.getElementById('results-char-img').src = imgBase;
+        document.getElementById('lesson-char-name').textContent = SCENARIO.name;
+        document.getElementById('transition-char-img').src = imgBase;
+        document.getElementById('p2-transition-msg').textContent =
+          `Great job fixing ${SCENARIO.name}'s profile! Now the algorithm needs to choose what to recommend next. ` +
+          `Should it play it safe with videos it knows ${SCENARIO.name} likes, or try something new?`;
+        document.getElementById('transition-char-img').src = imgBase;
+      })();
+
+      // ── GAME FLOW ──────────────────────────────────────────────────────-─
+      function startGame() {
+        queue = shuffle(VIDEOS);
+        currentIdx = 0;
+        scoreCorrect = 0;
+        scoreWrong = 0;
+        totalPoints = 0;
+        streak = 0;
+        bestStreak = 0;
+        profileScores = {};
+        updateHud();
+        ensureAudio(); // unlock audio on the user's first click
+        showScreen('screen-game');
+        profileChart = buildChart('profileChart');
+        showVideo();
+      }
+
+      function showVideo() {
+        const v = queue[currentIdx];
+        answered = false;
+
+        const num = currentIdx + 1;
+        const total = queue.length;
+        document.getElementById('progress-label').textContent =
+          `Mission 1 · Video ${num} of ${total}`;
+        document.getElementById('progress-fill').style.width = ((num - 1) / total * 100) + '%';
+
+        const player = document.getElementById('vid-player');
+        document.getElementById('vid-src').src = videoUrl(v);
+        player.load();
+
+        document.getElementById('vid-title').textContent = v.title || `Video #${v.id}`;
+
+        const tagsRow = document.getElementById('vid-tags');
+        tagsRow.innerHTML = '';
+        (v.tags || []).forEach(t => {
+          const span = document.createElement('span');
+          span.className = 'tag';
+          span.textContent = t;
+          tagsRow.appendChild(span);
+        });
+
+        // reset UI, neutral prompt keeps the feedback zone filled & stable
+        document.querySelectorAll('.btn-rate').forEach(b => b.disabled = false);
+        const fb = document.getElementById('feedback-box');
+        fb.className = 'feedback-box neutral';
+        fb.textContent = 'Watch the clip, then tap Like or Dislike.';
+        document.getElementById('btn-next').classList.remove('visible');
+
+        const card = document.getElementById('video-card');
+        card.style.animation = 'none';
+        void card.offsetWidth;
+        card.style.animation = 'fadeInUp 0.35s ease-out forwards';
+      }
+
+      function rate(action) {
+        if (answered) return;
+        answered = true;
+
+        document.querySelectorAll('.btn-rate').forEach(b => b.disabled = true);
+
+        const v   = queue[currentIdx];
+        const correct = (action === correctAction(v));
+        const tags = v.tags || [];
+
+        const fb = document.getElementById('feedback-box');
+
+        if (correct) {
+          scoreCorrect++;
+          streak++;
+          bestStreak = Math.max(bestStreak, streak);
+          awardPoints(100, 'video-card');
+          if (streak >= 3) { playStreak(); confettiBurst(16); }
+          else { playCorrect(); }
+          reactChar('panel-char-img', true);
+
+          tags.forEach(t => {
+            profileScores[t] = (profileScores[t] || 0) + (action === 'like' ? 1 : -1);
+          });
+          refreshChart();
+
+          fb.className = 'feedback-box correct';
+          fb.textContent = action === 'like'
+            ? `Correct! ${SCENARIO.hint_like}`
+            : `Correct! ${SCENARIO.hint_dislike}`;
+        } else {
+          scoreWrong++;
+          streak = 0;
+          updateHud();
+          playWrong();
+          reactChar('panel-char-img', false);
+          shakeEl('video-card');
+
+          fb.className = 'feedback-box wrong';
+          fb.textContent = action === 'like'
+            ? `Not quite, ${SCENARIO.hint_dislike}`
+            : `Not quite, ${SCENARIO.hint_like}`;
+        }
+
+        document.getElementById('score-correct').textContent = scoreCorrect;
+        document.getElementById('score-wrong').textContent   = scoreWrong;
+
+        const btnNext = document.getElementById('btn-next');
+        btnNext.textContent = (currentIdx < queue.length - 1) ? 'Next Video →' : 'Continue';
+        btnNext.classList.add('visible');
+      }
+
+      function nextVideo() {
+        currentIdx++;
+        if (currentIdx < queue.length) {
+          showVideo();
+        } else if (PHASE2_VIDEOS && PHASE2_VIDEOS.length > 0) {
+          startTransition();
+        } else {
+          showResults();
+        }
+      }
+
+      // ── PHASE 2 ────────────────────────────────────────────────────────-─
+      function startTransition() {
+        showScreen('screen-transition');
+      }
+
+      let p2Idx = 0;
+      let p2ScoreCorrect = 0, p2ScoreWrong = 0;
+      let p2AnsweredCurrent = false;
+
+      function startPhase2() {
+        p2Queue   = PHASE2_VIDEOS;
+        p2Idx     = 0;
+        p2ScoreCorrect = 0;
+        p2ScoreWrong   = 0;
+        p2CorrectPredictions = 0;
+        p2TotalCount = 0;
+
+        // Init panel
+        const imgBase = `/static/${SCENARIO.image}`;
+        document.getElementById('p2-panel-char-img').src = imgBase;
+        document.getElementById('p2-score-correct').textContent = '0';
+        document.getElementById('p2-score-wrong').textContent   = '0';
+        updateHud();
+
+        showScreen('screen-phase2');
+        showP2Video();
+      }
+
+      function showP2Video() {
+        const v = p2Queue[p2Idx];
+        p2AnsweredCurrent = false;
+
+        const num   = p2Idx + 1;
+        const total = p2Queue.length;
+        document.getElementById('p2-progress-label').textContent =
+          `Mission 2 · Video ${num} of ${total}`;
+        document.getElementById('p2-progress-fill').style.width = ((num - 1) / total * 100) + '%';
+
+        const player = document.getElementById('p2-vid-player');
+        document.getElementById('p2-vid-src').src = videoUrl(v);
+        player.load();
+        player.play().catch(() => {});
+
+        document.getElementById('p2-vid-title').textContent = v.title || `Video #${v.id}`;
+        const tagsRow = document.getElementById('p2-vid-tags');
+        tagsRow.innerHTML = '';
+        (v.tags || []).forEach(t => {
+          const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagsRow.appendChild(s);
+        });
+
+        // Reset buttons & feedback
+        document.querySelectorAll('#p2-action-area .btn-rate').forEach(b => b.disabled = false);
+        const fb = document.getElementById('p2-feedback-box');
+        fb.className = 'feedback-box neutral';
+        fb.innerHTML = 'Is this video the algorithm <strong>exploiting</strong> what it already knows, or <strong>exploring</strong> something new?';
+        document.getElementById('p2-btn-next').classList.remove('visible');
+
+        // Animate card in
+        const card = document.getElementById('p2-video-card');
+        card.style.animation = 'none';
+        void card.offsetWidth;
+        card.style.animation = 'fadeInUp 0.35s ease-out forwards';
+      }
+
+      function rateP2(action) {
+        if (p2AnsweredCurrent) return;
+        p2AnsweredCurrent = true;
+        document.querySelectorAll('#p2-action-area .btn-rate').forEach(b => b.disabled = true);
+
+        const v   = p2Queue[p2Idx];
+        const type = SCENARIO.phase2_correct[String(v.id)]; // 'exploit','good_explore','bad_explore'
+        const bt   = baseType(type);  // 'exploit' or 'explore'
+        const correct = (action === bt);
+
+        const fb = document.getElementById('p2-feedback-box');
+
+        if (correct) {
+          p2ScoreCorrect++;
+          p2CorrectPredictions++;
+          streak++;
+          bestStreak = Math.max(bestStreak, streak);
+          awardPoints(100, 'p2-video-card');
+          if (streak >= 3) { playStreak(); confettiBurst(16); }
+          else { playCorrect(); }
+          reactChar('p2-panel-char-img', true);
+
+          if (type === 'exploit') {
+            fb.className = 'feedback-box correct';
+            fb.innerHTML = ` Correct, this is <strong>exploitation</strong>! ${SCENARIO.phase2_exploit_hint || ''}`;
+          } else if (type === 'good_explore') {
+            fb.className = 'feedback-box correct';
+            fb.innerHTML = ` Correct, this is <strong>exploration</strong>, and it's <strong>smart exploration</strong>. ${SCENARIO.phase2_good_explore_hint || SCENARIO.phase2_explore_hint || ''}`;
+          } else {
+            fb.className = 'feedback-box correct';
+            fb.innerHTML = ` Correct, this is <strong>exploration</strong>, but it's <strong>risky exploration</strong>. ${SCENARIO.phase2_bad_explore_hint || SCENARIO.phase2_explore_hint || ''}`;
+          }
+        } else {
+          p2ScoreWrong++;
+          streak = 0;
+          updateHud();
+          playWrong();
+          reactChar('p2-panel-char-img', false);
+          shakeEl('p2-video-card');
+
+          if (action === 'exploit') {
+            // student said exploit but it's explore
+            fb.className = 'feedback-box wrong';
+            fb.innerHTML = `Not quite, this is <strong>exploration</strong>, ` +
+              (type === 'good_explore'
+                ? `and it's <strong>smart exploration</strong>. ${SCENARIO.phase2_good_explore_hint || ''}`
+                : `but it's <strong>risky exploration</strong>. ${SCENARIO.phase2_bad_explore_hint || ''}`);
+          } else {
+            // student said explore but it's exploit
+            fb.className = 'feedback-box wrong';
+            fb.innerHTML = ` This is actually <strong>exploitation</strong>! ${SCENARIO.phase2_exploit_hint || ''}`;
+          }
+        }
+        p2TotalCount++;
+        document.getElementById('p2-score-correct').textContent = p2ScoreCorrect;
+        document.getElementById('p2-score-wrong').textContent   = p2ScoreWrong;
+
+        const btnNext = document.getElementById('p2-btn-next');
+        btnNext.textContent = (p2Idx < p2Queue.length - 1) ? 'Next Video →' : 'Continue →';
+        btnNext.classList.add('visible');
+      }
+
+      function nextP2Video() {
+        p2Idx++;
+        if (p2Idx < p2Queue.length) {
+          showP2Video();
+        } else {
+          showCollab();
+        }
+      }
+
+      // ── COLLABORATIVE FILTERING SCREEN ───────────────────────────────────
+      function showCollab() {
+        // If no collab video data, skip straight to results
+        if (!COLLAB_VIDEO) { showResults(); return; }
+
+        // Populate collab screen
+        const imgBase = `/static/${SCENARIO.image}`;
+        document.getElementById('collab-char-img').src = imgBase;
+
+        document.getElementById('collab-question').textContent =
+          `A user with similar interests to ${SCENARIO.name} liked this video. ` +
+          `Should the algorithm recommend it to ${SCENARIO.name}?`;
+
+        const src = document.getElementById('collab-vid-src');
+        src.src = `/static/${COLLAB_VIDEO.filename || 'videos/' + COLLAB_VIDEO.id + '.mp4'}`;
+        document.getElementById('collab-video-player').load();
+        document.getElementById('collab-vid-title').textContent = COLLAB_VIDEO.title || '';
+        const tagsRow = document.getElementById('collab-vid-tags');
+        tagsRow.innerHTML = '';
+        (COLLAB_VIDEO.tags || []).forEach(t => {
+          const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagsRow.appendChild(s);
+        });
+
+        // Reset answer state, re-enable buttons (Phase 1 disables all .btn-rate globally)
+        document.querySelectorAll('#collab-btn-area button').forEach(b => b.disabled = false);
+        document.getElementById('collab-btn-area').style.display = 'flex';
+        document.getElementById('collab-feedback').style.display = 'none';
+        document.getElementById('collab-continue-btn').classList.remove('visible');
+
+        showScreen('screen-collab');
+      }
+
+      function answerCollab(answer) {
+        // Hide buttons, show feedback
+        document.getElementById('collab-btn-area').style.display = 'none';
+        const fb = document.getElementById('collab-feedback');
+        fb.style.display = 'block';
+
+        // This is a judgement call, not a fact: the video really does share
+        // 'nature' with Zoe's interests, so "yes" is defensible too. All three
+        // answers earn the points; only the framing differs.
+        streak++;
+        bestStreak = Math.max(bestStreak, streak);
+        awardPoints(100, 'collab-video-wrap');
+        playCorrect();
+
+        // One response per answer. A single shared paragraph had to argue every
+        // side at once, so it ended up contradicting whichever answer was given.
+        const reply = answer === 'yes'  ? SCENARIO.collab_yes
+                    : answer === 'no'   ? SCENARIO.collab_no
+                                        : SCENARIO.collab_maybe;
+        fb.className = 'feedback-box correct';
+        fb.textContent = reply || SCENARIO.collab_hint ||
+          'Similar users can give useful hints, but similar does not mean identical!';
+
+        document.getElementById('collab-continue-btn').classList.add('visible');
+      }
+
+      // ── RESULTS ────────────────────────────────────────────────────────-─
+      function showResults() {
+        showScreen('screen-results');
+
+        const hasP2   = PHASE2_VIDEOS && PHASE2_VIDEOS.length > 0;
+        const p1Total = queue.length;
+        const pct     = Math.round(scoreCorrect / p1Total * 100);
+
+        // Overall accuracy across both scored phases → stars + badge
+        const totalAnswered = p1Total + p2TotalCount;
+        const totalRight    = scoreCorrect + p2CorrectPredictions;
+        const overallPct    = totalAnswered > 0
+          ? Math.round(totalRight / totalAnswered * 100) : 0;
+        const starCount = overallPct >= 90 ? 3 : overallPct >= 66 ? 2 : 1;
+
+        const stars = document.querySelectorAll('#results-stars .star');
+        stars.forEach((s, i) => {
+          s.classList.remove('lit');
+          if (i < starCount) setTimeout(() => s.classList.add('lit'), 350 + i * 320);
+        });
+
+        const badge = document.getElementById('results-badge');
+        badge.textContent =
+          starCount === 3 ? ' Algorithm Master'
+          : starCount === 2 ? ' Feed Fixer Pro'
+          : 'Algorithm Apprentice';
+
+        document.getElementById('results-score').textContent = `${scoreCorrect}/${p1Total}`;
+        document.getElementById('results-points').innerHTML =
+          `${totalPoints}<small>points</small>`;
+
+        playFanfare();
+        confettiBurst(starCount === 3 ? 60 : 30);
+
+        let msg;
+        if (pct === 100) {
+          document.getElementById('results-headline').textContent = 'Perfect Score!';
+          msg = `Amazing! You fixed ${SCENARIO.name}'s profile perfectly. ${SCENARIO.name} is so happy! You really understand how algorithms learn from ratings.`;
+        } else if (pct >= 66) {
+          document.getElementById('results-headline').textContent = 'Great Job!';
+          msg = hasP2
+            ? `You fixed ${scoreCorrect} out of ${p1Total} videos correctly, then explored how the algorithm balances exploitation and exploration. Great work!`
+            : `You helped ${SCENARIO.name} a lot! Most of the ratings were spot-on. A few more rounds and you'll be an algorithm expert!`;
+        } else {
+          document.getElementById('results-headline').textContent = 'Keep Trying!';
+          msg = `Good effort! Remember: the algorithm learns from ${SCENARIO.name}'s REAL interests, ${SCENARIO.true_likes.join(', ')}. Try again and you'll get it!`;
+        }
+        if (bestStreak >= 3) {
+          msg += ` Your best streak was ${bestStreak} in a row `;
+        }
+
+        document.getElementById('results-msg').textContent = msg;
+
+        if (hasP2) {
+          const predPct = p2TotalCount > 0 ? Math.round(p2CorrectPredictions / p2TotalCount * 100) : 0;
+          const specificLesson = SCENARIO.results_lesson || '';
+          document.getElementById('results-lesson').innerHTML =
+            `<strong>What did you learn?</strong><br>` +
+            `Ratings teach the algorithm what ${SCENARIO.name} really enjoys, but an algorithm can become <strong>biased</strong> if it only looks at past data. It assumes ${SCENARIO.name} will always want the same kinds of videos as before, leaving no room to grow or discover something new.<br><br>` +
+            (specificLesson ? `<span style="color:#b45309">${specificLesson}</span><br><br>` : '') +
+            `<strong>Explore vs Exploit:</strong> You predicted the algorithm's choices correctly <strong>${p2CorrectPredictions}/${p2TotalCount}</strong> (${predPct}%).<br><br>` +
+            `<span style="color:#92400e;font-weight:900;">Exploit</span> = play it safe. Too much of this traps you in a <strong>Filter Bubble</strong>.<br>` +
+            `<span style="color:#1e3a8a;font-weight:900;"> Good Explore</span> = new but still connected to real interests, pops the bubble smartly.<br>` +
+            `<span style="color:#dc2626;font-weight:900;"> Bad Explore</span> = random noise, wastes the user's time and hurts trust.`;
+        }
+
+        const tags = sortedTags(profileScores);
+        const vals = tags.map(t => profileScores[t]);
+        if (resultsChart) { resultsChart.destroy(); }
+        if (tags.length === 0) {
+          document.querySelector('.results-chart-wrap').style.display = 'none';
+          return;
+        }
+        const ctx = document.getElementById('resultsChart').getContext('2d');
+        resultsChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: tags,
+            datasets: [{
+              data: vals,
+              backgroundColor: vals.map(v => v >= 0 ? POS : NEG),
+              borderRadius: 4, maxBarThickness: 40,
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            animation: { duration: 600 },
+            plugins: { legend: { display: false },
+              title: { display: true, text: `${SCENARIO.name}'s Final Profile`, font: { weight: 'bold', size: 14 } } },
+            scales: {
+              x: { ticks: { color: '#333', font: { weight: 700, size: 12 } }, grid: { display: false } },
+              y: {
+                ticks: { stepSize: 1, precision: 0, color: '#666' },
+                grid: { color: c => c.tick.value === 0 ? '#333' : 'rgba(0,0,0,0.1)',
+                        lineWidth: c => c.tick.value === 0 ? 2 : 1 },
+              },
+            },
+          },
+        });
+      }
+    </script>
+      <script>
+      /* No text under 13px: after the page draws (and whenever a step
+         changes), any text smaller than 13px is set to 13px. */
+      (function () {
+        function floor() {
+          document.querySelectorAll("body *").forEach(function (el) {
+            if (!el.childNodes.length) return;
+            var hasText = false;
+            el.childNodes.forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) hasText = true; });
+            if (!hasText) return;
+            if (parseFloat(getComputedStyle(el).fontSize) < 13) el.style.fontSize = "13px";
+          });
+        }
+        window.addEventListener("load", floor);
+        new MutationObserver(function () { clearTimeout(floor._t); floor._t = setTimeout(floor, 60); })
+          .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Table of Contents — Recommender Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Nunito", cursive, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+      background-size: cover;
+      padding: 24px 16px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeUp 0.5s ease both;
+    }
+    .header .tag {
+      display: inline-block;
+      /* same blue as the Table of Contents button on the lesson pages */
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.875rem;
+      font-weight: 900;
+      border-radius: 50px;
+      padding: 4px 14px;
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+    .header h1 {
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #1e1b4b;
+    }
+    .header p {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    .lessons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      max-width: 760px;
+      width: 100%;
+    }
+
+    .lesson-card {
+      background: rgba(255,255,255,0.97);
+      border-radius: 20px;
+      padding: 28px 28px 22px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      border: 2.5px solid #e2e8f0;
+      position: relative;
+      animation: fadeUp 0.5s ease both;
+    }
+    .lesson-card:nth-child(1) { animation-delay: 0.05s; }
+    .lesson-card:nth-child(2) { animation-delay: 0.12s; }
+    .lesson-card:nth-child(3) { animation-delay: 0.19s; }
+    .lesson-card:nth-child(4) { animation-delay: 0.26s; }
+
+    .lesson-card.locked {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .lesson-card.active {
+      border-color: #6366f1;
+      box-shadow: 0 6px 32px rgba(99,102,241,0.18);
+    }
+    .lesson-card.done {
+      border-color: #22c55e;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .lesson-num {
+      background: #6366f1;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      border-radius: 50px;
+      padding: 3px 11px;
+    }
+    .lesson-card.done .lesson-num {
+      background: #22c55e;
+    }
+    .lesson-card.locked .lesson-num {
+      background: #94a3b8;
+    }
+
+    .status-icon {
+      font-size: 1.1rem;
+    }
+
+    .lesson-name {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #1e1b4b;
+      margin-bottom: 6px;
+    }
+    .lesson-desc {
+      font-size: 0.82rem;
+      color: #6b7280;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .resume-note {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #15803d;
+    text-align: center;
+  }
+
+  .btn-lesson {
+      display: block;
+      width: 100%;
+      padding: 11px 20px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-family: "Nunito", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      box-shadow: 0 3px 12px rgba(99,102,241,0.30);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-lesson:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99,102,241,0.45);
+    }
+    .btn-lesson.done-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 3px 12px rgba(34,197,94,0.25);
+    }
+    .btn-lesson.done-btn:hover {
+      box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+    }
+    .btn-lesson.locked-btn {
+      background: #e2e8f0;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .logout-row {
+      margin-top: 28px;
+      text-align: center;
+      animation: fadeUp 0.5s 0.3s ease both;
+    }
+    .btn-logout {
+      display: inline-block;
+      padding: 10px 28px;
+      background: rgba(255,255,255,0.92);
+      color: #6b7280;
+      font-family: "Nunito", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 900;
+      border: 2px solid #e2e8f0;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn-logout:hover {
+      background: #fff1f2;
+      border-color: #f87171;
+      color: #ef4444;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:none; }
+    }
+
+  /* ── Lesson materials button + popup ── */
+  .btn-materials {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 18px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 2px solid #93c5fd;
+    border-radius: 50px;
+    font-family: "Nunito", sans-serif;
+    font-size: 0.875rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .btn-materials:hover { background: #bfdbfe; transform: translateY(-1px); }
+  .mat-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .mat-overlay[hidden] { display: none; }
+  .mat-card {
+    position: relative;
+    width: min(92vw, 500px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 24px 28px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fff7ed, #fffbeb);
+    border: 2px solid #fdba74;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    font-family: "Nunito", sans-serif;
+  }
+  .mat-close {
+    position: absolute;
+    top: 10px; right: 12px;
+    width: 34px; height: 34px;
+    border: none; border-radius: 50%;
+    background: #fff; color: #475569;
+    font-size: 1.4rem; line-height: 1; cursor: pointer;
+  }
+  .mat-close:hover { background: #ffedd5; color: #9a3412; }
+  .mat-kicker {
+    display: inline-block;
+    padding: 2px 12px;
+    border-radius: 50px;
+    background: #22c55e;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 900;
+  }
+  .mat-card h2 { margin: 8px 0 2px; color: #9a3412; font-size: 1.4rem; font-weight: 900; }
+  .mat-sub { margin: 0 0 14px; color: #475569; font-size: 0.9375rem; font-weight: 700; }
+  .mat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mat-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    border: 2px solid #e2e8f0;
+  }
+  .mat-text { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .mat-text b { color: #1e1b4b; font-size: 1rem; }
+  .mat-text small { color: #64748b; font-size: 0.8125rem; font-weight: 700; line-height: 1.3; }
+  .mat-open {
+    padding: 7px 18px;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 900;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .mat-soon {
+    padding: 6px 12px;
+    border-radius: 50px;
+    background: #f1f5f9;
+    color: #94a3b8;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .mat-list li .mat-open { display: none; }
+  .mat-list li.ready .mat-open { display: inline-block; }
+  .mat-list li.ready .mat-soon { display: none; }
+  </style>
+  {% include '_lab_styles.html' %}
+  </head>
+<body class="lab-page guided-dashboard">
+    {% include '_home_button.html' %}
+
+<div class="header">
+  <div class="tag">&#9776; Table of Contents</div>
+  <h1>Recommender Lab Lessons</h1>
+  <p>Start with Lesson 1, or open any lesson. A lesson gets a check mark when you finish all of its pages.</p>
+</div>
+
+<div class="lessons-grid">
+  {% set lessons = [
+    (1, 'Introduction to Recommender Systems', "Learn how apps recommend videos, then build Mary's profile from her likes and dislikes and score new videos."),
+    (2, 'Exploit vs Explore',       "Compare familiar recommendations with new topics, and help the recommender discover Mary's interest in food."),
+    (3, 'Collaborative Filtering',  "Compare recommendations based on Mary's tags with recommendations based on people who share her tastes."),
+  ] %}
+
+  {% for num, name, desc in lessons %}
+    {# Every lesson is open. progress.js marks a lesson done (green, check
+       mark, "Revisit") when the student has finished all of its pages. #}
+    <div class="lesson-card active" data-lesson-pages="{{ lesson_pages[num] | join(' ') }}">
+      <div class="card-top">
+        <span class="lesson-num">Lesson {{ num }}</span>
+        <span class="status-icon"></span>
+      </div>
+      <div class="lesson-name">{{ name }}</div>
+      <div class="lesson-desc">{{ desc }}</div>
+      <a href="{{ lesson_urls[num] }}" class="btn-lesson">
+        <span class="bl-label">Start</span> &#8594;
+      </a>
+      {# Teacher materials: open for every lesson, even a locked one #}
+      {% set mat = lesson_materials.get(num, {}) %}
+      <button type="button" class="btn-materials"
+              data-lesson="{{ num }}" data-name="{{ name }}"
+              data-plan="{{ url_for('lesson_materials', lesson_num=num, user_id=user_id, mode=mode, section='plan') }}"
+              data-slides="{{ mat.slides or '' }}"
+              data-pre="{{ url_for('lesson_materials', lesson_num=num, user_id=user_id, mode=mode, section='pre') }}"
+              data-post="{{ url_for('lesson_materials', lesson_num=num, user_id=user_id, mode=mode, section='post') }}"
+              data-assessment="{{ url_for('lesson_materials', lesson_num=num, user_id=user_id, mode=mode, section='worksheet') }}">
+        &#128218; Lesson materials
+      </button>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Lesson materials popup (one for all cards, filled from the button) -->
+<div class="mat-overlay" id="mat-overlay" hidden>
+  <div class="mat-card" role="dialog" aria-modal="true" aria-labelledby="mat-title">
+    <button type="button" class="mat-close" id="mat-close" aria-label="Close">&times;</button>
+    <div class="mat-kicker" id="mat-kicker">Lesson 1</div>
+    <h2 id="mat-title">Lesson materials</h2>
+    <p class="mat-sub">For teachers: lesson plans, worksheets, and assessment resources.</p>
+    <ul class="mat-list">
+      <li data-key="plan">
+        <span class="mat-text"><b>Lesson Plan</b><small>Objectives, standards, vocabulary, and the step-by-step plan</small></span>
+        <a class="mat-open" target="_blank" rel="noopener">Open</a>
+        <span class="mat-soon">Coming soon</span>
+      </li>
+      <li data-key="slides">
+        <span class="mat-text"><b>Slides</b><small>The deck to present in class</small></span>
+        <a class="mat-open" target="_blank" rel="noopener">Open</a>
+        <span class="mat-soon">Coming soon</span>
+      </li>
+      <li data-key="pre">
+        <span class="mat-text"><b>Pre-Assessment</b><small>5 questions to give before the lesson</small></span>
+        <a class="mat-open" target="_blank" rel="noopener">Open</a>
+        <span class="mat-soon">Coming soon</span>
+      </li>
+      <li data-key="post">
+        <span class="mat-text"><b>Post-Assessment</b><small>5 matching questions to give after the lesson</small></span>
+        <a class="mat-open" target="_blank" rel="noopener">Open</a>
+        <span class="mat-soon">Coming soon</span>
+      </li>
+      <li data-key="assessment">
+        <span class="mat-text"><b>Worksheet and Rubric</b><small>Student worksheet for during the lesson, and its rubric</small></span>
+        <a class="mat-open" target="_blank" rel="noopener">Open</a>
+        <span class="mat-soon">Coming soon</span>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const overlay = document.getElementById("mat-overlay");
+    const closeBtn = document.getElementById("mat-close");
+    let lastBtn = null;
+    function close() {
+      overlay.hidden = true;
+      if (lastBtn) lastBtn.focus();
+    }
+    document.querySelectorAll(".btn-materials").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lastBtn = btn;
+        document.getElementById("mat-kicker").textContent = "Lesson " + btn.dataset.lesson;
+        document.getElementById("mat-title").textContent = btn.dataset.name;
+        overlay.querySelectorAll("li[data-key]").forEach((li) => {
+          const url = btn.dataset[li.dataset.key];
+          const a = li.querySelector(".mat-open");
+          li.classList.toggle("ready", !!url);
+          if (url) a.href = url; else a.removeAttribute("href");
+          if (li.dataset.key === "slides") a.target = "_blank"; else a.removeAttribute("target");
+        });
+        overlay.hidden = false;
+        closeBtn.focus();
+      });
+    });
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !overlay.hidden) close(); });
+  })();
+</script>
+
+<div class="logout-row">
+  <a href="{{ url_for('start') }}" class="btn-logout">&#8962; Back to Home</a>
+</div>
+
+<script src="{{ url_for('static', filename='progress.js') }}"></script>
+<script>
+  // A lesson is done when every one of its pages was finished with Next.
+  document.querySelectorAll(".lesson-card[data-lesson-pages]").forEach(function (card) {
+    if (!window.LabProgress) return;
+    var pages = card.dataset.lessonPages.split(" ");
+    var done = pages.filter(function (p) { return LabProgress.has(p); }).length;
+    var btn = card.querySelector(".btn-lesson");
+    if (done === pages.length) {
+      card.classList.remove("active");
+      card.classList.add("done");
+      card.querySelector(".status-icon").innerHTML = "&#10003;";
+      btn.classList.add("done-btn");
+      btn.querySelector(".bl-label").textContent = "Revisit";
+    } else if (done > 0) {
+      btn.querySelector(".bl-label").textContent = "Continue";
+    }
+  });
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<h2 id="lesson-overview">Lesson overview</h2>
+<table>
+<tbody>
+<tr class="odd">
+<td><strong>Lesson Title</strong></td>
+<td>Lesson 1 – Introduction to Recommender Systems</td>
+</tr>
+<tr class="even">
+<td><strong>Grade</strong></td>
+<td>6th–8th</td>
+</tr>
+<tr class="odd">
+<td><strong>Subject</strong></td>
+<td>Recommendation Systems</td>
+</tr>
+<tr class="even">
+<td><strong>Duration</strong></td>
+<td>1 class (45 minutes), plus a 5-minute Pre-Assessment before class</td>
+</tr>
+<tr class="odd">
+<td><strong>Depth of Knowledge</strong></td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="objectives">Objective(s)</h3>
+<ul>
+<li>Explain what a recommender system is and give examples from apps students use (YouTube, TikTok, Instagram and others).</li>
+<li>Describe tags as metadata: data that describes what a video is about.</li>
+<li>Explain how a recommender builds a user profile from the tags of videos the user liked and disliked.</li>
+<li>Hypothesize how a recommender uses the profile to predict whether the user will like a new video, then test the idea on another example.</li>
+</ul>
+
+<h3 id="success-criteria">Success criteria</h3>
+<p>By the end of the lesson, students can:</p>
+<ul>
+<li>Use a video's tags to explain how a recommender guesses what someone might enjoy.</li>
+<li>Calculate a tag's profile value from likes and dislikes, including a tag with both (animal: +4 − 3 = +1).</li>
+<li>Calculate a recommendation score and explain why a tag Mary has never rated adds 0.</li>
+<li>State a rule for how the recommender scores a new video, and check it against a second video.</li>
+</ul>
+
+<h3 id="standards">CSTA 2026 Standards Connections — Grades 6–8</h3>
+<style>
+/* Keep the standards table within the lesson content area. */
+table.std {
+    width: 100% !important;
+    max-width: 100%;
+    table-layout: fixed;
+    box-sizing: border-box;
+}
+table.std th, table.std td {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    min-width: 0 !important;
+    box-sizing: border-box;
+}
+table.std tr > :nth-child(1) { width: 25% !important; }
+table.std tr > :nth-child(2) { width: 35% !important; }
+table.std tr > :nth-child(3) { width: 20% !important; }
+table.std tr > :nth-child(4) { width: 20% !important; }
+</style>
+<table class="std">
+<thead>
+<tr class="header">
+<th>Standard</th>
+<th>Student activity</th>
+<th>Evidence of learning</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-DAT-DC-22</strong></a> Explain how data and its associated metadata can be used to answer questions.</td>
+<td>Students read the tags (metadata) on Mary's nine rated videos, count them into her profile, and explain how tags plus ratings help answer "Which video might Mary enjoy?"</td>
+<td>Worksheet Part A (metadata question and tag table); check question in the Tags activity.</td>
+<td>Partially addressed. Students view and interpret video tags in the app and use them with ratings. Automatic metadata collection is not covered.</td>
+</tr>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-ALG-PS-03</strong></a> Verify the accuracy of an algorithm for given inputs.</td>
+<td>Students calculate expected scores for new videos using Mary’s tag values, then compare their scores and rankings with the app’s outputs.</td>
+<td>Slide 17; worksheet Part B (calculations and comparison).</td>
+<td>Addressed for one simple rule in the simulation. Students trace the supplied scoring rule and check the app’s outputs for specific inputs.</td>
+</tr>
+</tbody>
+</table>
+<p>Recommender Lab is a teaching simulation of a simple content-based recommender, not a full machine learning system. The connections above describe what students do in this lesson; they are not a claim of formal certification.</p>
+<p><strong>Secondary connection:</strong> MS-ALG-ML-06 is introduced when students predict a recommendation and propose a rule before the scoring rule is revealed. The activity does not establish full coverage of this standard.</p>
+
+<h3 id="ai4k12">AI4K12 connections</h3>
+<ul>
+<li>Big Idea 2 – Representation &amp; Reasoning: the profile and the map represent a person's tastes so the recommender can reason about new videos.</li>
+<li>Big Idea 3 – Learning: computers learn from data (Mary's likes and dislikes).</li>
+</ul>
+
+<h3 id="materials">Materials</h3>
+<ul>
+<li>Lesson 1 slides, 18 slides: <a href="{{ url_for('static', filename='lesson1_slides.pdf') }}" target="_blank" rel="noopener">PDF</a> or <a href="{{ url_for('static', filename='lesson1_slides.pptx') }}">editable PowerPoint</a>. The slides follow the order of the app's pages.</li>
+<li>Recommender Lab app: Table of Contents → Lesson 1 (8 pages)</li>
+<li>Student laptops or Chromebooks, one per student or pair; headphones optional</li>
+<li>Pre-Assessment and Post-Assessment: open their tabs in Lesson 1 Materials and print them separately.</li>
+<li>Student Worksheet and Rubric (with answer key): open their tabs and print them separately.</li>
+</ul>
+
+<h3 id="vocabulary">Vocabulary terms and definitions</h3>
+<ul>
+<li><strong>Recommender system:</strong> A program that suggests items a user might find relevant, using information such as item features and user interactions.</li>
+<li><strong>Tag:</strong> A short word that describes what a video is about (cat, space, funny).</li>
+<li><strong>Metadata:</strong> Data that describes other data. A video's tags are metadata about the video.</li>
+<li><strong>Rating:</strong> A user's Like or Dislike on a video.</li>
+<li><strong>Interaction history:</strong> The list of videos a user liked and disliked; the data the recommender learns from.</li>
+<li><strong>Profile:</strong> The model's representation of a user's preferences. In this lesson, each tag gets a number from likes (+1) and dislikes (−1).</li>
+<li><strong>Profile map:</strong> In this lesson, a picture of the profile: green = positive evidence, red = negative evidence, yellow = mixed evidence, white = not explored yet.</li>
+<li><strong>Score:</strong> In this lesson, the sum of a new video's tag values from Mary's profile. A higher score predicts a stronger match; Mary may still dislike the video.</li>
+</ul>
+
+<h3 id="teacher-notes">Teacher notes</h3>
+<ul>
+<li>Recommender Lab models a simplified content-based recommender. Videos have descriptive tags, and Mary's ratings set the tag values. Real systems use more features and signals. The topic map is a teaching representation, not a diagram of every platform's algorithm.</li>
+<li><strong>Chart and profile value.</strong> On App page 5 the chart shows likes and dislikes as separate bars: animal has a +4 bar and a −3 bar. The profile value is the two added together (+1). Point to both bars before students fill in Part A.</li>
+<li><strong>Zero, white and yellow.</strong> A tag Mary has never rated starts at 0. A net value of 0 can also come from likes and dislikes that cancel, so 0 alone does not prove there is no information. On the map, white means no ratings yet and yellow means mixed evidence (Animals: cats yes, dogs no).</li>
+<li><strong>Real-world examples.</strong> Slides 3–8 show six apps. Discuss one or two (for example YouTube and TikTok) and move quickly through or skip the others.</li>
+<li><strong>Amazon and Spotify.</strong> Amazon also uses what other shoppers bought, and Spotify adds songs you haven't heard yet. Lesson 1 does not teach these ideas and its assessments do not use them, so keep the discussion on what each app learns from you.</li>
+<li><strong>Build Mary's Profile (App page 6)</strong> replays Mary's own ratings: the app only accepts her answer, so students are re-entering her data, not collecting new data.</li>
+</ul>
+
+<h3 id="assessment-timing">Assessment timing</h3>
+<p>Give the <strong>Pre-Assessment</strong> (5 questions, about 5 minutes) before the lesson, at the end of the previous class or as a warm-up the day before, so it does not use lesson time. The <strong>Post-Assessment</strong> takes the last 5 minutes of the lesson. Compare each student's answers question by question (the answer key lists what each question checks and what a wrong answer shows), and revisit the ideas most students missed at the start of Lesson 2.</p>
+
+<h2 id="during-the-learning">During the Learning</h2>
+<p>Present the slides while students follow along in the app: Table of Contents → <strong>Start</strong> on Lesson 1. "Tutorial page" is the page number shown in the app.</p>
+<table class="flow">
+<thead>
+<tr class="header">
+<th>Time</th>
+<th>Slides</th>
+<th>Tutorial page</th>
+<th>Teacher guidance</th>
+<th>Student activity</th>
+<th>Check for understanding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 min</td>
+<td>1</td>
+<td>Before</td>
+<td><p>Share the objectives and the question for today: how do apps learn what you like?</p></td>
+<td><p>Listen; note one app that recommends things to them.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr>
+<td>6 min</td>
+<td>2–9</td>
+<td>Before</td>
+<td><p>Slide 2: you act, it learns, it suggests. Discuss one or two app slides in depth (for example YouTube and TikTok) and move quickly through the rest. Slide 9 sums up.</p></td>
+<td><p>Answer one "Talk about it" question with a partner.</p></td>
+<td><p><strong>Ask:</strong> What does TikTok learn from you?</p><p><strong>Expect:</strong> what you watch, like, share or skip.</p><p><strong>Watch for:</strong> "It reads your mind" or "it only uses what you search for."</p></td>
+</tr>
+<tr>
+<td>2 min</td>
+<td>10</td>
+<td>1</td>
+<td><p>Say that our app is a video recommender system, like YouTube. Then show the Video Universe map: the app sorts every video into topic regions. Explain that different viewers may prefer different topics.</p></td>
+<td><p>Say which regions they would put themselves in.</p></td>
+<td><p><strong>Ask:</strong> Why group videos into topics?</p><p><strong>Expect:</strong> so the recommender can tell which kinds of videos someone likes.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>11–12</td>
+<td>2–3</td>
+<td><p>Explain that the recommender builds a profile for each user based on their interactions. A profile represents what the system has learned about a user's interests. Introduce Mary and her interaction history: she liked six videos (cats and space) and disliked three loud dog videos. This is the data the recommender learns from.</p></td>
+<td><p>Read Mary's history in the app.</p></td>
+<td><p><strong>Ask:</strong> Is this list the same as her profile?</p><p><strong>Expect:</strong> No. The history records each rating; the profile summarizes their tags.</p><p><strong>Watch for:</strong> treating the list itself as the model.</p></td>
+</tr>
+<tr>
+<td>4 min</td>
+<td>13</td>
+<td>4</td>
+<td><p>Tags are metadata: data that describes each video. Each tag is a clue about what the video is about.</p></td>
+<td><p>Answer the metadata question at the top of worksheet Part A. Find tags that appear in liked and in disliked videos.</p></td>
+<td><p><strong>Ask:</strong> What do the tags tell the recommender that a Like alone does not?</p><p><strong>Expect:</strong> what the video is about, so it can find similar videos.</p><p><strong>Watch for:</strong> mixing up tags (describe the video) with ratings (describe Mary's reaction).</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>14</td>
+<td>5</td>
+<td><p>Mary's profile: the chart shows likes (green bars) and dislikes (red bars) for each tag. The profile value adds them: cat +4, dog −3, animal +4 − 3 = +1.</p></td>
+<td><p>Fill in the tag table in worksheet Part A.</p></td>
+<td><p><strong>Ask:</strong> Why is animal only +1?</p><p><strong>Expect:</strong> four liked cat videos and three disliked dog videos: +4 − 3 = +1.</p><p><strong>Watch for:</strong> reading only the green bar (+4) as animal's value.</p></td>
+</tr>
+<tr>
+<td>6 min</td>
+<td>15</td>
+<td>6</td>
+<td><p>Build Mary's Profile: students rate Mary's nine videos the way she would. Partners switch halfway.</p></td>
+<td><p>Rate the nine videos and watch the history and tag chart change after each rating.</p></td>
+<td><p><strong>Ask:</strong> What changed in the chart after a dog video?</p><p><strong>Expect:</strong> its tags (dog, animal, loud, annoying) each went down by 1.</p></td>
+</tr>
+<tr>
+<td>4 min</td>
+<td>16</td>
+<td>7</td>
+<td><p>Mary's profile map: green = likes, red = dislikes, yellow = mixed evidence (Animals: cats yes, dogs no), white = not known yet.</p></td>
+<td><p>Name one area of each color and say what it means.</p></td>
+<td><p><strong>Ask:</strong> Does white mean Mary dislikes food?</p><p><strong>Expect:</strong> No. There is no information yet; the recommender could show a food video to find out (Lesson 2).</p><p><strong>Watch for:</strong> white read as "disliked", or yellow read as "a little liked".</p></td>
+</tr>
+<tr>
+<td>6 min</td>
+<td>17</td>
+<td>8</td>
+<td><p>Before displaying slide 17 or revealing the app's scores, introduce the three video titles: Cat Playing Piano, Ocean Turtle Adventure and Poodle Dog Skydiving. Have students predict which video Mary will see first and state their rule. Then display slide 17 and show the app's scoring rule: add the profile value of every tag. Cat Playing Piano = 1 + 4 + 3 + 0 = 8. Compare the ranked results with students' predictions.</p></td>
+<td><p>Write a prediction and rule, then complete worksheet Part B and compare.</p></td>
+<td><p><strong>Ask:</strong> Why does Ocean Turtle Adventure score 1 when ocean and sea are unknown?</p><p><strong>Expect:</strong> only animal adds +1; tags Mary has never rated add 0.</p><p><strong>Watch for:</strong> "a low score means Mary dislikes ocean."</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>18</td>
+<td>After</td>
+<td><p>Review the five words and discuss the exit question.</p></td>
+<td><p>Answer worksheet Part C (finish as homework if needed).</p></td>
+<td><p><strong>Ask:</strong> If a recommender built a profile for you, what would it show you first?</p><p><strong>Expect:</strong> an answer built from their own likes and dislikes.</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>—</td>
+<td>After</td>
+<td><p>Hand out the Post-Assessment.</p></td>
+<td><p>Answer the 5 questions alone.</p></td>
+<td><p>Compare with the Pre-Assessment question by question.</p></td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="summary-reflection">Summary / Reflection</h2>
+<p>Use these prompts in the wrap-up. The worksheet part for each is in brackets.</p>
+<ul>
+<li>What data did the recommender use to learn about Mary? (Part C, question 1)</li>
+<li>Why did the tag "animal" end up only a little positive, even though Mary likes cats? (Part A)</li>
+<li>What do white and yellow mean on Mary's map? How could the recommender find out about a white area? (Part C, questions 2–3)</li>
+<li>If a recommender built a profile for you, which tags would be green and which would be red? (Part C, question 4)</li>
+</ul>
+
+<h2 id="assessment">Assessment</h2>
+<ul>
+<li><strong>Pre- and Post-Assessment:</strong> 5 multiple-choice questions each (why two people see different suggestions, which tags describe an item, a profile value from likes and dislikes, scoring a new item, and testing a guess about how the app chooses). Every question uses a new app and new people, not Mary or the slide examples, so students apply the ideas instead of remembering them. The pre and post ask the same five ideas in different apps (see Assessment timing above).</li>
+<li><strong>Worksheet Part A</strong> (metadata and tag counting) shows whether students can turn likes and dislikes into a profile.</li>
+<li><strong>Worksheet Part B</strong> (predict, then score) shows whether they can state a rule and use the profile to rank new videos.</li>
+<li><strong>Worksheet Part C</strong> (reflection) shows whether they understand what the profile does not know yet (white) and what mixed evidence looks like (yellow).</li>
+<li>Grade the worksheet and discussion with the Rubric tab; it scores the final explanation, not the number of tries.</li>
+</ul>
+
+<h2 id="differentiation">Differentiation</h2>
+<ul>
+<li>Pair students so a confident reader works with one who needs support; one drives the app, the other fills in the worksheet, then they switch.</li>
+<li>For students who need more support, fill in the first two rows of Part A together as a class.</li>
+<li>Students who finish early can score two more videos from App page 8 and explain which video the model would rank first and why that prediction could be wrong.</li>
+</ul>
+
+<h2 id="extension">Extension Activities</h2>
+<ul>
+<li>Students build their own profile: list five videos they liked and two they disliked, tag each one, and count the tags.</li>
+<li>Swap profiles with a partner and score three videos for them. Did the partner agree with the top pick?</li>
+<li>Go through the app slides you skipped (slides 3–8) and compare what each app learns from.</li>
+</ul>
+
+<h3>Teacher references</h3>
+<ul>
+<li><a href="https://csteachers.org/pk12standards/">CSTA PK–12 Computer Science Standards (2026)</a> and the <a href="https://csteachers.org/middle-school-foundational-standards/">middle school standards</a> (pp. 37, 42, 65).</li>
+<li><a href="https://ai4k12.org/big-idea-2-overview/">AI4K12: Representation and Reasoning</a> and <a href="https://ai4k12.org/big-idea-3-overview/">Learning</a></li>
+<li><a href="https://developers.google.com/machine-learning/recommendation/content-based/basics">Google: Content-based filtering</a></li>
+</ul>

@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course Recap — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: "Comic Neue", "Comic Sans MS", cursive, sans-serif;
+        min-height: 100vh;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        padding: 8px 12px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .page-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e1b4b;
+        text-align: center;
+      }
+      .page-sub {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #334155;
+        text-align: center;
+        margin: 2px 0 8px;
+      }
+      .page-sub b { color: #7c3aed; }
+
+      .shell { width: 100%; max-width: 1180px; }
+
+      .overview-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 10px;
+        align-items: stretch;
+        margin-bottom: 8px;
+      }
+
+      /* ── short explanation shown before the interactive recap ── */
+      .profile-note {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 165px;
+        align-items: start;
+        gap: 12px;
+        max-width: none;
+        margin: 0;
+        padding: 8px 10px;
+        border: 2px solid #8b5cf6;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.94);
+        color: #334155;
+        text-align: left;
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+      .profile-note h2 {
+        margin-bottom: 4px;
+        color: #1e1b4b;
+        font-size: 0.92rem;
+        font-weight: 700;
+      }
+      .profile-flow {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 5px;
+        margin-top: 5px;
+        flex-wrap: wrap;
+      }
+      .flow-step {
+        padding: 3px 6px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 0.69rem;
+        font-weight: 700;
+      }
+      .flow-arrow {
+        color: #7c3aed;
+        font-weight: 700;
+      }
+      .map-key {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.7rem;
+      }
+      .map-key .liked { color: #15803d; }
+      .map-key .disliked { color: #dc2626; }
+
+      .profile-map-panel {
+        padding: 4px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        text-align: center;
+      }
+      .profile-map-title {
+        margin-bottom: 2px;
+        color: #1e293b;
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+      #recap-profile-map {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+      }
+      .profile-map-legend {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 3px;
+        color: #475569;
+        font-size: 0.58rem;
+        font-weight: 700;
+      }
+      .legend-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 2px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: 2px;
+        vertical-align: -1px;
+      }
+      .legend-dot.like { background: #bbf7d0; }
+      .legend-dot.dislike { background: #fecaca; }
+      .legend-dot.neutral { background: #fff; }
+
+      /* ── recommendation hierarchy ── */
+      .concept-hierarchy {
+        max-width: none;
+        margin: 0;
+        padding: 8px 9px;
+        border: 2px solid #cbd5e1;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.94);
+      }
+      .concept-hierarchy h2 {
+        margin-bottom: 6px;
+        color: #1e1b4b;
+        text-align: center;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .choice-diagram {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "exploit explore"
+          ". subset";
+        gap: 7px 8px;
+        align-items: start;
+      }
+      .concept-card {
+        padding: 6px 7px;
+        border: 2px solid;
+        border-radius: 9px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .concept-card b {
+        display: block;
+        margin-bottom: 1px;
+        font-size: 0.75rem;
+      }
+      .concept-card.exploit {
+        grid-area: exploit;
+        border-color: #f59e0b;
+        background: #fff4e2;
+      }
+      .concept-card.exploit b { color: #b45309; }
+      .concept-card.explore {
+        grid-area: explore;
+        position: relative;
+        border-color: #2f6fb0;
+        background: #eef6ff;
+      }
+      .concept-card.explore b { color: #1d4ed8; }
+      .concept-card.explore::after {
+        position: absolute;
+        bottom: -9px;
+        left: 50%;
+        height: 7px;
+        border-left: 2px solid #2f6fb0;
+        content: "";
+      }
+      .explore-subset {
+        grid-area: subset;
+        position: relative;
+        left: -18px;
+        width: calc(100% + 18px);
+        padding: 6px;
+        border: 2px solid #2f6fb0;
+        border-radius: 9px;
+        background: #eaf4ff;
+      }
+      .subset-label {
+        margin: 0 0 4px;
+        color: #1e4f8a;
+        text-align: center;
+        font-size: 0.62rem;
+        font-weight: 700;
+      }
+      .subset-choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .concept-card.content {
+        border-color: #16a34a;
+        background: #f0fdf4;
+      }
+      .concept-card.content b { color: #15803d; }
+      .concept-card.collab {
+        border-color: #c084fc;
+        background: #faf5ff;
+      }
+      .concept-card.collab b { color: #7e22ce; }
+
+      /* ── panel + dark control box: same look as the feed page ── */
+      .panel {
+        border-radius: 8px;
+        background-color: rgba(255, 255, 255, 0.85);
+        padding: 4px;
+        margin: 0 0 6px 0;
+      }
+      .charts-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #101418;
+        border-radius: 12px;
+        padding: 6px 6px 4px;
+        width: 100%;
+        color: #fff;
+        font-size: 0.92em;
+      }
+
+      .control-slider-box {
+        width: 100%;
+        max-width: 760px;
+        padding: 3px 10px 0;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .slider-column {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .slider-track-width { position: relative; width: 100%; }
+      .top-labels { height: 16px; margin-bottom: 4px; }
+      .slider-ticks { height: 26px; margin-top: 2px; }
+      .slider-track-width > span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        text-align: center;
+      }
+
+      .slider-end.explore {
+        left: auto; right: 0; transform: none; text-align: right;
+        color: #38bdf8; font-weight: 900; font-size: 0.95em;
+      }
+      .slider-end.exploit {
+        left: 0; right: auto; transform: none; text-align: left;
+        color: #f59e0b; font-weight: 900; font-size: 0.95em;
+      }
+
+      .slider-ticks > span {
+        font-size: 0.68em;
+        font-weight: 700;
+        opacity: 0.45;
+        transition: opacity 0.2s ease;
+      }
+      .slider-ticks > span:nth-child(1) { left: 0%; }
+      .slider-ticks > span:nth-child(2) { left: 33.333%; }
+      .slider-ticks > span:nth-child(3) { left: 66.667%; }
+      .slider-ticks > span:nth-child(4) { left: 100%; }
+      .slider-ticks > span:first-child { transform: none; text-align: left; }
+      .slider-ticks > span:last-child {
+        left: auto; right: 0; transform: none; text-align: right;
+      }
+      .slider-ticks > span.on { opacity: 1; }
+      .slider-ticks > span.on .tick-explore,
+      .slider-ticks > span.on .tick-exploit,
+      .slider-ticks > span.on .tick-collab,
+      .slider-ticks > span.on .tick-content {
+        font-weight: 900;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .tick-explore { color: #38bdf8; display: block; margin-bottom: 2px; }
+      .tick-exploit { color: #f59e0b; display: block; }
+      .tick-collab { color: #c084fc; display: block; margin-bottom: 2px; }
+      .tick-content { color: #4ade80; display: block; }
+
+      .slider-end.content {
+        left: 0; right: auto; transform: none; text-align: left;
+        color: #4ade80; font-weight: 900; font-size: 0.82em;
+      }
+      .slider-end.collab {
+        left: auto; right: 0; transform: none; text-align: right;
+        color: #c084fc; font-weight: 900; font-size: 0.82em;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 8px;
+        border-radius: 5px;
+        outline: none;
+        cursor: pointer;
+        margin: 0;
+      }
+      #global-epsilon-slider { background: #f59e0b; }
+      #hybrid-slider { background: #c084fc; }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px; height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 4px solid #000;
+        cursor: pointer;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 22px; height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 4px solid #000;
+        cursor: pointer;
+      }
+
+      /* The Explore-source slider starts at the left edge and is only as long
+         as the number of Explore videos (--n = 1, 2 or 3), so each of its
+         steps sits right under the matching step of the slider above. The
+         22px is the slider thumb, which both sliders have. */
+      .hybrid-subcontrol {
+        --n: 3;
+        position: relative;
+        align-self: flex-start;
+        width: calc((100% - 22px) * var(--n) / 3 + 22px);
+        min-width: 230px;
+        margin-left: 0;
+        margin-top: 8px;
+        padding: 5px 0 0;
+        border-radius: 0 0 8px 8px;
+        border-top: 2px solid rgba(56, 189, 248, 0.65);
+        background: rgba(56, 189, 248, 0.08);
+        transition: opacity 0.18s ease, filter 0.18s ease;
+      }
+      .hybrid-subcontrol::before {
+        content: "";
+        position: absolute;
+        left: 0; top: -18px; height: 16px;
+        border-left: 2px solid rgba(56, 189, 248, 0.8);
+      }
+      .subset-caption-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 3px;
+        padding: 0 4px;
+      }
+      .hybrid-subcontrol:not(.is-disabled) .subset-status {
+        display: none;
+      }
+      .hybrid-subcontrol.is-disabled .slider-track-width,
+      .hybrid-subcontrol.is-disabled #hybrid-slider {
+        display: none;
+      }
+      .hybrid-subcontrol.is-disabled {
+        padding-bottom: 6px;
+      }
+      .subset-caption {
+        color: #7dd3fc; font-size: 10px; font-weight: 900; white-space: nowrap;
+      }
+      .subset-status {
+        color: #94a3b8; font-size: 9px; font-weight: 700; text-align: right;
+      }
+      .hybrid-subcontrol .top-labels { height: 15px; margin-bottom: 2px; }
+      .hybrid-subcontrol .slider-ticks { height: 22px; margin-top: 2px; }
+      .hybrid-subcontrol .slider-ticks > span { font-size: 0.58em; }
+      .hybrid-subcontrol.is-disabled {
+        width: auto;
+        opacity: 0.32;
+        filter: grayscale(1);
+        background: rgba(148, 163, 184, 0.08);
+        border-top-color: #64748b;
+      }
+      .hybrid-subcontrol.is-disabled::before { border-left-color: #64748b; }
+
+      /* ── the three cards, same styling as the feed ── */
+      .video-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        padding: 0;
+        margin-bottom: 6px;
+        background: transparent;
+        border-radius: 0;
+      }
+      .video-card {
+        width: 175px;
+        border-radius: 10px;
+        border: 3px solid;
+        padding: 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #fff;
+        animation: pop 0.28s ease both;
+      }
+      @keyframes pop {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: none; }
+      }
+      .video-card.exploit {
+  background: #fff4e2;
+  border-color: #f59e0b;
+  order: 2;
+}
+.video-card.explore {
+  background: #e4f0fb;
+  border-color: #2f6fb0;
+}
+     .video-card.explore.content {
+  box-shadow: inset 0 0 0 3px #16a34a;
+  order: 1;
+}
+
+.video-card.explore.collab {
+  box-shadow: inset 0 0 0 3px #c084fc;
+  order: 0;
+}
+
+      .m-card-header {
+        color: #fff;
+        font-size: 11px;
+        font-weight: 900;
+        width: 100%;
+        text-align: center;
+        padding: 3px 0;
+        border-radius: 5px;
+        margin-bottom: 4px;
+      }
+      .m-card-header.h-exploit { background: #f59e0b; }
+      .m-card-header.h-explore { background: #2f6fb0; }
+      .m-card-header.h-content { background: #16a34a; }
+      .m-card-header.h-collab { background: #c084fc; }
+      .m-card-header.h-sub { font-size: 10px; margin-top: -3px; }
+
+      .video-card video {
+        width: 100%;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 5px;
+        background: #000;
+      }
+      .m-card-title {
+        color: #1e293b;
+        margin-top: 4px;
+        font-size: 10px;
+        font-weight: 900;
+        text-align: center;
+        line-height: 1.2;
+      }
+      .why {
+        color: #1e293b;
+        margin-top: 4px;
+        width: 100%;
+        border-radius: 7px;
+        padding: 3px 5px;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.3;
+        background: rgba(255, 255, 255, 0.75);
+      }
+
+      /* ── recommendation explanation above the video cards ── */
+      .coach {
+        max-width: 860px;
+        margin: 0 auto 8px;
+        text-align: center;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1e1b4b;
+        line-height: 1.35;
+      }
+      .coach .mix-line,
+      .coach .source-line {
+        display: block;
+      }
+      .coach .source-line {
+        margin-top: 3px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #475569;
+      }
+      .coach .label {
+        font-weight: 900;
+        color: #1e1b4b;
+      }
+      .coach .content-word {
+        color: #15803d;
+        font-weight: 900;
+      }
+      .coach .collab-word {
+        color: #9333ea;
+        font-weight: 900;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: none;
+      }
+      .btn-primary {
+        background: #8b5cf6;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+      }
+      .btn-primary:hover { background: #7c3aed; }
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.94);
+        color: #64748b;
+        border: 2px solid #e2e8f0;
+      }
+
+      @media (max-width: 900px) {
+        .overview-grid { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 700px) {
+        .profile-note {
+          grid-template-columns: minmax(0, 1fr) 180px;
+        }
+        .video-card { width: 46%; }
+        .flow-arrow { display: none; }
+      }
+
+      @media (max-width: 520px) {
+        .profile-note { grid-template-columns: 1fr; }
+        .profile-map-panel {
+          width: min(220px, 100%);
+          margin: 0 auto;
+        }
+        .subset-choices { grid-template-columns: 1fr; }
+      }
+      /* ── Same look as the lesson pages ── */
+      body.guided-course-summary {
+        font-family: "Nunito", sans-serif;
+        padding: 18px 14px 14px;
+      }
+      body.guided-course-summary h1.page-title {
+        font-size: clamp(1.5rem, 3vh, 2rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        text-align: center;
+        margin: 0 0 clamp(6px, 1.4vh, 12px);
+        line-height: 1.1;
+      }
+      body.guided-course-summary .recap-panel {
+        width: 100%;
+        max-width: 1200px;
+        background: rgba(255, 248, 220, 0.94);
+        border-radius: 20px;
+        padding: clamp(10px, 1.8vh, 18px) clamp(12px, 1.8vw, 22px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1.2vh, 12px);
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      body.guided-course-summary .recap-panel > * { margin-bottom: 0; }
+      body.guided-course-summary .overview-grid { margin-bottom: 0; }
+      body.guided-course-summary .panel { margin: 0; }
+
+      /* readable text (13px and up), like the rest of the tutorial */
+      body.guided-course-summary .profile-note {
+        grid-template-columns: minmax(0, 1fr) clamp(150px, 20vh, 240px);
+        font-size: 0.9375rem;
+        padding: 12px 14px;
+      }
+      body.guided-course-summary :is(.profile-note, .concept-hierarchy) h2 { font-size: 1.1rem; font-weight: 900; }
+      body.guided-course-summary .flow-step { font-size: 0.875rem; padding: 4px 8px; }
+      body.guided-course-summary .map-key { font-size: 0.875rem; }
+      body.guided-course-summary .profile-map-title { font-size: 0.875rem; font-weight: 900; }
+      body.guided-course-summary .profile-map-legend { font-size: 0.8125rem; }
+      body.guided-course-summary .legend-dot { width: 11px; height: 11px; }
+      body.guided-course-summary .concept-hierarchy { padding: 12px; }
+      body.guided-course-summary .concept-card { font-size: 0.875rem; padding: 8px 10px; }
+      body.guided-course-summary .concept-card b { font-size: 0.95rem; font-weight: 900; }
+      body.guided-course-summary .subset-label { font-size: 0.8125rem; font-weight: 800; }
+      body.guided-course-summary .charts-container { font-size: 1rem; padding: 10px 10px 8px; }
+      body.guided-course-summary .slider-end.explore,
+      body.guided-course-summary .slider-end.exploit { font-size: 1rem; }
+      body.guided-course-summary .slider-ticks > span { font-size: 0.875rem; }
+      body.guided-course-summary .top-labels { height: 20px; }
+      body.guided-course-summary .slider-ticks { height: 36px; }
+      body.guided-course-summary .subset-caption,
+      body.guided-course-summary .subset-status { font-size: 0.8125rem; }
+      body.guided-course-summary .hybrid-subcontrol .slider-ticks > span { font-size: 0.8125rem; }
+      body.guided-course-summary .hybrid-subcontrol .slider-ticks { height: 34px; }
+      body.guided-course-summary .coach { font-size: 1.05rem; margin: 0 auto; }
+      body.guided-course-summary .coach .source-line { font-size: 0.95rem; }
+
+      /* the three cards: larger, like the cards on the lesson pages */
+      body.guided-course-summary .video-grid {
+        gap: 14px;
+        margin: 0;
+        flex: 1 1 auto;
+        align-items: center;
+      }
+      body.guided-course-summary .video-card { width: clamp(190px, 17vw, 230px); padding: 6px; }
+      body.guided-course-summary .m-card-header { font-size: 0.8125rem; padding: 4px 0; }
+      body.guided-course-summary .m-card-header.h-sub { font-size: 0.8125rem; }
+      body.guided-course-summary .video-card video { height: clamp(90px, 13vh, 150px); }
+      body.guided-course-summary .m-card-title { font-size: 0.95rem; }
+      body.guided-course-summary .why { font-size: 0.8125rem; padding: 4px 6px; }
+
+      /* bottom row: same place and buttons as the lesson pages */
+      body.guided-course-summary .footer-row {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+        padding-top: 14px;
+        flex-shrink: 0;
+      }
+      body.guided-course-summary :is(.btn-toc, .btn-next) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.5rem);
+        font-weight: 800;
+        border-radius: 14px;
+        padding: clamp(10px, 1.6vh, 14px) clamp(22px, 3vw, 40px);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: transform 0.12s, background 0.18s;
+      }
+      body.guided-course-summary .btn-toc {
+        background: #dbeafe;
+        color: #1d4ed8;
+        border: 2px solid #93c5fd;
+        box-shadow: 0 4px 14px rgba(29, 78, 216, 0.18);
+      }
+      body.guided-course-summary .btn-next {
+        background: #3aaa35;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      body.guided-course-summary :is(.btn-toc, .btn-next):hover { transform: translateY(-2px); }
+      body.guided-course-summary .btn-next:hover { background: #2f8f2b; }
+      @media (max-width: 700px) {
+        body.guided-course-summary .footer-row { flex-direction: column-reverse; gap: 10px; }
+      }
+      @media (max-height: 980px) {
+        body.guided-course-summary { padding-top: 10px; }
+        body.guided-course-summary .profile-note { padding: 8px 12px; font-size: 0.875rem; line-height: 1.35; }
+        body.guided-course-summary .concept-hierarchy { padding: 8px 10px; }
+        body.guided-course-summary .concept-card { font-size: 0.8125rem; padding: 6px 8px; }
+        body.guided-course-summary .charts-container { padding: 6px 8px 4px; }
+        body.guided-course-summary .slider-ticks { height: 32px; }
+        body.guided-course-summary .coach { font-size: 0.95rem; }
+        body.guided-course-summary .coach .source-line { font-size: 0.875rem; }
+        body.guided-course-summary .video-card video { height: clamp(60px, 9vh, 100px); }
+        body.guided-course-summary .m-card-title { font-size: 0.875rem; }
+        body.guided-course-summary .footer-row { padding-top: 8px; }
+        body.guided-course-summary .recap-panel { gap: 6px; }
+      }
+      @media (max-height: 820px) {
+        body.guided-course-summary .profile-note { grid-template-columns: minmax(0, 1fr) 150px; }
+        body.guided-course-summary .profile-flow { margin-top: 3px; }
+        body.guided-course-summary .flow-step { font-size: 0.8125rem; padding: 2px 6px; }
+        body.guided-course-summary .video-card video { height: 54px; }
+        body.guided-course-summary .why { padding: 2px 6px; }
+        body.guided-course-summary :is(.btn-toc, .btn-next) { padding: 8px 22px; font-size: 1.05rem; }
+      }
+      /* Desktop: the page is exactly the window height. Everything above the
+         cards keeps its size and the card videos take the space that is
+         left, so opening the second slider never pushes the buttons off. */
+      @media (min-width: 901px) and (min-height: 600px) {
+        body.guided-course-summary {
+          height: 100vh;
+          height: 100dvh;
+          min-height: 0;
+          overflow-y: auto;
+        }
+        body.guided-course-summary .video-grid {
+          flex: 1 1 0;
+          min-height: auto;   /* never cut a card off: scroll instead */
+          align-items: stretch;
+          flex-wrap: nowrap;
+        }
+        body.guided-course-summary .video-card {
+          min-height: 0;
+          max-height: 100%;
+        }
+        body.guided-course-summary .video-card video {
+          flex: 1 1 0;
+          min-height: 40px;
+          height: auto;
+          max-height: 170px;
+        }
+        body.guided-course-summary .video-card > :not(video) { flex-shrink: 0; }
+      }
+      @media (max-height: 920px) {
+        body.guided-course-summary .profile-note { grid-template-columns: minmax(0, 1fr) 150px; }
+        body.guided-course-summary h1.page-title { margin-bottom: 4px; }
+        body.guided-course-summary .concept-hierarchy h2,
+        body.guided-course-summary .profile-note h2 { font-size: 1rem; margin-bottom: 3px; }
+        body.guided-course-summary .choice-diagram { gap: 5px 8px; }
+        body.guided-course-summary .hybrid-subcontrol { margin-top: 4px; }
+        body.guided-course-summary .m-card-header { padding: 2px 0; margin-bottom: 3px; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-course-summary lab-guided lab-lesson">
+    <h1 class="page-title">How the Recommender System Works</h1>
+    <div class="shell big-panel recap-panel">
+
+
+      <div class="overview-grid">
+        <div class="profile-note">
+        <div class="profile-copy">
+          <h2>1. The system builds your profile map</h2>
+          Each video has tags. When you like or dislike a video, the system
+          counts those tags and uses the scores to build your profile map.
+          <span class="map-key">
+            <span class="liked">Green regions</span> show topics you like, and
+            <span class="disliked">red regions</span> show topics you dislike.
+          </span>
+          <div class="profile-flow" aria-label="How feedback shapes recommendations">
+            <span class="flow-step">Likes and dislikes</span>
+            <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+            <span class="flow-step">Tag scores</span>
+            <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+            <span class="flow-step">Profile map</span>
+            <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+            <span class="flow-step">Recommendations</span>
+          </div>
+        </div>
+
+        <div class="profile-map-panel">
+          <div class="profile-map-title">Your Profile Map</div>
+          <svg
+            id="recap-profile-map"
+            viewBox="0 0 520 520"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="Profile map showing liked, disliked, and unrated topics"
+          ></svg>
+          <div class="profile-map-legend">
+            <span><span class="legend-dot like"></span>Liked</span>
+            <span><span class="legend-dot dislike"></span>Disliked</span>
+            <span><span class="legend-dot neutral"></span>Not rated</span>
+          </div>
+        </div>
+        </div>
+
+        <div class="concept-hierarchy">
+          <h2>2. The system chooses the recommendation mix</h2>
+          <div class="choice-diagram">
+            <div class="concept-card exploit">
+              <b>EXPLOIT</b>
+              Uses what your profile already shows you like.
+            </div>
+
+            <div class="concept-card explore">
+              <b>EXPLORE</b>
+              Tries something less familiar to learn more about you.
+            </div>
+
+            <div class="explore-subset">
+              <div class="subset-label">For Explore videos only</div>
+
+              <div class="subset-choices">
+                <div class="concept-card content">
+                  <b>CONTENT-BASED</b>
+                  Uses tags the user has not rated yet.
+                </div>
+                <div class="concept-card collab">
+                  <b>COLLABORATIVE</b>
+                  Uses people with similar profile maps.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAME CONTROL AS YOUR FEED -->
+      <div class="panel">
+        <div class="charts-container">
+          <div class="control-slider-box">
+            <div class="slider-column">
+              <div class="slider-track-width top-labels">
+                <span class="slider-end exploit">More Exploit &larr;</span>
+                <span class="slider-end explore">&rarr; More Explore</span>
+              </div>
+
+              <input
+                type="range"
+                id="global-epsilon-slider"
+                min="0" max="3" step="1" value="1" autocomplete="off"
+              />
+
+              <div class="slider-track-width slider-ticks" id="tick-labels">
+                <span data-v="0">
+                  <div class="tick-explore">0 Explore</div>
+                  <div class="tick-exploit">3 Exploit</div>
+                </span>
+                <span data-v="1">
+                  <div class="tick-explore">1 Explore</div>
+                  <div class="tick-exploit">2 Exploit</div>
+                </span>
+                <span data-v="2">
+                  <div class="tick-explore">2 Explore</div>
+                  <div class="tick-exploit">1 Exploit</div>
+                </span>
+                <span data-v="3">
+                  <div class="tick-explore">3 Explore</div>
+                  <div class="tick-exploit">0 Exploit</div>
+                </span>
+              </div>
+
+              <div class="hybrid-subcontrol" id="hybrid-subcontrol">
+                <div class="subset-caption-row">
+                  <span class="subset-caption">&#8627; Explore videos only</span>
+                  <span class="subset-status" id="hybrid-status"
+                    >Applies only to Explore recommendations.</span
+                  >
+                </div>
+
+                <div class="slider-track-width top-labels">
+                  <span class="slider-end content">Content-Based &larr;</span>
+                  <span class="slider-end collab">&rarr; Collaborative</span>
+                </div>
+
+                <input
+                  type="range"
+                  id="hybrid-slider"
+                  min="0" max="3" step="1" value="1"
+                />
+
+                <div
+                  class="slider-track-width slider-ticks"
+                  id="hybrid-tick-labels"
+                >
+                  <span data-v="0">
+                    <div class="tick-collab">0 Collab</div>
+                    <div class="tick-content">3 Content</div>
+                  </span>
+                  <span data-v="1">
+                    <div class="tick-collab">1 Collab</div>
+                    <div class="tick-content">2 Content</div>
+                  </span>
+                  <span data-v="2">
+                    <div class="tick-collab">2 Collab</div>
+                    <div class="tick-content">1 Content</div>
+                  </span>
+                  <span data-v="3">
+                    <div class="tick-collab">3 Collab</div>
+                    <div class="tick-content">0 Content</div>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="coach" id="coach"></div>
+
+      <div class="video-grid" id="card-grid"></div>
+
+    </div>
+
+    <div class="footer-row">
+      <a href="{{ dashboard_url }}" class="btn-toc">&#9776;&nbsp; Back to Table of Contents</a>
+      {% if feed_url %}
+      <a href="{{ feed_url }}" class="btn-next">Try the Exploration mode &#8594;</a>
+      {% endif %}
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      /* Profile map reused from the earlier lesson */
+      const RECAP_GENRES = NatureGroup.MAP_ZONES;
+
+      const mapWidth = 520;
+      const mapHeight = 520;
+      const recapMap = d3.select("#recap-profile-map");
+      const recapPoints = RECAP_GENRES.map((genre) => [genre.x, genre.y]);
+      const recapDelaunay = d3.Delaunay.from(recapPoints);
+      const recapVoronoi = recapDelaunay.voronoi([
+        0,
+        0,
+        mapWidth,
+        mapHeight,
+      ]);
+
+      // Same look as the other lesson maps: region names coloured by what the
+      // profile says (green liked, red disliked, yellow mixed, grey not
+      // rated), Cats / Dogs as circles inside a dark "Animals" label.
+      const R_FILL = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+      const R_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+      const R_TEXT = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+      const R_STATUS = { Space: "like", Animals: "mixed" };
+      const R_FONT = "Nunito, sans-serif";
+
+      RECAP_GENRES.forEach((genre, index) => {
+        const cell = recapVoronoi.cellPolygon(index);
+        if (!cell) return;
+        const path = "M" + cell.map((point) => point.join(",")).join("L") + "Z";
+        const centerX = d3.mean(cell, (point) => point[0]);
+        const centerY = d3.mean(cell, (point) => point[1]);
+        // Ocean (liked) is inside Nature, so Nature is green
+        const status = genre.name === "Nature" ? "like" : (R_STATUS[genre.name] || "unknown");
+
+        recapMap.append("path")
+          .attr("d", path)
+          .attr("fill", R_FILL[status])
+          .attr("stroke", "#cbd5e1")
+          .attr("stroke-width", 3)
+          .attr("stroke-linejoin", "round");
+
+        if (genre.name === "Nature") {
+          NatureGroup.draw(recapMap, cell, {
+            subs: [
+              { name: "Ocean", status: "like" },
+              { name: "Volcano", status: "unknown" },
+            ],
+            nameSize: 30, subSize: 24, radius: 52, strokeWidth: 3,
+            font: R_FONT, weight: 900, nameColor: R_TEXT.like,
+            fill: R_FILL, stroke: R_STROKE, text: R_TEXT,
+          });
+          return;
+        }
+
+        if (genre.name === "Animals") {
+          const subs = [
+            { name: "Cats", status: "like", r: 52 },
+            { name: "Dogs", status: "dislike", r: 44 },
+          ];
+          const L = NatureGroup.layout(cell, {
+            radii: subs.map((x) => x.r), labelH: 30, labelW: 30 * 0.62 * 7 + 8,
+          });
+          recapMap.append("text")
+            .attr("x", L.label.x).attr("y", L.label.y)
+            .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+            .attr("font-family", R_FONT).attr("font-size", 30)
+            .attr("font-weight", 900).attr("fill", "#1e293b")
+            .text("Animals");
+          subs.forEach((x, k) => {
+            const sp = L.spots[k];
+            if (!sp) return;
+            recapMap.append("circle")
+              .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+              .attr("fill", R_FILL[x.status]).attr("stroke", R_STROKE[x.status])
+              .attr("stroke-width", 3);
+            recapMap.append("text")
+              .attr("x", sp.x).attr("y", sp.y)
+              .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+              .attr("font-family", R_FONT).attr("font-size", 24)
+              .attr("font-weight", 900).attr("fill", R_TEXT[x.status])
+              .text(x.name);
+          });
+          return;
+        }
+
+        recapMap.append("text")
+          .attr("x", centerX).attr("y", centerY)
+          .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+          .attr("font-family", R_FONT).attr("font-size", 30)
+          .attr("font-weight", 900).attr("fill", R_TEXT[status])
+          .text(genre.name);
+      });
+
+      const VID = {
+        dolphin: "{{ url_for('static', filename='videos/Dolphins_Swimming_Together.mp4') }}",
+        kitten: "{{ url_for('static', filename='videos/Cute_Kitten_Playing.mp4') }}",
+        satellite: "{{ url_for('static', filename='videos/1.mp4') }}",
+        volcano: "{{ url_for('static', filename='videos/21.mp4') }}",
+        paint: "{{ url_for('static', filename='videos/68.mp4') }}",
+      };
+
+      // Three pools, one per card type. Same three videos every time so the
+      // cards only change when the sliders change.
+      const EXPLOIT_POOL = [
+        { src: VID.dolphin, title: "Dolphins Swimming Together",
+          why: "You liked <b>ocean</b> videos → more ocean" },
+        { src: VID.kitten, title: "Cute Kitten Playing",
+          why: "You liked <b>cat</b> videos → more cats" },
+        { src: VID.satellite, title: "Satellite Orbiting Earth",
+          why: "You liked <b>space</b> videos → more space" },
+      ];
+      const CONTENT_POOL = [
+        { src: VID.satellite, title: "Satellite Orbiting Earth",
+          why: "New tag <b>orbit</b>, close to <b>space</b>" },
+        { src: VID.volcano, title: "Stylized Golden Volcano Eruption",
+          why: "New tag <b>volcano</b> — never rated" },
+        { src: VID.paint, title: "Mixing Paint on Palette",
+          why: "New tag <b>art</b> — never rated" },
+      ];
+      const COLLAB_POOL = [
+        { src: VID.volcano, title: "Stylized Golden Volcano Eruption",
+          why: "<b>Leo</b> (63% like you) liked it" },
+        { src: VID.paint, title: "Mixing Paint on Palette",
+          why: "<b>Mia</b> (48% like you) liked it" },
+        { src: VID.satellite, title: "Satellite Orbiting Earth",
+          why: "<b>Sam</b> (41% like you) liked it" },
+      ];
+
+      const COACH = [
+        "3 Exploit, 0 Explore: all three videos match what your profile already shows you like.",
+        "2 Exploit, 1 Explore: mostly familiar, with one chance to learn something new.",
+        "1 Exploit, 2 Explore: mostly new, with one familiar choice.",
+        "0 Exploit, 3 Explore: all three videos test less familiar interests.",
+      ];
+
+      const grid = document.getElementById("card-grid");
+      const coach = document.getElementById("coach");
+
+      function card(kind, item) {
+        const isExploit = kind === "exploit";
+        const sub = kind === "collab" ? "collab" : "content";
+        return `
+          <div class="video-card ${isExploit ? "exploit" : "explore " + sub}">
+            <div class="m-card-header h-${isExploit ? "exploit" : "explore"}">
+              ${isExploit ? "EXPLOIT" : "EXPLORE"}
+            </div>
+            ${isExploit ? "" : `<div class="m-card-header h-sub h-${sub}">
+              ${sub === "collab" ? "COLLABORATIVE" : "CONTENT-BASED"}</div>`}
+            <video src="${item.src}" muted autoplay loop playsinline></video>
+            <div class="m-card-title">${item.title}</div>
+            <div class="why">${item.why}</div>
+          </div>`;
+      }
+
+      function drawCards(exploreCount, collabCount) {
+        const exploitCount = 3 - exploreCount;
+        const contentCount = exploreCount - collabCount;
+        let html = "";
+        for (let i = 0; i < exploitCount; i++) html += card("exploit", EXPLOIT_POOL[i]);
+        for (let i = 0; i < contentCount; i++) html += card("content", CONTENT_POOL[i]);
+        for (let i = 0; i < collabCount; i++) html += card("collab", COLLAB_POOL[i]);
+        grid.innerHTML = html;
+
+        // Explain BOTH decisions separately:
+        // 1) how many recommendations are Exploit vs Explore, and
+        // 2) where the Explore recommendations come from.
+        const exploitWord = exploitCount === 1 ? "video" : "videos";
+        const exploreWord = exploreCount === 1 ? "video" : "videos";
+
+        let mixText;
+        if (exploreCount === 0) {
+          mixText = `<span class="label">Mix:</span> ${exploitCount} Exploit, 0 Explore — all ${exploitCount} ${exploitWord} use what your profile already shows you like.`;
+        } else if (exploitCount === 0) {
+          mixText = `<span class="label">Mix:</span> 0 Exploit, ${exploreCount} Explore — all ${exploreCount} ${exploreWord} are Explore recommendations.`;
+        } else {
+          mixText = `<span class="label">Mix:</span> ${exploitCount} Exploit, ${exploreCount} Explore — ${exploitCount} ${exploitWord} use your current profile and ${exploreCount} ${exploreWord} ${exploreCount === 1 ? "is" : "are"} Explore.`;
+        }
+
+        let sourceText;
+        if (exploreCount === 0) {
+          sourceText = `<span class="label">Explore source:</span> inactive because there are no Explore videos.`;
+        } else if (collabCount === 0) {
+          sourceText = `<span class="label">Explore source:</span> ${contentCount} <span class="content-word">Content-Based</span> — ${contentCount === 1 ? "an unseen/unrated video selected" : "unseen/unrated videos selected"} using ${contentCount === 1 ? "its" : "their"} tags.`;
+        } else if (contentCount === 0) {
+          sourceText = `<span class="label">Explore source:</span> ${collabCount} <span class="collab-word">Collaborative</span> — ${collabCount === 1 ? "a video liked" : "videos liked"} by people with profile maps similar to yours.`;
+        } else {
+          sourceText = `<span class="label">Explore sources:</span> ${contentCount} <span class="content-word">Content-Based</span> (${contentCount === 1 ? "unseen/unrated video" : "unseen/unrated videos"} selected using tags) + ${collabCount} <span class="collab-word">Collaborative</span> (${collabCount === 1 ? "video" : "videos"} liked by people with similar profile maps).`;
+        }
+
+        coach.innerHTML = `<span class="mix-line">${mixText}</span><span class="source-line">${sourceText}</span>`;
+      }
+
+      /* ---- slider behaviour, same rules as the feed page ---- */
+      const slider = document.getElementById("global-epsilon-slider");
+      const ticks = document.querySelectorAll("#tick-labels > span");
+      const hybridSlider = document.getElementById("hybrid-slider");
+      const hybridSubcontrol = document.getElementById("hybrid-subcontrol");
+      const hybridStatus = document.getElementById("hybrid-status");
+      const hybridTicks = document.querySelectorAll("#hybrid-tick-labels > span");
+      let currentHybridPercent = 0;
+
+      function hybridPercentFromCounts(collabCount, exploreCount) {
+        if (exploreCount <= 0) return currentHybridPercent;
+        return Math.round((collabCount / exploreCount) * 100);
+      }
+
+      function updateHybridTicks(exploreCount) {
+        hybridTicks.forEach((tick, index) => {
+          if (exploreCount <= 0 || index > exploreCount) {
+            tick.style.display = "none";
+            tick.classList.remove("on");
+            return;
+          }
+
+          /* The track is only as long as the Explore videos, so tick k sits
+             at k / exploreCount of it. First and last ticks hug the ends. */
+          tick.style.display = "";
+          if (index === 0) {
+            tick.style.left = "0";
+            tick.style.right = "auto";
+            tick.style.transform = "none";
+            tick.style.textAlign = "left";
+          } else if (index === exploreCount) {
+            tick.style.left = "auto";
+            tick.style.right = "0";
+            tick.style.transform = "none";
+            tick.style.textAlign = "right";
+          } else {
+            tick.style.left = (index / exploreCount) * 100 + "%";
+            tick.style.right = "auto";
+            tick.style.transform = "translateX(-50%)";
+            tick.style.textAlign = "center";
+          }
+
+          const collabCount = index;
+          const contentCount = exploreCount - index;
+          tick.querySelector(".tick-collab").textContent =
+            `${collabCount} Collab`;
+          tick.querySelector(".tick-content").textContent = `${contentCount} Content`;
+        });
+      }
+
+      function paintHybrid(collabCount, exploreCount) {
+        const safeExploreCount = Math.max(0, Math.min(3, parseInt(exploreCount, 10) || 0));
+        const safeCount = Math.max(
+          0,
+          Math.min(safeExploreCount, parseInt(collabCount, 10) || 0)
+        );
+
+        // The track only covers the Explore videos, so positions are out of
+        // safeExploreCount, not out of 3.
+        const collabPct = safeExploreCount
+          ? (safeCount / safeExploreCount) * 100
+          : 0;
+
+        currentHybridPercent = hybridPercentFromCounts(safeCount, safeExploreCount);
+        hybridSlider.value = String(safeCount);
+
+        /* collaborative (purple) left of the thumb, content (green) right */
+        hybridSlider.style.background =
+          `linear-gradient(to right, #c084fc ${collabPct}%, #4ade80 ${collabPct}%)`;
+
+        hybridTicks.forEach((tick, index) => {
+          tick.classList.toggle(
+            "on",
+            index === safeCount && index <= safeExploreCount
+          );
+        });
+
+        drawCards(safeExploreCount, safeCount);
+      }
+
+      function configureHybridForExplore(exploreCount) {
+        const safeExploreCount = Math.max(
+          0,
+          Math.min(3, parseInt(exploreCount, 10) || 0)
+        );
+        const inactive = safeExploreCount === 0;
+
+        hybridSlider.disabled = inactive;
+        hybridSubcontrol.classList.toggle("is-disabled", inactive);
+        hybridSubcontrol.setAttribute("aria-disabled", inactive ? "true" : "false");
+        hybridStatus.textContent = inactive
+          ? "Inactive: there are 0 Explore videos."
+          : "Applies only to Explore recommendations.";
+
+        updateHybridTicks(safeExploreCount);
+
+        /* The slider is as long as the Explore videos and has one step per
+           Explore video. */
+        hybridSubcontrol.style.setProperty("--n", String(Math.max(1, safeExploreCount)));
+        hybridSlider.min = "0";
+        hybridSlider.max = String(Math.max(1, safeExploreCount));
+        hybridSlider.step = "1";
+
+        if (inactive) {
+          hybridSlider.value = "0";
+          paintHybrid(0, 0);
+          return;
+        }
+
+        const collabCount = Math.round(
+          (currentHybridPercent / 100) * safeExploreCount
+        );
+        hybridSlider.value = String(
+          Math.max(0, Math.min(safeExploreCount, collabCount))
+        );
+        paintHybrid(parseInt(hybridSlider.value, 10), safeExploreCount);
+      }
+
+      function updateSliderVisual(val) {
+        const value = parseInt(val, 10);
+        const pct = (value / 3) * 100;
+        slider.style.background =
+          `linear-gradient(to right, #38bdf8 ${pct}%, #f59e0b ${pct}%)`;
+        ticks.forEach((tick, index) => tick.classList.toggle("on", index === value));
+        configureHybridForExplore(value);
+      }
+
+      slider.oninput = function () { updateSliderVisual(this.value); };
+      hybridSlider.oninput = function () {
+        const exploreCount = parseInt(slider.value, 10) || 0;
+        const safeExploreCount = Math.max(0, Math.min(3, exploreCount));
+        const safeCount = Math.max(
+          0,
+          Math.min(safeExploreCount, parseInt(this.value, 10) || 0)
+        );
+        paintHybrid(safeCount, safeExploreCount);
+      };
+
+      // Always enter this recap one step to the right: 1 Explore + 2 Exploit
+      // (not all Exploit, which shows only content-based videos first).
+      // Reset both on a normal load and when the browser restores this page
+      // from its back/forward cache.
+      function resetRecommendationControls() {
+        currentHybridPercent = 0;
+        slider.value = "1";
+        hybridSlider.value = "0";
+        updateSliderVisual(1);
+      }
+
+      resetRecommendationControls();
+      window.addEventListener("pageshow", resetRecommendationControls);
+    </script>
+  </body>
+</html>

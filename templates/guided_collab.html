@@ -1,0 +1,3409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Try Collaborative Filtering - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        width: 100%;
+        height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", sans-serif;
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto; /* Fallback to scrolling if content exceeds screen */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center; /* Centers content vertically when it fits */
+        background: url('{{ url_for("static", filename="bg.png") }}') center
+          center fixed;
+        background-size: cover;
+        /* Fluid padding compresses vertically on shorter screens */
+        padding: clamp(38px, 5vh, 46px) 14px clamp(10px, 2vh, 24px);
+        text-align: center;
+        color: #1f2937;
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: clamp(6px, 1.5vh, 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        max-width: calc(100vw - 20px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-text {
+        font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+      .lp-seg {
+        width: clamp(16px, 3vw, 30px);
+        height: clamp(6px, 1vh, 8px);
+        border-radius: 3px;
+        background: #e2e8f0;
+        flex-shrink: 1;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      /* ── Start-of-page mission, same shape as the Lesson 2 page ── */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 20px;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+      }
+      .modal-overlay.hidden {
+        display: none;
+      }
+      .start-card {
+        max-height: 88vh;
+        overflow-y: auto;
+        background: #f0f9ff;
+        border: 2px solid #38bdf8;
+        border-radius: 18px;
+        padding: 26px 30px;
+        max-width: 560px;
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      }
+      .start-card h2 {
+        color: #075985;
+        font-size: 1.4rem;
+        margin: 0 0 12px;
+        font-weight: 900;
+      }
+      .start-card p {
+        color: #475569;
+        font-weight: 700;
+        line-height: 1.45;
+        margin: 0 0 14px;
+        font-size: 1rem;
+      }
+      /* Mary's, Leo's and Ava's maps inside the start modal */
+      .modal-maps {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        margin: -4px 0 14px;
+      }
+      .modal-map {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .modal-map .who {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .modal-map .who img {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .modal-map .who .name {
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 1px 9px;
+      }
+      .modal-map.mary .name { background: #f97316; }
+      .modal-map.leo .name { background: #22a447; }
+      .modal-map.ava .name { background: #2563eb; }
+      .modal-map svg {
+        width: 108px;
+        height: 108px;
+        display: block;
+        background: #fff;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+      }
+      .modal-map.mary svg {
+        border-color: #fdba74;
+      }
+      .k-collab {
+        color: #a21caf;
+        font-weight: 900;
+      }
+      .k-content {
+        color: #15803d;
+        font-weight: 900;
+      }
+
+      .mission-steps {
+        text-align: left;
+        margin: 0 0 14px;
+        padding-left: 22px;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.98rem;
+        line-height: 1.5;
+      }
+      .mission-steps li {
+        margin-bottom: 5px;
+      }
+
+      .start-btn {
+        background: #0284c7;
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font-family: inherit;
+        font-size: 1.05rem;
+        font-weight: 900;
+        padding: 11px 34px;
+        cursor: pointer;
+        box-shadow: 0 5px 14px rgba(2, 132, 199, 0.35);
+        transition: transform 0.16s ease;
+      }
+      .start-btn:hover {
+        transform: translateY(-2px);
+      }
+
+      /* Mission status under the slider */
+      .mission-line {
+        margin: clamp(4px, 1vh, 8px) auto 0;
+        max-width: 660px;
+        min-height: clamp(28px, 4vh, 32px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        border-radius: 8px;
+        padding: 5px 12px;
+        font-size: clamp(0.7rem, 1.2vh, 0.8em);
+        font-weight: 800;
+        line-height: 1.3;
+        background: rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
+        border: 1px dashed #7c8794;
+        flex-shrink: 0;
+      }
+      .mission-line.done {
+        background: #123a1c;
+        border: 1px solid #34d399;
+        color: #d1fae5;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.25rem, 2.5vh, 1.6rem);
+        margin-top: 0;
+        margin-bottom: clamp(4px, 1vh, 8px);
+        font-weight: 900;
+        color: #1a1a1a;
+        flex-shrink: 0;
+      }
+
+      .gc-layout {
+        display: flex;
+        gap: clamp(10px, 1.5vw, 16px);
+        width: 100%;
+        max-width: 1200px;
+        align-items: flex-start;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .gc-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      /* Expanded Sidebar Width for readable maps */
+      .gc-sidebar {
+        width: clamp(290px, 26vw, 340px);
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.94);
+        border-radius: 12px;
+        padding: clamp(8px, 1.5vh, 12px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1vh, 10px);
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .gc-sidebar::-webkit-scrollbar {
+        width: 4px;
+      }
+      .gc-sidebar::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 4px;
+      }
+
+      .gc-sidebar h3 {
+        margin: 0;
+        font-size: clamp(0.85em, 1.2vh, 0.95em);
+        font-weight: 900;
+        color: #1e1b4b;
+        flex-shrink: 0;
+      }
+
+      .nb-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: clamp(6px, 1vh, 8px) 8px clamp(8px, 1.5vh, 10px);
+        flex-shrink: 0;
+      }
+
+      .nb-av {
+        width: clamp(40px, 5.5vh, 50px);
+        height: clamp(40px, 5.5vh, 50px);
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .nb-badge {
+        display: inline-block;
+        margin-top: -6px;
+        padding: 2px 10px;
+        border-radius: 6px;
+        color: #fff;
+        font-weight: 900;
+        font-size: clamp(0.65rem, 1vh, 0.75rem);
+      }
+      .nb-badge.mary {
+        background: #d97706;
+      }
+      .nb-badge.leo {
+        background: #2e9b3f;
+      }
+      .nb-badge.ava {
+        background: #2563eb;
+      }
+
+      .nb-tastes {
+        margin-top: clamp(4px, 1vh, 6px);
+      }
+      .nb-tastes .t {
+        font-size: clamp(0.65rem, 1.1vh, 0.75rem);
+        font-weight: 800;
+        line-height: 1.35;
+      }
+      .nb-tastes .t.shared {
+        color: #2e9b3f;
+      }
+      .nb-tastes .t.own {
+        color: #2563eb;
+      }
+      .nb-tastes .t.funny {
+        color: #ea580c;
+      }
+      .nb-tastes .t.no {
+        color: #dc2626;
+      }
+
+      /* avatar on the left, enlarged mini profile map on the right */
+      .nb-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .nb-who {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 0 0 auto;
+      }
+
+      /* Significantly enlarged for clear visibility */
+      .nb-map {
+        /* sized so the three neighbour cards fit beside the main panel
+           on laptop screens (1440x900 down to 1280x720) */
+        width: clamp(96px, 13.5vh, 200px);
+        height: clamp(96px, 13.5vh, 200px);
+        flex: 0 0 auto;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .nb-card.mary-card .nb-map {
+        border-color: #fbbf24;
+      }
+      .nb-map svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .map-hint {
+        margin-top: 4px;
+        font-size: clamp(0.6rem, 1vh, 0.68rem);
+        font-weight: 800;
+        color: #b45309;
+        line-height: 1.25;
+      }
+      .nb-card.mary-card {
+        border: 2px solid #fbbf24;
+        background: #fffbeb;
+      }
+
+      .panel-black {
+        margin: 0 0 clamp(6px, 1vh, 10px);
+        background: #101418;
+        color: #fff;
+        border-radius: 12px;
+        padding: clamp(6px, 1vh, 10px) 14px;
+        flex-shrink: 0;
+      }
+
+      .charts-row {
+        display: flex;
+        gap: 12px;
+        align-items: stretch;
+        position: relative;
+      }
+      .chart-col {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #000;
+      }
+      .history-col {
+        flex: 0 0 250px;
+        max-width: 250px;
+      }
+      .chart-col.tags {
+        flex: 1;
+        min-width: 0;
+      }
+      .history-list {
+        width: 100%;
+        /* same height as the chart beside it */
+        height: clamp(105px, 15vh, 135px);
+        overflow-y: auto;
+        text-align: left;
+        padding: 4px;
+        background: #fff;
+        border-radius: 6px;
+        border: 1px solid #ddd;
+        font-size: clamp(0.7rem, 1.2vh, 0.8em);
+        margin-top: 4px;
+      }
+      .history-list::-webkit-scrollbar {
+        width: 4px;
+      }
+      .history-list::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 4px;
+      }
+
+      .history-item {
+        padding: 3px 5px;
+        margin-bottom: 3px;
+        border-radius: 4px;
+        border-left: 3px solid #4caf50;
+        background: #f9f9f9;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .history-item.dislike {
+        border-left-color: #f44336;
+      }
+      .history-video-thumb {
+        width: 48px;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 3px;
+        background: #000;
+      }
+      .history-text {
+        font-size: 0.8em;
+        font-weight: 800;
+        text-align: left;
+      }
+      .history-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        margin-top: 2px;
+      }
+      .history-tag-badge {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 1px 4px;
+        border-radius: 4px;
+        font-size: 0.68em;
+        border: 1px solid #e2e8f0;
+      }
+      .chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin-top: 4px;
+      }
+      .chart-wrap {
+        /* tall enough for a readable scale and the numbers on the bars */
+        height: clamp(105px, 15vh, 135px);
+      }
+
+      /* Light-yellow "Recommend New Videos" button beside the slider */
+      .gen-btn {
+        align-self: center;
+        margin-left: 22px;
+        background: #fef08a;
+        color: #713f12;
+        border: 2px solid #facc15;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: clamp(0.75rem, 1.3vh, 0.9rem);
+        font-weight: 900;
+        padding: 8px 16px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s, transform 0.12s;
+      }
+      .gen-btn:hover {
+        background: #fde047;
+        transform: translateY(-2px);
+      }
+      .gen-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+        transform: none;
+      }
+
+      /* == SLIDER CONTAINERS == */
+      .slider-area {
+        margin-top: clamp(8px, 1.5vh, 16px);
+        display: flex;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .slider-column {
+        position: relative;
+        width: 320px;
+        flex: 0 0 320px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .slider-track-width {
+        position: relative;
+        width: calc(100% - 22px);
+      }
+      .top-labels {
+        height: clamp(12px, 2vh, 16px);
+        margin-bottom: clamp(4px, 1vh, 6px);
+      }
+      .slider-track-width > span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        text-align: center;
+      }
+
+      /* Top Labels */
+      .im-label-content {
+        left: 100%;
+        color: #c084fc;
+        font-size: clamp(0.7rem, 1.2vh, 13px);
+        font-weight: 900;
+      }
+      .im-label-collab {
+        left: 0%;
+        color: #4ade80;
+        font-size: clamp(0.7rem, 1.2vh, 13px);
+        font-weight: 900;
+      }
+
+      /* Stacked Details */
+      .slider-ticks {
+        height: clamp(30px, 5vh, 38px);
+        margin-top: clamp(4px, 1vh, 8px);
+      }
+      .slider-ticks span {
+        width: 86px;
+        font-size: clamp(0.6rem, 1vh, 10px);
+        font-weight: 700;
+        opacity: 0.45;
+        transition: opacity 0.2s ease;
+        cursor: default;
+      }
+      .slider-ticks span.active {
+        opacity: 1;
+        font-weight: 900;
+        color: #fff;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .slider-ticks span:nth-child(1) {
+        left: 0%;
+      }
+      .slider-ticks span:nth-child(2) {
+        left: 33.333%;
+      }
+      .slider-ticks span:nth-child(3) {
+        left: 66.667%;
+      }
+      .slider-ticks span:nth-child(4) {
+        left: 100%;
+      }
+
+      .tick-content {
+        color: #4ade80;
+        display: block;
+        margin-bottom: 2px;
+      }
+      .tick-collab {
+        color: #c084fc;
+        display: block;
+      }
+
+      /* Slider Input */
+      #mix-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 10px;
+        border-radius: 5px;
+        border: none;
+        outline: none;
+        cursor: pointer;
+        margin: 0;
+      }
+      #mix-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid #000;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      #mix-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid #000;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+
+      .insight {
+        margin: clamp(6px, 1.5vh, 12px) 0 0;
+        border-radius: 8px;
+        padding: clamp(4px, 1vh, 8px) 12px;
+        font-size: clamp(0.75rem, 1.2vh, 0.85em);
+        font-weight: 800;
+        line-height: 1.3;
+        min-height: clamp(30px, 5vh, 38px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .insight.collab {
+        background: #fdf4ff;
+        color: #a21caf;
+        border: 2px solid #e879f9;
+      }
+      .insight.content {
+        background: #e0f2fe;
+        color: #075985;
+        border: 2px solid #38bdf8;
+      }
+      .insight.mid-collab {
+        background: #fdf4ff;
+        color: #a21caf;
+        border: 2px dashed #e879f9;
+      }
+      .insight.mid-content {
+        background: #e0f2fe;
+        color: #075985;
+        border: 2px dashed #38bdf8;
+      }
+
+      .video-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: clamp(8px, 1.2vw, 14px);
+        width: 100%;
+        flex: 1 1 auto;
+      }
+
+      .m-card {
+        width: min(100%, 230px);
+        border-radius: 10px;
+        border: 3px solid;
+        padding: clamp(4px, 1vh, 8px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        background: #fff;
+      }
+      .m-card.collab {
+        background: #faf5ff;
+        border-color: #c084fc;
+      }
+      .m-card.content {
+        background: #f0fdf4;
+        border-color: #4ade80;
+      }
+
+      .m-card-header {
+        color: #fff;
+        font-size: clamp(9px, 1.2vh, 11px);
+        font-weight: 900;
+        width: 100%;
+        text-align: center;
+        padding: 3px 0;
+        border-radius: 5px;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+        flex-shrink: 0;
+      }
+      .m-card.collab .m-card-header {
+        background: #c084fc;
+      }
+      .m-card.content .m-card-header {
+        background: #4ade80;
+        color: #064e3b;
+      }
+
+      .m-card-video {
+        background: #000;
+        width: 100%;
+        height: clamp(65px, 12vh, 100px);
+        min-height: clamp(65px, 12vh, 100px);
+        max-height: clamp(65px, 12vh, 100px);
+        flex: 0 0 auto;
+        object-fit: cover;
+        border-radius: 6px;
+      }
+
+      .m-card-title {
+        margin-top: 6px;
+        height: clamp(22px, 3vh, 28px);
+        min-height: clamp(22px, 3vh, 28px);
+        font-size: clamp(9px, 1.2vh, 11px);
+        font-weight: 900;
+        color: #1f2937;
+        text-align: center;
+        line-height: 1.2;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+      }
+
+      .m-card-tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 3px;
+        justify-content: center;
+        width: 100%;
+        min-height: clamp(34px, 6vh, 44px);
+        margin-top: 4px;
+        overflow: hidden;
+      }
+      .mtag {
+        padding: 2px 7px;
+        border-radius: 8px;
+        font-size: clamp(8px, 1vh, 10px);
+        font-weight: 800;
+        border: 1px solid transparent;
+      }
+      .mtag.t-unknown {
+        background: #fff;
+        color: #64748b;
+        border-color: #d7dde5;
+      }
+      .mtag.t-pos.lvl-1 {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .mtag.t-pos.lvl-2 {
+        background: #86efac;
+        color: #14532d;
+      }
+      .mtag.t-pos.lvl-3 {
+        background: #22c55e;
+        color: #052e16;
+      }
+      .mtag.t-neg.lvl-1 {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .mtag.t-neg.lvl-2 {
+        background: #fca5a5;
+        color: #7f1d1d;
+      }
+      .mtag.t-neg.lvl-3 {
+        background: #ef4444;
+        color: #fff;
+      }
+      .mtag.t-mixed {
+        background: #fde047;
+        color: #854d0e;
+        border-color: #eab308;
+      }
+      .mtag.basic {
+        background: #e0e7ff;
+        color: #3730a3;
+      }
+
+      .m-score-box {
+        width: 100%;
+        border-radius: 6px;
+        padding: 5px 8px;
+        margin-top: auto;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+      }
+      .m-card.collab .m-score-box {
+        background: #fdf4ff;
+        color: #a21caf;
+      }
+      .m-card.content .m-score-box {
+        background: #e0f2fe;
+        color: #0284c7;
+      }
+
+      .m-score-text {
+        white-space: nowrap;
+        font-size: clamp(8px, 1vh, 10px);
+        font-weight: 800;
+        text-align: left;
+        line-height: 1.2;
+      }
+      .m-score-num {
+        font-family: monospace;
+        font-size: clamp(11px, 1.5vh, 13px);
+        font-weight: 900;
+      }
+
+      .score-help-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .m-score-help-btn {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: clamp(8px, 1vh, 9px);
+        color: inherit;
+        opacity: 0.85;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .m-score-help-btn:hover {
+        opacity: 1;
+        color: #b91c1c;
+      }
+      .m-help-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #dc2626;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 900;
+        line-height: 1;
+        flex: 0 0 14px;
+      }
+
+      .m-card.popup-open {
+        z-index: 50;
+      }
+
+      .score-pop {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        right: -10px;
+        left: auto;
+        z-index: 60;
+        width: 240px;
+        max-width: calc(100vw - 20px);
+        background: #fff;
+        border: 2px solid #dc2626;
+        border-radius: 8px;
+        padding: 8px;
+        text-align: left;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #334155;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      }
+      .m-card.collab .score-pop {
+        border-color: #c026d3;
+      }
+      .m-card.content .score-pop {
+        border-color: #0284c7;
+      }
+
+      .score-pop::before {
+        content: "";
+        position: absolute;
+        top: -7px;
+        right: 18px;
+        left: auto;
+        width: 12px;
+        height: 12px;
+        background: #fff;
+        border-left: 2px solid #dc2626;
+        border-top: 2px solid #dc2626;
+        transform: rotate(45deg);
+      }
+      .m-card.collab .score-pop::before {
+        border-color: #c026d3;
+      }
+      .m-card.content .score-pop::before {
+        border-color: #0284c7;
+      }
+
+      .score-pop.open {
+        display: block;
+      }
+      .score-pop .pop-close {
+        position: absolute;
+        top: 2px;
+        right: 6px;
+        cursor: pointer;
+        font-weight: 900;
+        font-size: 1.1em;
+        color: #64748b;
+      }
+      .score-pop .pop-title {
+        font-weight: 900;
+        color: #0f172a;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 4px;
+        margin-bottom: 4px;
+      }
+      .score-pop .pop-explanation {
+        color: #475569;
+        font-weight: 700;
+        line-height: 1.35;
+        margin-bottom: 6px;
+      }
+      .score-pop ul {
+        margin: 0 0 4px 0;
+        padding-left: 16px;
+        color: #555;
+      }
+      .score-pop li {
+        margin-bottom: 2px;
+      }
+      .score-pop .pop-total {
+        border-top: 1px dashed #ccc;
+        padding-top: 4px;
+        font-weight: 800;
+        color: #111;
+      }
+
+      .m-btn-row {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+      }
+      .m-btn-row form {
+        flex: 1;
+      }
+      .m-rate-btn {
+        width: 100%;
+        border: none;
+        border-radius: 6px;
+        color: #fff;
+        font-size: clamp(9px, 1.2vh, 11px);
+        font-weight: 900;
+        padding: 6px 4px;
+        font-family: inherit;
+        background: #4caf50;
+        cursor: pointer;
+      }
+      .m-rate-btn.dislike {
+        background: #f44336;
+      }
+      .m-rate-btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .next-row {
+        width: 100%;
+        max-width: 1180px;
+        margin: clamp(8px, 1.5vh, 12px) auto 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      /* Unified Responsive Button Formatting */
+      .nav-back-btn,
+      .btn-next {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.8rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(10px, 1.8vh, 14px) clamp(24px, 4vw, 60px);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s,
+          opacity 0.18s;
+        white-space: nowrap;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-next {
+        background: #3aaa35;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      .btn-next:hover {
+        background: #2e5520;
+        transform: translateY(-2px);
+      }
+      .btn-next.locked {
+        background: #c7c7c7;
+        color: #777;
+        cursor: not-allowed;
+        box-shadow: none;
+        pointer-events: none;
+      }
+      .lock-hint {
+        font-size: clamp(0.7rem, 1.2vh, 0.85em);
+        color: #444;
+        font-weight: 800;
+        text-align: right;
+      }
+
+      @media (max-width: 1000px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-y: auto;
+        }
+        .gc-layout {
+          flex-direction: column;
+          align-items: center;
+        }
+        .gc-sidebar {
+          width: 100%;
+          max-width: 100%;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+          gap: 10px;
+        }
+        .nb-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          margin-bottom: 0;
+        }
+        .charts-row {
+          flex-direction: column;
+        }
+        .history-col {
+          flex: 1;
+          max-width: 100%;
+        }
+      }
+
+      /* ── Additional responsive sizing for smaller desktop/tablet windows ── */
+      @media (max-width: 1200px) {
+        body {
+          justify-content: flex-start;
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+
+        .gc-layout,
+        .next-row {
+          max-width: 100%;
+        }
+
+        .gc-sidebar {
+          width: clamp(260px, 25vw, 310px);
+        }
+
+        .nb-map {
+          width: clamp(118px, 15vh, 165px);
+          height: clamp(118px, 15vh, 165px);
+        }
+
+        .m-card {
+          width: min(100%, 210px);
+        }
+      }
+
+      @media (max-width: 1000px) {
+        body {
+          justify-content: flex-start;
+          padding-top: 52px;
+          padding-bottom: 18px;
+        }
+
+        h1.page-title {
+          margin-bottom: 10px;
+        }
+
+        .gc-layout {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .gc-main {
+          width: 100%;
+        }
+
+        .gc-sidebar {
+          width: 100%;
+          max-width: 100%;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          overflow: visible;
+        }
+
+        .nb-card {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          text-align: center;
+        }
+
+        .nb-top {
+          justify-content: center;
+          gap: 12px;
+        }
+
+        .nb-map {
+          width: clamp(120px, 18vw, 165px);
+          height: clamp(120px, 18vw, 165px);
+        }
+
+        .charts-row {
+          flex-direction: row;
+        }
+
+        .history-col {
+          flex: 0 0 220px;
+          max-width: 220px;
+        }
+
+        .video-grid {
+          gap: 10px;
+        }
+
+        .m-card {
+          width: min(31%, 220px);
+          min-width: 190px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .lesson-progress-bar {
+          width: calc(100vw - 16px);
+          justify-content: center;
+          padding: 5px 8px;
+        }
+
+        .lp-text {
+          font-size: 0.75rem;
+          margin-right: 4px;
+          padding-right: 8px;
+        }
+
+        .lp-seg {
+          width: clamp(12px, 4vw, 24px);
+        }
+
+        .start-card {
+          width: min(100%, 520px);
+          padding: 20px 18px;
+        }
+
+        .start-card h2 {
+          font-size: 1.2rem;
+        }
+
+        .start-card p,
+        .mission-steps {
+          font-size: 0.9rem;
+        }
+
+        .panel-black {
+          padding: 8px;
+        }
+
+        .charts-row {
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .history-col {
+          flex: none;
+          max-width: 100%;
+          width: 100%;
+        }
+
+        .chart-col.tags {
+          width: 100%;
+        }
+
+        .slider-column {
+          width: min(100%, 320px);
+          flex: 0 1 320px;
+        }
+
+        .gc-sidebar {
+          grid-template-columns: 1fr;
+        }
+
+        .nb-card {
+          width: 100%;
+        }
+
+        .nb-top {
+          justify-content: center;
+        }
+
+        .nb-map {
+          width: clamp(135px, 42vw, 180px);
+          height: clamp(135px, 42vw, 180px);
+        }
+
+        .video-grid {
+          align-items: stretch;
+        }
+
+        .m-card {
+          width: min(100%, 260px);
+          min-width: 0;
+        }
+
+        .next-row {
+          gap: 8px;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          font-size: 1rem;
+          padding: 10px 20px;
+        }
+
+        .lock-hint {
+          font-size: 0.72rem;
+          flex: 1;
+          text-align: center;
+        }
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+
+        h1.page-title {
+          font-size: 1.18rem;
+        }
+
+        .panel-black {
+          border-radius: 10px;
+        }
+
+        .slider-area {
+          width: 100%;
+        }
+
+        .slider-column {
+          width: 100%;
+          flex-basis: auto;
+        }
+
+        .slider-track-width {
+          width: calc(100% - 28px);
+        }
+
+        .im-label-collab,
+        .im-label-content {
+          font-size: 0.64rem;
+        }
+
+        .slider-ticks span {
+          width: 68px;
+          font-size: 0.55rem;
+        }
+
+        .insight,
+        .mission-line {
+          font-size: 0.7rem;
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+
+        .m-card {
+          width: 100%;
+          max-width: 300px;
+        }
+
+        .m-card-video {
+          height: 110px;
+          min-height: 110px;
+          max-height: 110px;
+        }
+
+        .m-score-box {
+          flex-wrap: wrap;
+        }
+
+        .score-pop {
+          right: 0;
+          width: min(240px, calc(100vw - 32px));
+        }
+
+        .next-row {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .nav-back-btn,
+        .btn-next {
+          min-width: 110px;
+        }
+
+        .lock-hint {
+          order: 3;
+          width: 100%;
+        }
+      }
+
+      /* Short laptop windows: reduce vertical crowding while preserving scrolling */
+      @media (max-height: 800px) and (min-width: 761px) {
+        body {
+          justify-content: flex-start;
+          padding-top: 44px;
+          padding-bottom: 10px;
+        }
+
+        h1.page-title {
+          font-size: 1.2rem;
+          margin-bottom: 5px;
+        }
+
+        .panel-black {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+
+        .history-list,
+        .chart-wrap {
+          height: 100px;
+        }
+
+        .slider-area {
+          margin-top: 6px;
+        }
+
+        .slider-ticks {
+          height: 30px;
+          margin-top: 4px;
+        }
+
+        .insight {
+          margin-top: 5px;
+          min-height: 28px;
+        }
+
+        .mission-line {
+          min-height: 26px;
+        }
+
+        .m-card-video {
+          height: 72px;
+          min-height: 72px;
+          max-height: 72px;
+        }
+
+        .nb-map {
+          width: 96px;
+          height: 96px;
+        }
+
+        .next-row {
+          margin-top: 7px;
+        }
+      }
+
+    
+      /* Phones: keep the slider end labels inside the panel. */
+      @media (max-width: 700px) {
+        .slider-track-width > span.im-label-collab { left: 0; right: auto; transform: none; text-align: left; }
+        .slider-track-width > span.im-label-content { left: auto; right: 0; transform: none; text-align: right; }
+      }
+      /* Start popup: same card as the Lesson 2 popups (Explore vs Exploit,
+         Control): 500px wide, warm orange card, same heading, text and
+         button. lab.css sets max-width:100%, so the width is set here. */
+      body.lab-page .start-card {
+        width: min(92vw, 500px);
+        max-width: min(92vw, 500px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        margin: 0 16px;
+        padding: 24px 28px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #fff7ed, #fffbeb);
+        border: 2px solid #fdba74;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        text-align: center;
+      }
+      body.lab-page .start-card h2 {
+        color: #9a3412;
+        font-size: 1.5rem;
+        line-height: 1.25;
+        margin: 0 0 12px;
+        font-weight: 900;
+      }
+      body.lab-page .start-card p {
+        color: #475569;
+        font-weight: 700;
+        line-height: 1.45;
+        margin: 0 0 14px;
+        font-size: 1.05rem;
+      }
+      body.lab-page .start-card .mission-steps {
+        font-size: 1.02rem;
+        line-height: 1.5;
+        margin: 0 0 14px;
+      }
+      body.lab-page .start-card .modal-maps { gap: 10px; margin: -2px -6px 14px; }
+      body.lab-page .start-card .modal-map svg { width: 145px; height: 145px; }
+      body.lab-page .start-card .modal-map .who .name { font-size: 0.8125rem; }
+      body.lab-page .start-btn {
+        margin-top: 10px;
+        background: #f97316;
+        border-radius: 12px;
+        font-size: 1.1rem;
+        padding: 12px 36px;
+        box-shadow: 0 5px 14px rgba(249, 115, 22, 0.3);
+      }
+      /* Score row on each card: the "How is the score calculated?" button
+         wraps under the score instead of spilling out of the card. */
+      .m-score-box {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 4px;
+      }
+      .m-score-box .m-score-text { white-space: normal; text-align: center; }
+      .m-score-text .from-label { margin: 0 2px 0 0; vertical-align: middle; }
+      .m-score-help-btn { white-space: normal; text-align: left; }
+      .m-score-help-btn br { display: none; }
+
+      /* Taller tag chart (and the history list beside it) so the scale
+         reads one step per video. */
+      .chart-wrap,
+      .history-list { height: clamp(140px, 17vh, 190px); }
+      @media (max-height: 800px) and (min-width: 761px) {
+        .chart-wrap,
+        .history-list { height: 130px; }
+      }
+
+      /* Mission steps under the cards (same box as Lesson 2 Explore page) */
+      .mission-panel {
+        width: 100%;
+        max-width: 1200px;
+        flex-shrink: 0;
+        margin: 4px auto 0;
+        background: #fff7ed;
+        border: 2px solid #fdba74;
+        border-radius: 12px;
+        padding: 8px 14px;
+        text-align: left;
+      }
+      .ms-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+        margin-bottom: 6px;
+      }
+      .ms-title { font-size: 1.05rem; font-weight: 900; color: #9a3412; }
+      .ms-goal { font-size: var(--lab-text-sm); font-weight: 800; color: #9a3412; }
+      .ms-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: column;
+        grid-template-rows: repeat(2, auto);
+        gap: 4px 14px;
+      }
+      .ms-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: var(--lab-text-sm);
+        line-height: 1.3;
+        color: #334155;
+        padding: 3px 6px;
+        border-radius: 8px;
+      }
+      .ms-check {
+        flex: 0 0 22px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #cbd5e1;
+        background: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 900;
+        color: #fff;
+      }
+      .ms-list li.done .ms-check { background: #22a447; border-color: #22a447; }
+      .ms-list li.done .ms-check::after { content: "\2713"; }
+      .ms-list li.done { color: #64748b; }
+      .ms-list li.current { background: #ffedd5; color: #7c2d12; font-weight: 700; }
+      .ms-list li.current .ms-check { border-color: #f97316; }
+      .ms-content { color: #15803d; }
+      .ms-collab { color: #a21caf; }
+      @media (max-width: 700px) {
+        .ms-list { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+      }
+      /* As a flex box this line trimmed the spaces around bold words
+         ("LikeorDislike"); as a block it keeps them. */
+      .mission-line { display: block; text-align: center; }
+      .ms-goal.done { color: #15803d; }
+      .score-pop .pop-note {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #64748b;
+      }
+      /* ── Fit a normal desktop/laptop window without a page scroll bar ── */
+      @media (min-width: 1001px) {
+        /* Side cards: the likes list sits beside the map, under the avatar,
+           instead of under the map. */
+        .gc-sidebar .nb-card {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          column-gap: 8px;
+          align-items: center;
+        }
+        .gc-sidebar .nb-top { display: contents; }
+        .gc-sidebar .nb-who { grid-column: 1; grid-row: 1; }
+        .gc-sidebar .nb-map { grid-column: 2; grid-row: 1 / span 3; }
+        .gc-sidebar .map-hint { grid-column: 1; grid-row: 3; text-align: center; }
+        .gc-sidebar .nb-tastes { grid-column: 1; grid-row: 2; margin-top: 2px; }
+      }
+      @media (min-width: 1001px) and (max-height: 1050px) {
+        .chart-wrap,
+        .history-list { height: clamp(104px, 15vh, 150px); }
+        .m-card-video {
+          height: clamp(56px, 8.5vh, 84px);
+          min-height: clamp(56px, 8.5vh, 84px);
+          max-height: clamp(56px, 8.5vh, 84px);
+        }
+        .ms-list {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-rows: none;
+          grid-auto-flow: row;
+        }
+        .mission-panel { padding: 6px 12px; }
+        .ms-head { margin-bottom: 4px; }
+        .nb-map {
+          width: clamp(96px, 15vh, 160px);
+          height: clamp(96px, 15vh, 160px);
+        }
+      }
+      @media (min-width: 1001px) and (max-height: 860px) {
+        h1.page-title, h1 { margin-bottom: 4px; }
+        .panel-black { padding: 6px 12px; margin-bottom: 6px; }
+        .insight {
+          margin-top: 6px;
+          min-height: 0;
+          padding: 4px 10px;
+          font-size: 0.875rem;
+        }
+        .slider-area { margin-top: 4px; }
+        .m-card { padding: 4px 6px; }
+        .m-card-header { margin-bottom: 4px; }
+        .m-card-title { margin-top: 4px; }
+        .m-score-box { margin-bottom: 4px; padding: 3px 6px; }
+        .m-score-box .m-score-text br { display: none; }
+        .gc-sidebar { padding: 8px; gap: 6px; }
+        .gc-sidebar .nb-card { padding: 6px 8px; }
+        .nb-av { width: 40px; height: 40px; }
+      }
+      /* Readable score-help label (was 8-9px) */
+      .m-score-help-btn { font-size: 0.8125rem; }
+      @media (min-width: 1001px) and (max-height: 1050px) {
+        .chart-wrap,
+        .history-list { height: clamp(84px, 13vh, 140px); }
+      }
+      @media (min-width: 1001px) and (max-height: 860px) {
+        /* Short laptop windows: the score help becomes just the red "?"
+           next to the score (same popup), and the mix line is one row. */
+        .m-score-box { flex-wrap: nowrap; justify-content: space-between; }
+        .m-score-help-btn .m-help-label { display: none; }
+        .m-card-video {
+          height: 52px;
+          min-height: 52px;
+          max-height: 52px;
+        }
+        .insight { font-size: 0.8125rem; line-height: 1.25; }
+        .chart-col strong { font-size: 0.875rem; }
+      }
+      @media (min-width: 1001px) and (max-height: 1100px) {
+        .m-score-box { flex-wrap: nowrap; justify-content: space-between; }
+        .m-score-box .m-score-text br { display: none; }
+        .m-score-help-btn .m-help-label { display: none; }
+        .m-help-icon { width: 20px; height: 20px; flex-basis: 20px; font-size: 0.8125rem; }
+      }
+      @media (min-width: 1001px) and (max-height: 1000px) {
+        .chart-wrap,
+        .history-list { height: clamp(80px, 11vh, 130px); }
+        .m-card-video {
+          height: clamp(52px, 7.5vh, 84px);
+          min-height: clamp(52px, 7.5vh, 84px);
+          max-height: clamp(52px, 7.5vh, 84px);
+        }
+      }
+      /* Tall windows: bigger chart and card videos so the page is filled */
+      @media (min-width: 1001px) and (min-height: 1001px) {
+        .chart-wrap,
+        .history-list { height: clamp(140px, 15vh, 180px); }
+        .m-card-video {
+          height: clamp(96px, 10vh, 130px);
+          min-height: clamp(96px, 10vh, 130px);
+          max-height: clamp(96px, 10vh, 130px);
+        }
+        /* the side maps grow to fill their column */
+        .nb-map { width: clamp(150px, 18vh, 200px); height: clamp(150px, 18vh, 200px); }
+        /* a little wider so the likes beside the big map do not wrap */
+        .gc-sidebar { gap: 12px; width: clamp(330px, 28vw, 380px); }
+      }
+      @media (min-width: 1001px) and (max-height: 860px) {
+        /* The slider labels already show the mix, so the long sentence
+           under the slider is left out on short windows. */
+        .panel-black .insight { display: none; }
+        .mission-panel { padding: 4px 10px; }
+        .ms-list li { padding: 2px 4px; }
+      }
+      @media (min-width: 1001px) and (max-height: 700px) {
+        .chart-col strong { display: none; }
+        .m-card-video { height: 44px; min-height: 44px; max-height: 44px; }
+        .nb-map { width: 104px; height: 104px; }
+      }
+      /* Recommend New Videos sits clear of the slider's "3 Collabs" label */
+      .slider-area .gen-btn { margin-left: 64px; }
+
+      /* Ocean cards flash like the food cards in Lesson 2: the card glows in
+         its own colour (purple for Collaborative) and its Like button
+         pulses yellow, until Mary has liked 3 ocean videos. */
+      .m-card.ocean-target {
+        animation: oceanCardGlow 0.9s ease-in-out infinite alternate;
+        position: relative;
+        z-index: 1;
+      }
+      .m-card.ocean-target .m-rate-btn:not(.dislike) {
+        animation: oceanLikeGlow 0.9s ease-in-out infinite alternate;
+        position: relative;
+        z-index: 1;
+      }
+      @keyframes oceanCardGlow {
+        from { box-shadow: 0 0 0 0 rgba(192, 132, 252, 0), 0 4px 14px rgba(0, 0, 0, 0.08); }
+        to   { box-shadow: 0 0 0 5px #d8b4fe, 0 0 26px 8px rgba(168, 85, 247, 0.65); }
+      }
+      @keyframes oceanLikeGlow {
+        from { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); transform: scale(1); }
+        to   { box-shadow: 0 0 0 4px #fde047, 0 0 16px 4px rgba(250, 204, 21, 0.9); transform: scale(1.06); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .m-card.ocean-target,
+        .m-card.ocean-target .m-rate-btn { animation: none; }
+        .m-card.ocean-target { box-shadow: 0 0 0 5px #d8b4fe; }
+        .m-card.ocean-target .m-rate-btn:not(.dislike) { box-shadow: 0 0 0 4px #fde047; }
+      }
+
+      /* Short laptop windows (about 720px tall): a little tighter still */
+      @media (min-width: 1001px) and (max-height: 760px) {
+        h1 { margin-bottom: 2px; }
+        .m-card-video { height: 42px; min-height: 42px; max-height: 42px; }
+        .chart-wrap, .history-list { height: 72px; }
+        .nb-map { width: 100px; height: 100px; }
+        .map-hint { margin-top: 0; }
+        .gc-sidebar { gap: 4px; }
+        .nb-tastes .t { line-height: 1.2; }
+        .gc-sidebar .nb-card { padding: 4px 6px; }
+        .nb-av { width: 34px; height: 34px; }
+        .mission-panel .ms-head { margin-bottom: 2px; }
+      }
+      /* Every like in the side cards is green (same colour as liked regions
+         on the maps); only "Not ..." dislikes are red. */
+      .nb-tastes .t.shared,
+      .nb-tastes .t.own,
+      .nb-tastes .t.funny { color: #2e9b3f; }
+    </style>
+    {% include '_lab_styles.html' %}
+    <style>
+      /* ===== Same frame as the Lesson 2 Explore/Exploit page =====
+         Main column: dark panel (history + chart + slider) and the cards.
+         Right column: Mary, Leo and Ava. On laptop/desktop the page is one
+         window tall. fitLayout() (script below) sizes the videos 16:9 and
+         shortens them only if needed; the history + chart row takes the
+         height that is left, so there is no empty band anywhere. */
+      html body.guided-collab.lab-guided > .gc-layout {
+        align-items: stretch;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0 auto;
+      }
+      html body.guided-collab.lab-guided .gc-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1vh, 12px);
+      }
+      html body.guided-collab.lab-guided .panel-black {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      html body.guided-collab.lab-guided .charts-row {
+        flex: 1 1 auto;
+        min-height: 90px;
+        display: grid;
+        grid-template-columns: minmax(210px, 0.85fr) minmax(0, 2.15fr);
+        gap: 10px;
+        height: auto;
+        margin: 0;
+      }
+      html body.guided-collab.lab-guided .chart-col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        height: auto;
+        max-height: none;
+        width: auto;
+        flex: none;
+      }
+      html body.guided-collab.lab-guided .chart-col > strong { flex: 0 0 auto; }
+      html body.guided-collab.lab-guided .history-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
+        max-height: none;
+        overflow-y: auto;
+      }
+      html body.guided-collab.lab-guided .chart-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+      html body.guided-collab.lab-guided .chart-wrap {
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        position: relative;
+      }
+      html body.guided-collab.lab-guided .slider-area,
+      html body.guided-collab.lab-guided .im-explanation,
+      html body.guided-collab.lab-guided .panel-black > :not(.charts-row) {
+        flex: 0 0 auto;
+      }
+      html body.guided-collab.lab-guided .video-grid {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(8px, 1vw, 14px);
+      }
+      html body.guided-collab.lab-guided .m-card {
+        width: auto;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+      }
+      html body.guided-collab.lab-guided .m-card .m-score-box { margin-top: auto; }
+      html body.guided-collab.lab-guided .m-card-title { min-height: 0; }
+      html body.guided-collab.lab-guided .m-card-tags { min-height: 0; }
+      html body.guided-collab.lab-guided .m-card .m-score-box {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      html body.guided-collab.lab-guided .m-card .m-score-text {
+        font-size: 0.8125rem;
+        white-space: nowrap;
+        text-align: left;
+      }
+      html body.guided-collab.lab-guided .m-card .m-help-label { display: none; }
+      html body.guided-collab.lab-guided .panel-black .insight {
+        display: block;
+        margin: 0;
+        padding: 6px 12px;
+        font-size: clamp(0.8125rem, 1.6vh, 0.95rem);
+        line-height: 1.3;
+      }
+      html body.guided-collab.lab-guided .m-card-video {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        flex: 0 0 auto;
+        min-height: 0;
+        max-height: none;
+        object-fit: cover;
+      }
+
+      /* Right column: the three people share the full height. */
+      html body.guided-collab.lab-guided .gc-sidebar {
+        align-self: stretch;
+        min-height: 0;
+      }
+      @media (min-width: 1001px) {
+        html body.guided-collab.lab-guided .gc-sidebar .nb-card {
+          flex: 1 1 auto;
+        }
+        html body.guided-collab.lab-guided .gc-sidebar .nb-map {
+          width: clamp(96px, 17vh, 220px);
+          height: clamp(96px, 17vh, 220px);
+        }
+      }
+
+      html body.guided-collab.lab-guided > .mission-panel {
+        margin-top: clamp(6px, 1vh, 12px);
+        flex: 0 0 auto;
+      }
+      @media (min-width: 901px) and (min-height: 651px) {
+        html body.guided-collab.lab-guided {
+          height: 100vh;
+          height: 100dvh;
+          min-height: 0;
+          overflow: hidden;
+        }
+      }
+      @media (max-width: 900px) {
+        html body.guided-collab.lab-guided .charts-row { grid-template-columns: 1fr; min-height: 0; }
+        html body.guided-collab.lab-guided .history-list { max-height: 180px; }
+        html body.guided-collab.lab-guided .chart-scroll { height: 200px; flex: 0 0 auto; }
+      }
+      @media (max-width: 600px) {
+        html body.guided-collab.lab-guided .video-grid { grid-template-columns: 1fr; }
+      }
+      /* Interaction history: the video picture is a real thumbnail (16:9,
+         about 45% of the row) with the title beside it, and the tags on
+         their own line underneath, so the picture is not tiny next to big
+         text. */
+      html body.guided-collab.lab-guided .history-item {
+        display: grid;
+        grid-template-columns: minmax(70px, 45%) minmax(0, 1fr);
+        column-gap: 8px;
+        row-gap: 4px;
+        align-items: center;
+      }
+      html body.guided-collab.lab-guided .history-video-thumb {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        border-radius: 5px;
+        grid-column: 1;
+        grid-row: 1;
+      }
+      html body.guided-collab.lab-guided .history-text { display: contents; }
+      html body.guided-collab.lab-guided .history-tags {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-top: 0;
+        gap: 3px;
+      }
+
+      /* "Watch Mary's map" note above her map */
+      .map-watch {
+        font-size: 0.875rem;
+        font-weight: 800;
+        color: #9a3412;
+        background: #fff7ed;
+        border: 1px dashed #fdba74;
+        border-radius: 8px;
+        padding: 3px 8px;
+        text-align: center;
+        margin-bottom: 4px;
+      }
+      @media (min-width: 1001px) {
+        .gc-sidebar .mary-card .map-watch { grid-column: 1 / span 2; grid-row: 1; }
+        .gc-sidebar .mary-card .nb-who { grid-row: 2; }
+        .gc-sidebar .mary-card .nb-map { grid-row: 2 / span 3; }
+        .gc-sidebar .mary-card .nb-tastes { grid-row: 3; }
+        .gc-sidebar .mary-card .map-hint { grid-row: 4; }
+      }
+    </style>
+  </head>
+  <body class="lab-page guided-collab lab-guided lab-lesson">
+    {% from '_cards.html' import from_label with context %}
+    <div class="modal-overlay" id="start-modal">
+      <div class="start-card">
+        <h2>Watch the algorithm make a smart guess</h2>
+        <p>
+          Mary likes cats, space and funny videos. So do Leo and Ava: their
+          maps are green in the same places as hers.
+        </p>
+        <div class="modal-maps">
+          {% for who in ['mary', 'leo', 'ava'] %}
+          <div class="modal-map {{ who }}">
+            <div class="who">
+              <img
+                src="{{ url_for('static', filename=who|capitalize ~ '.png') }}"
+                alt="{{ who|capitalize }}"
+              />
+              <span class="name">{{ who|capitalize }}</span>
+            </div>
+            <svg
+              id="modal-map-{{ who }}"
+              viewBox="0 0 520 520"
+              xmlns="http://www.w3.org/2000/svg"
+            ></svg>
+          </div>
+          {% endfor %}
+        </div>
+        <p>
+          In Lesson 2, the algorithm had to <strong>guess at random</strong>
+          to show Mary something new. Now it can be smarter: people who like
+          what Mary likes all love the <strong>ocean</strong>, so it shows her
+          an ocean video <strong>to find out</strong> whether she likes it too.
+          That is <span class="k-collab">Collaborative</span> filtering.
+        </p>
+        <ol class="mission-steps">
+          <li>
+            Slide <strong>left</strong> to
+            <span class="k-content">Content-Based</span>. What does it suggest?
+          </li>
+          <li>
+            Slide <strong>right</strong> to
+            <span class="k-collab">Collaborative</span>. What is different?
+          </li>
+          <li>
+            <strong>Like 3 ocean videos</strong> to tell it the guess was
+            right. That unlocks Next.
+          </li>
+          <li>
+            Watch <strong>Mary's map</strong>. A good guess gives her a whole
+            new interest.
+          </li>
+        </ol>
+        <button type="button" class="start-btn" id="start-btn">
+          Start Mission
+        </button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var KEY = "guided-collab-modal-dismissed";
+        var here = location.pathname;
+        var cameFromElsewhere = true;
+        try {
+          cameFromElsewhere =
+            !document.referrer || new URL(document.referrer).pathname !== here;
+        } catch (e) {}
+        if (cameFromElsewhere) sessionStorage.removeItem(KEY);
+        else if (sessionStorage.getItem(KEY) === "1")
+          document.getElementById("start-modal").classList.add("hidden");
+      })();
+      document.addEventListener("DOMContentLoaded", function () {
+        var b = document.getElementById("start-btn");
+        if (!b) return;
+        b.addEventListener("click", function () {
+          document.getElementById("start-modal").classList.add("hidden");
+          sessionStorage.setItem("guided-collab-modal-dismissed", "1");
+        });
+      });
+    </script>
+
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 3</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title">Should We Use What Other People Like?</h1>
+
+    <div class="gc-layout">
+      <!-- MAIN COLUMN -->
+      <div class="gc-main">
+        <div class="panel-black">
+          <div class="charts-row">
+            <div class="chart-col history-col">
+              <strong>Mary's Interaction History</strong>
+              <div class="history-list" id="history-box">
+                {% for entry in interaction_log %}
+                <div
+                  class="history-item {{ 'dislike' if entry.type == 'dislike' else '' }}"
+                >
+                  <video
+                    src="{{ url_for('static', filename=entry.video_path) }}"
+                    class="history-video-thumb"
+                    muted
+                    autoplay
+                    loop
+                    playsinline
+                  ></video>
+                  <div class="history-text">
+                    {{ '&#128077;'|safe if entry.type == 'like' else
+                    '&#128078;'|safe }} {{ entry.title }}
+                    <div class="history-tags">
+                      {% for tag in entry.tags %}<span class="history-tag-badge"
+                        >{{ tag }}</span
+                      >{% endfor %}
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="chart-col tags">
+              <strong>Mary's Profile (Likes &amp; Dislikes by Tag)</strong>
+              <div class="chart-scroll">
+                <div class="chart-wrap" id="chart-wrap">
+                  <canvas id="tagChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-area">
+            <div class="slider-column">
+              <!-- Top Labels aligned perfectly with thumb centers -->
+              <div class="slider-track-width top-labels">
+                <span class="im-label-collab">More Content-Based &larr;</span>
+                <span class="im-label-content">&rarr; More Collaborative</span>
+              </div>
+
+              <!-- Map backend mix (0-100) directly to visual steps (0=Left, 3=Right) -->
+              {% set n_collab = 3 if mix >= 70 else (2 if mix >= 50 else (1 if
+              mix >= 30 else 0)) %} {% set mapped_mix = n_collab %}
+              <input
+                type="range"
+                id="mix-slider"
+                min="0"
+                max="3"
+                step="1"
+                value="{{ mapped_mix }}"
+              />
+
+              <!-- Stacked Ticks showing EXACTLY what the numbers mean -->
+              <div class="slider-track-width slider-ticks" id="slider-ticks">
+                <span>
+                  <div class="tick-collab">0 Collab</div>
+                  <div class="tick-content">3 Content</div>
+                </span>
+                <span>
+                  <div class="tick-collab">1 Collab</div>
+                  <div class="tick-content">2 Content</div>
+                </span>
+                <span>
+                  <div class="tick-collab">2 Collab</div>
+                  <div class="tick-content">1 Content</div>
+                </span>
+                <span>
+                  <div class="tick-collab">3 Collab</div>
+                  <div class="tick-content">0 Content</div>
+                </span>
+              </div>
+            </div>
+            <button type="button" class="gen-btn" id="gen-btn">
+              Recommend New Videos
+            </button>
+          </div>
+
+          {% if mix >= 70 %}
+          <div class="insight collab">
+            Purely Collaborative → all 3 videos come from people with similar
+            taste (Leo &amp; Ava), not from Mary's own tags.
+          </div>
+          {% elif mix >= 50 %}
+          <div class="insight mid-collab">
+            Mostly Collaborative → 2 videos come from people with similar
+            taste, and 1 comes from Mary's own tags.
+          </div>
+          {% elif mix >= 30 %}
+          <div class="insight mid-content">
+            Mostly Content-Based → 2 videos come from Mary's own tags, and 1
+            comes from someone with similar taste.
+          </div>
+          {% else %}
+          <div class="insight content">
+            Purely Content-Based → all 3 videos come from Mary's own tags,
+            none from other people.
+          </div>
+          {% endif %}
+
+        </div>
+
+        <div class="video-grid">
+          {# Collaborative cards first (left), then Content-Based - matches the
+          slider above: Collaborative on the left, Content-Based on the right #}
+          {% set ordered_picks = (picks | selectattr('is_collab') | list) +
+          (picks | rejectattr('is_collab') | list) %} {% for item in
+          ordered_picks %}
+          {# whole numbers without ".0" (12.0 -> 12); 47.5 stays 47.5 #}
+          {% set sc = item.score | int if item.score == item.score | int else
+          item.score %}
+          <div class="m-card {{ 'collab' if item.is_collab else 'content' }}{{ ' ocean-target' if item.ocean_target else '' }}">
+            <div class="m-card-header">
+              {{ 'COLLABORATIVE' if item.is_collab else 'CONTENT-BASED' }}
+            </div>
+
+            <video
+              class="m-card-video"
+              src="{{ url_for('static', filename=item.video.filename) }}"
+              muted
+              autoplay
+              loop
+              playsinline
+            ></video>
+            <div class="m-card-title">{{ item.video.title }}</div>
+            <div class="m-card-tags">
+              {% if item.tags_ev %} {% for ev in item.tags_ev %}
+              <span class="mtag t-{{ ev.cls }} lvl-{{ ev.level }}"
+                >{{ ev.tag }}</span
+              >
+              {% endfor %} {% else %} {% for tag in item.video.tags %}
+              <span class="mtag basic">{{ tag }}</span>
+              {% endfor %} {% endif %}
+            </div>
+
+            {% if item.is_collab %}
+            <div class="m-score-box">
+              <span class="m-score-text">
+                {% if item.neighbor_names %}{# Who caused it, on the card
+                itself: the same "from ..." label as Exploration Page 5. #}
+                {{ from_label(item.neighbor_names) }} <span class="sc-part">Score:
+                <span class="m-score-num">{{ sc }}</span></span> {% else %}
+                People Like You! <br />Score:
+                <span class="m-score-num">{{ sc }}</span>
+                {% endif %}
+              </span>
+              {% if item.breakdown_dict %}
+              {# Collaborative score: +1 for every similar person who liked it. #}
+              <div class="score-help-wrap">
+                <button
+                  type="button"
+                  class="m-score-help-btn"
+                  aria-label="How is the score calculated?"
+                  aria-expanded="false"
+                  onclick="togglePop(this)"
+                >
+                  <span class="m-help-icon" aria-hidden="true">?</span>
+                  <span class="m-help-label">How is the score calculated?</span>
+                </button>
+                <div class="score-pop collab">
+                  <span class="pop-close" onclick="closePop(this)"
+                    >&times;</span
+                  >
+                  <div class="pop-title">Score Breakdown:</div>
+                  <div class="pop-explanation">
+                    {% set ppl = item.breakdown_dict.people %}
+                    {% if ppl %}
+                    {% set names = ppl | map(attribute='name') | list %}
+                    {% if names|length > 1 %}
+                    <strong>{{ names | join(' and ') }}</strong> have taste
+                    like Mary's and liked this video. Each of them adds the
+                    number of <strong>{{ ppl[0].topic }}</strong> videos they
+                    liked.
+                    {% else %}
+                    <strong>{{ names[0] }}</strong> has taste like Mary's and
+                    liked this video, so the score is the number of
+                    <strong>{{ ppl[0].topic }}</strong> videos
+                    {{ names[0] }} liked.
+                    {% endif %}
+                    {% else %}
+                    Nobody with taste like Mary's has liked 3 or more videos
+                    of this topic yet.
+                    {% endif %}
+                    <span class="pop-note">At least 3 are needed: one video does
+                    not show someone likes a topic.</span>
+                  </div>
+                  <ul>
+                    {% for person in item.breakdown_dict.people %}
+                    <li>
+                      <strong style="color: #22c55e">+{{ person.count }} pts</strong>
+                      — <strong>{{ person.name }}</strong> liked
+                      {{ person.count }} {{ person.topic }} videos
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  <div class="pop-total">Total = {{ sc }}</div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            {% else %}
+            <div class="m-score-box">
+              <span class="m-score-text"
+                >Based on Mary's tags &middot; Score:
+                <span class="m-score-num">{{ sc }}</span></span
+              >
+              {% if item.breakdown_dict and item.breakdown_dict.content_details
+              %}
+              <div class="score-help-wrap">
+                <button
+                  type="button"
+                  class="m-score-help-btn"
+                  aria-label="How is the score calculated?"
+                  aria-expanded="false"
+                  onclick="togglePop(this)"
+                >
+                  <span class="m-help-icon" aria-hidden="true">?</span>
+                  <span class="m-help-label">How is the score calculated?</span>
+                </button>
+                <div class="score-pop content">
+                  <span class="pop-close" onclick="closePop(this)"
+                    >&times;</span
+                  >
+                  <div class="pop-title">Score Breakdown:</div>
+                  <ul>
+                    {% for b in item.breakdown_dict.content_details %}
+                    <li>
+                      <strong
+                        style="color:{{ '#ef4444' if b.points < 0 else '#22c55e' }};"
+                      >
+                        {{ '+' if b.points > 0 else '' }}{{ b.points }} pts
+                      </strong>
+                      — Mary {{ 'disliked' if b.points < 0 else 'liked' }}
+                      <strong>{{ b.family | capitalize }}</strong>
+                      <span style="color: #999; font-size: 0.85em"
+                        >({{ b.found_tags | join(', ') }})</span
+                      >
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  <div class="pop-total">Total = {{ sc }}</div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="m-btn-row">
+              <form method="get" action="{{ url_for('guided_collab') }}">
+                <input type="hidden" name="vote" value="like" />
+                <input type="hidden" name="user_id" value="{{ user_id }}" />
+                <input type="hidden" name="mode" value="{{ mode }}" />
+                <input
+                  type="hidden"
+                  name="video_id"
+                  value="{{ item.video.id }}"
+                />
+                <input
+                  type="hidden"
+                  name="mix"
+                  class="mix-h"
+                  value="{{ mix }}"
+                />
+                <input
+                  type="hidden"
+                  name="tested_content"
+                  value="{{ '1' if tested_content else '0' }}"
+                />
+                <input
+                  type="hidden"
+                  name="tested_collab"
+                  value="{{ '1' if tested_collab else '0' }}"
+                />
+                {% for h in history %}<input
+                  type="hidden"
+                  name="history"
+                  value="{{ h }}"
+                />{% endfor %} {% for d in dislikes %}<input
+                  type="hidden"
+                  name="dislikes"
+                  value="{{ d }}"
+                />{% endfor %} {% for sid in shown %}<input
+                  type="hidden"
+                  name="shown"
+                  value="{{ sid }}"
+                />{% endfor %}
+                <button type="submit" class="m-rate-btn">&#128077; Like</button>
+              </form>
+              <form method="get" action="{{ url_for('guided_collab') }}">
+                <input type="hidden" name="vote" value="dislike" />
+                <input type="hidden" name="user_id" value="{{ user_id }}" />
+                <input type="hidden" name="mode" value="{{ mode }}" />
+                <input
+                  type="hidden"
+                  name="video_id"
+                  value="{{ item.video.id }}"
+                />
+                <input
+                  type="hidden"
+                  name="mix"
+                  class="mix-h"
+                  value="{{ mix }}"
+                />
+                <input
+                  type="hidden"
+                  name="tested_content"
+                  value="{{ '1' if tested_content else '0' }}"
+                />
+                <input
+                  type="hidden"
+                  name="tested_collab"
+                  value="{{ '1' if tested_collab else '0' }}"
+                />
+                {% for h in history %}<input
+                  type="hidden"
+                  name="history"
+                  value="{{ h }}"
+                />{% endfor %} {% for d in dislikes %}<input
+                  type="hidden"
+                  name="dislikes"
+                  value="{{ d }}"
+                />{% endfor %} {% for sid in shown %}<input
+                  type="hidden"
+                  name="shown"
+                  value="{{ sid }}"
+                />{% endfor %}
+                <button type="submit" class="m-rate-btn dislike">
+                  &#128078; Dislike
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+
+      <!-- CORNER SIDEBAR: neighbors -->
+      <aside class="gc-sidebar">
+        <div class="nb-card mary-card">
+          {# A note, not a mission step: watching is not something to tick off. #}
+          <div class="map-watch">Watch Mary's map: a good guess gives her a whole new interest.</div>
+          <div class="nb-top">
+            <div class="nb-who">
+              <img
+                class="nb-av"
+                src="{{ url_for('static', filename='Mary.png') }}"
+                alt="Mary"
+              />
+              <span class="nb-badge mary">Mary</span>
+            </div>
+            <div class="nb-map">
+              <svg
+                id="map-mary"
+                viewBox="0 0 520 520"
+                xmlns="http://www.w3.org/2000/svg"
+              ></svg>
+            </div>
+          </div>
+          <div class="map-hint">Her map updates when you Like or Dislike!</div>
+          <div class="nb-tastes">
+            <div class="t shared">Cat videos</div>
+            <div class="t shared">Space videos</div>
+            <div class="t funny">Funny videos</div>
+            <div class="t no">Not dog videos</div>
+          </div>
+        </div>
+
+        <div class="nb-card">
+          <div class="nb-top">
+            <div class="nb-who">
+              <img
+                class="nb-av"
+                src="{{ url_for('static', filename='Leo.png') }}"
+                alt="Leo"
+              />
+              <span class="nb-badge leo">Leo</span>
+            </div>
+            <div class="nb-map">
+              <svg
+                id="map-leo"
+                viewBox="0 0 520 520"
+                xmlns="http://www.w3.org/2000/svg"
+              ></svg>
+            </div>
+          </div>
+          <div class="nb-tastes">
+            <div class="t shared">Cat videos</div>
+            <div class="t shared">Space videos</div>
+            <div class="t own">Ocean videos</div>
+            <div class="t own">Food videos</div>
+          </div>
+        </div>
+
+        <div class="nb-card">
+          <div class="nb-top">
+            <div class="nb-who">
+              <img
+                class="nb-av"
+                src="{{ url_for('static', filename='Ava.png') }}"
+                alt="Ava"
+              />
+              <span class="nb-badge ava">Ava</span>
+            </div>
+            <div class="nb-map">
+              <svg
+                id="map-ava"
+                viewBox="0 0 520 520"
+                xmlns="http://www.w3.org/2000/svg"
+              ></svg>
+            </div>
+          </div>
+          <div class="nb-tastes">
+            <div class="t shared">Cat videos</div>
+            <div class="t shared">Space videos</div>
+            <div class="t own">Ocean videos</div>
+            <div class="t own">Volcano videos</div>
+            <div class="t no">Not sports videos</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    {# Mission steps stay on screen under the cards (they used to be only
+       in the start popup), the same box as the Lesson 2 Explore page.
+       Steps 1-3 stay ticked for this tab once done; step 4 follows
+       Mary's map. #}
+    <div class="mission-panel" id="mission-panel" data-user="{{ user_id }}">
+      <div class="ms-head">
+        <span class="ms-title">Your mission</span>
+        <span class="ms-goal {{ 'done' if ocean_green else '' }}" id="mission-line">
+        {% if ocean_green %} &#10003; The guess paid off &mdash; Mary's
+        Ocean is green now. The algorithm found her a new interest without
+        ever looking at her own tags. {% elif ocean_on_screen %} The
+        algorithm is guessing: people like Mary loved these, so maybe she
+        will too.
+        <strong>Like</strong> or <strong>Dislike</strong> to tell it if it
+        was right. {% else %} Slide to Collaborative and let the algorithm
+        guess what Mary might like, based on people similar to her. {% endif
+        %}
+        </span>
+      </div>
+      <ol class="ms-list">
+        <li data-step="1" data-done="{{ '1' if tested_content else '0' }}">
+          <span class="ms-check" aria-hidden="true"></span>
+          <span>Slide <strong>left</strong> to <strong class="ms-content">Content-Based</strong>. What does it suggest?</span>
+        </li>
+        <li data-step="2" data-done="{{ '1' if tested_collab else '0' }}">
+          <span class="ms-check" aria-hidden="true"></span>
+          <span>Slide <strong>right</strong> to <strong class="ms-collab">Collaborative</strong>. What is different?</span>
+        </li>
+        <li data-step="3" data-done="{{ '1' if ocean_like_count >= ocean_goal else '0' }}">
+          <span class="ms-check" aria-hidden="true"></span>
+          <span><strong>Like {{ ocean_goal }} ocean videos</strong> ({{ [ocean_like_count, ocean_goal]|min }}/{{ ocean_goal }}) to tell it the guess was right.</span>
+        </li>
+      </ol>
+    </div>
+
+    <div class="next-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      {# Next unlocks after both slider ends were tried AND Mary has liked
+         3 ocean videos (ocean is then her new interest), like the 3 food
+         likes in Lesson 2. #}
+      {% if tested_content and tested_collab and ocean_like_count >= ocean_goal %}
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+      {% else %}
+      <span class="lock-hint"
+        >{% if not (tested_content and tested_collab) %}Try Content-Based and Collaborative to unlock Next →{% else %}Like {{ ocean_goal }} ocean videos to unlock Next → ({{ [ocean_like_count, ocean_goal]|min }}/{{ ocean_goal }}){% endif %}</span
+      >
+      <a class="btn-next locked">Next</a>
+      {% endif %}
+    </div>
+
+    <!-- Server-rendered state used for smooth in-place updates -->
+    <script id="page-state" type="application/json">
+      {
+        "userId": {{ user_id | tojson }},
+        "mode": {{ mode | tojson }},
+        "history": {{ history | tojson }},
+        "dislikes": {{ dislikes | tojson }},
+        "shown": {{ shown | tojson }},
+        "testedContent": {{ 'true' if tested_content else 'false' }},
+        "testedCollab": {{ 'true' if tested_collab else 'false' }},
+        "mix": {{ mix | tojson }},
+        "maryZones": {{ mary_zones | tojson }},
+        "maryAnimals": {{ mary_animals | tojson }},
+        "chartData": {% if chart_data %}{{ chart_data | tojson }}{% else %}null{% endif %}
+      }
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+      // Mission steps: steps 1-2 stay ticked for this tab once done (the
+      // slider can move away again); steps 3-4 follow Mary's likes and map.
+      function updateMissionPanel() {
+        const box = document.getElementById("mission-panel");
+        if (!box) return;
+        const key = "collabMission:" + (box.dataset.user || "anon");
+        let saved = {};
+        try { saved = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) {}
+        const items = [...box.querySelectorAll("li[data-step]")];
+        items.forEach((li) => {
+          const n = li.dataset.step;
+          const sticky = n === "1" || n === "2";
+          const done = li.dataset.done === "1" || (sticky && saved[n]);
+          if (done && sticky) saved[n] = true;
+          li.classList.toggle("done", !!done);
+        });
+        const next = items.find((li) => !li.classList.contains("done"));
+        if (next) next.classList.add("current");
+        try { sessionStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+      }
+      updateMissionPanel();
+
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      // ── Sidebar mini profile maps ──
+      const MAP_ZONES = NatureGroup.MAP_ZONES;
+
+      const MFILL = {
+        like: "#bbf7d0",
+        dislike: "#fecaca",
+        mixed: "#fef9c3",
+        unknown: "#ffffff",
+      };
+      const MBORDER = {
+        like: "#86efac",
+        dislike: "#fca5a5",
+        mixed: "#fde68a",
+        unknown: "#cbd5e1",
+      };
+      const MTEXT = {
+        like: "#15803d",
+        dislike: "#dc2626",
+        mixed: "#854d0e",
+        unknown: "#64748b",
+      };
+
+      const guidedCollabUrl = "{{ url_for('guided_collab') }}";
+      let currentState = readPageState();
+      let tagChartInstance = null;
+      let pageUpdating = false;
+
+      function readPageState(root = document) {
+        const el = root.querySelector("#page-state");
+        if (!el) return null;
+        return JSON.parse(el.textContent);
+      }
+
+      function buildPeople(state) {
+        const maryStatus = {};
+        (state.maryZones || []).forEach((z) => {
+          maryStatus[z.name] = z.status;
+        });
+
+        const maryAnimals = state.maryAnimals || {};
+        // Ocean / Volcano are circles inside Nature now; the server sends
+        // their colours alongside Cats and Dogs.
+        maryStatus.Ocean = (maryAnimals.ocean || {}).status;
+        maryStatus.Volcano = (maryAnimals.volcano || {}).status;
+        if (
+          maryStatus.Animals === "unknown" &&
+          maryAnimals.cats &&
+          maryAnimals.dogs &&
+          maryAnimals.cats.status !== maryAnimals.dogs.status &&
+          maryAnimals.cats.status !== "unknown" &&
+          maryAnimals.dogs.status !== "unknown"
+        ) {
+          maryStatus.Animals = "mixed";
+        }
+
+        return {
+          "map-mary": {
+            zones: maryStatus,
+            cats: (maryAnimals.cats || {}).status || "unknown",
+            dogs: (maryAnimals.dogs || {}).status || "unknown",
+          },
+          "map-leo": {
+            zones: { Space: "like", Animals: "like", Ocean: "like", Food: "like" },
+            cats: "like",
+            dogs: null,
+          },
+          "map-ava": {
+            zones: {
+              Space: "like",
+              Animals: "like",
+              Ocean: "like",
+              Volcano: "like",
+              Sports: "dislike",
+            },
+            cats: "like",
+            dogs: null,
+          },
+        };
+      }
+
+      // opts.big: the copy inside the start popup is drawn small on screen,
+      // so its words and circles are drawn larger.
+      function renderSidebarMap(svgId, person, opts) {
+        const o = opts || {};
+        const NAME_FS = o.big ? 46 : 32;
+        const SUB_FS = o.big ? 40 : 24;
+        const CIRCLE_R = o.big ? 66 : 52;
+        const svg = d3.select("#" + svgId);
+        if (svg.empty()) return;
+
+        svg.selectAll("*").remove();
+        const delaunay = d3.Delaunay.from(MAP_ZONES.map((g) => [g.x, g.y]));
+        const voronoi = delaunay.voronoi([0, 0, 520, 520]);
+
+        MAP_ZONES.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+
+          const cx = d3.mean(cell, (p) => p[0]);
+          const cy = d3.mean(cell, (p) => p[1]);
+          const status = g.name === "Nature"
+            ? NatureGroup.natureStatus(person.zones)
+            : person.zones[g.name] || "unknown";
+
+          svg
+            .append("path")
+            .attr("d", "M" + cell.map((p) => p.join(",")).join("L") + "Z")
+            .attr("fill", MFILL[status])
+            .attr("stroke", "#cbd5e1")
+            .attr("stroke-width", 3);
+
+          // Nature holds Ocean + Volcano as circles (like Cats/Dogs in Animals)
+          if (g.name === "Nature") {
+            NatureGroup.draw(svg, cell, {
+              subs: NatureGroup.SUBS.map((n) => ({ name: n, status: person.zones[n] || "unknown" })),
+              nameSize: NAME_FS, subSize: SUB_FS, radius: CIRCLE_R, strokeWidth: 3,
+              nameColor: MTEXT[status], fill: MFILL, stroke: MBORDER, text: MTEXT,
+            });
+            return;
+          }
+
+          // Animals: name at the top of the cell (same dark colour on every
+          // map, like the Collaborative Filtering page), Cats / Dogs inside.
+          if (g.name === "Animals") {
+            const subs = [];
+            if (person.cats && person.cats !== "unknown")
+              subs.push({ name: "Cats", status: person.cats, r: CIRCLE_R });
+            if (person.dogs && person.dogs !== "unknown")
+              subs.push({ name: "Dogs", status: person.dogs, r: CIRCLE_R * 0.85 });
+            const L = NatureGroup.layout(cell, {
+              radii: subs.map((x) => x.r),
+              labelH: NAME_FS,
+              labelW: NAME_FS * 0.62 * 7 + 8,
+            });
+            svg
+              .append("text")
+              .attr("x", L.label.x)
+              .attr("y", L.label.y)
+              .attr("text-anchor", "middle")
+              .attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", NAME_FS)
+              .attr("font-weight", "900")
+              .attr("fill", "#1e293b")
+              .text("Animals");
+            subs.forEach((x, k) => {
+              const sp = L.spots[k];
+              if (sp) drawSideCircle(svg, sp.x, sp.y, sp.r, x.name, x.status, SUB_FS);
+            });
+            return;
+          }
+
+          svg
+            .append("text")
+            .attr("x", cx)
+            .attr("y", cy)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", NAME_FS)
+            .attr("font-weight", "900")
+            .attr("fill", MTEXT[status])
+            .text(g.name);
+        });
+      }
+
+      function drawSideCircle(svg, cx, cy, r, label, status, fs) {
+        svg
+          .append("circle")
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", r)
+          .attr("fill", MFILL[status])
+          .attr("stroke", MBORDER[status])
+          .attr("stroke-width", 3);
+
+        svg
+          .append("text")
+          .attr("x", cx)
+          .attr("y", cy)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", Math.min(fs || 26, (r * 1.75) / (0.62 * label.length)).toFixed(1))
+          .attr("font-weight", "900")
+          .attr("fill", MTEXT[status])
+          .text(label);
+      }
+
+      function renderAllSidebarMaps(state) {
+        const people = buildPeople(state);
+        Object.entries(people).forEach(([id, person]) => {
+          renderSidebarMap(id, person);
+          // the same map again inside the start modal
+          renderSidebarMap("modal-" + id, person, { big: true });
+        });
+      }
+
+      function paintSlider(slider, value) {
+        const pct = (value / 3) * 100;
+        slider.style.background =
+          `linear-gradient(to right, #c084fc ${pct}%, #4ade80 ${pct}%)`;
+      }
+
+      function updateReadout(value) {
+        document.querySelectorAll("#slider-ticks span").forEach((s, idx) => {
+          s.classList.toggle("active", idx === value);
+        });
+      }
+
+      function bindSlider(state) {
+        const slider = document.getElementById("mix-slider");
+        if (!slider) return;
+
+        const mappedServerMix =
+          state.mix >= 70 ? 3 : state.mix >= 50 ? 2 : state.mix >= 30 ? 1 : 0;
+
+        paintSlider(slider, mappedServerMix);
+        updateReadout(mappedServerMix);
+
+        slider.oninput = function () {
+          const value = parseInt(this.value, 10);
+          const mixMap = [0, 33, 66, 100];
+
+          paintSlider(this, value);
+          updateReadout(value);
+          document.querySelectorAll(".mix-h").forEach((input) => {
+            input.value = mixMap[value];
+          });
+        };
+
+        slider.onchange = function () {
+          const value = parseInt(this.value, 10);
+          if (value === mappedServerMix) return;
+
+          const mixMap = [0, 33, 66, 100];
+          const newMix = mixMap[value];
+          const params = new URLSearchParams();
+
+          params.append("user_id", state.userId);
+          params.append("mode", state.mode);
+          params.append("mix", newMix);
+          params.append(
+            "tested_content",
+            state.testedContent || newMix <= 30 ? "1" : "0",
+          );
+          params.append(
+            "tested_collab",
+            state.testedCollab || newMix >= 70 ? "1" : "0",
+          );
+          (state.history || []).forEach((h) => params.append("history", h));
+          (state.dislikes || []).forEach((d) => params.append("dislikes", d));
+
+          softNavigate(guidedCollabUrl + "?" + params.toString());
+        };
+
+        // Recommend New Videos: same mix as the slider, but skip every video
+        // already shown on this page.
+        const genBtn = document.getElementById("gen-btn");
+        if (genBtn) {
+          genBtn.onclick = function () {
+            genBtn.disabled = true;
+            softNavigate(buildStateUrl(state, true));
+          };
+        }
+      }
+
+      function bindVoteForms() {
+        document.querySelectorAll(".m-btn-row form").forEach((form) => {
+          form.onsubmit = function (event) {
+            event.preventDefault();
+
+            const params = new URLSearchParams(new FormData(form));
+            const url = form.action + "?" + params.toString();
+            softNavigate(url);
+          };
+        });
+      }
+
+      function renderChart(state) {
+        if (tagChartInstance) {
+          tagChartInstance.destroy();
+          tagChartInstance = null;
+        }
+
+        const canvas = document.getElementById("tagChart");
+        const wrap = document.getElementById("chart-wrap");
+        const chartData = state.chartData;
+
+        if (!canvas || !wrap || !chartData) return;
+
+        wrap.style.minWidth =
+          Math.max(100, (chartData.labels || []).length * 78) + "px";
+
+        // Writes each bar's count on it: likes above the zero line, dislikes
+        // below, so the numbers can be read without the axis.
+        const barCountLabels = {
+          id: "barCountLabels",
+          afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = "bold 13px Nunito, sans-serif";
+            ctx.textAlign = "center";
+            chart.data.datasets.forEach((ds, di) => {
+              chart.getDatasetMeta(di).data.forEach((bar, i) => {
+                const v = ds.data[i];
+                if (!v) return;
+                ctx.fillStyle = v > 0 ? "#14532d" : "#991b1b";
+                ctx.textBaseline = v > 0 ? "bottom" : "top";
+                ctx.fillText(Math.abs(v), bar.x, v > 0 ? bar.y - 1 : bar.y + 1);
+              });
+            });
+            ctx.restore();
+          },
+        };
+
+        const yScale = (function () {
+          const top = Math.max(1, ...(chartData.likes_data || [0]));
+          const bottom = Math.max(0, ...(chartData.dislikes_data || [0]).map((v) => Math.abs(v)));
+          const plotH = Math.max(60, wrap.clientHeight - 40);
+          let step = 1;
+          for (const st of [1, 2, 5, 10, 20]) {
+            step = st;
+            const n = Math.ceil((top + 1) / st) + (bottom ? Math.ceil((bottom + 1) / st) : 0);
+            if (plotH / Math.max(1, n) >= 18) break;
+          }
+          return {
+            step: step,
+            max: step * Math.ceil((top + 1) / step),
+            min: bottom ? -step * Math.ceil((bottom + 1) / step) : 0,
+          };
+        })();
+
+        tagChartInstance = new Chart(canvas, {
+          type: "bar",
+          plugins: [barCountLabels],
+          data: {
+            labels: chartData.labels,
+            datasets: [
+              {
+                label: "Likes",
+                data: chartData.likes_data,
+                backgroundColor: "#2e9b3f",
+                stack: "s",
+              },
+              {
+                label: "Dislikes",
+                data: chartData.dislikes_data,
+                backgroundColor: "#e23c3c",
+                stack: "s",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            // No grow-in animation: the chart is redrawn every time the
+            // slider moves or a video is rated, and the moving bars were
+            // distracting.
+            animation: false,
+            // Hovering anywhere on a tag's bar shows its Likes AND Dislikes.
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: {
+                stacked: true,
+                ticks: {
+                  autoSkip: false,
+                  maxRotation: 0,
+                  minRotation: 0,
+                  font: { size: 13 },
+                },
+              },
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                // One step per video, with a free step above the tallest like
+                // bar and below the deepest dislike bar for the numbers.
+                // Even steps (2, 4, 6...) so the scale stays easy to read; one
+                // step of room above the tallest bar and below the deepest.
+                max: yScale.max,
+                min: yScale.min,
+                // whole numbers; dislikes counted as positive numbers below
+                // the line (no "-2"). The step grows (1, 2, 5, 10) only when
+                // the chart is short, so the numbers never overlap.
+                ticks: {
+                  precision: 0,
+                  stepSize: yScale.step,
+                  autoSkip: false,
+                  font: { size: 13, weight: "bold" },
+                  callback: (v) => Math.abs(v),
+                },
+                title: {
+                  display: true,
+                  text: "Videos",
+                  font: { size: 13, weight: "bold" },
+                  color: "#475569",
+                  padding: 2,
+                },
+                grid: {
+                  color: (c) => (c.tick.value === 0 ? "#333" : "#e5e7eb"),
+                  lineWidth: (c) => (c.tick.value === 0 ? 3 : 1),
+                },
+              },
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: (items) => "Tag: " + items[0].label,
+                  label: (ctx) =>
+                    ctx.dataset.label + ": " + Math.abs(ctx.parsed.y) +
+                    (Math.abs(ctx.parsed.y) === 1 ? " video" : " videos"),
+                },
+              },
+            },
+          },
+        });
+      }
+
+      function buildStateUrl(state, withShown) {
+        const params = new URLSearchParams();
+        params.append("user_id", state.userId);
+        params.append("mode", state.mode);
+        params.append("mix", state.mix);
+        params.append("tested_content", state.testedContent ? "1" : "0");
+        params.append("tested_collab", state.testedCollab ? "1" : "0");
+        (state.history || []).forEach((h) => params.append("history", h));
+        (state.dislikes || []).forEach((d) => params.append("dislikes", d));
+        if (withShown) {
+          (state.shown || []).forEach((s) => params.append("shown", s));
+        }
+        return guidedCollabUrl + "?" + params.toString();
+      }
+
+      async function softNavigate(url) {
+        if (pageUpdating) return;
+        pageUpdating = true;
+
+        const oldScrollX = window.scrollX;
+        const oldScrollY = window.scrollY;
+        const buttons = document.querySelectorAll(".m-rate-btn");
+        buttons.forEach((button) => (button.disabled = true));
+
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            headers: { "X-Requested-With": "fetch" },
+          });
+
+          if (!response.ok) {
+            throw new Error("Request failed with status " + response.status);
+          }
+
+          const html = await response.text();
+          const nextDocument = new DOMParser().parseFromString(html, "text/html");
+          const nextState = readPageState(nextDocument);
+
+          if (!nextState) {
+            throw new Error("The updated page state was not found.");
+          }
+
+          if (tagChartInstance) {
+            tagChartInstance.destroy();
+            tagChartInstance = null;
+          }
+
+          const selectors = [
+            ".panel-black",
+            ".video-grid",
+            ".gc-sidebar",
+            ".next-row",
+            ".lesson-nav",
+            "#mission-panel",
+            "#page-state",
+          ];
+
+          selectors.forEach((selector) => {
+            const currentNode = document.querySelector(selector);
+            const nextNode = nextDocument.querySelector(selector);
+            if (currentNode && nextNode) {
+              currentNode.replaceWith(nextNode.cloneNode(true));
+            }
+          });
+
+          currentState = nextState;
+          initializeDynamicUI();
+          updateMissionPanel();
+
+          // Keep the URL synchronized with the new state, but remove the vote
+          // parameter so refreshing the browser cannot accidentally vote twice.
+          history.replaceState(null, "", buildStateUrl(currentState));
+
+          requestAnimationFrame(() => {
+            window.scrollTo(oldScrollX, oldScrollY);
+          });
+        } catch (error) {
+          console.error("Smooth update failed; using normal navigation instead.", error);
+          window.location.href = url;
+          return;
+        } finally {
+          pageUpdating = false;
+          document.querySelectorAll(".m-rate-btn").forEach((button) => {
+            button.disabled = false;
+          });
+        }
+      }
+
+      window.togglePop = function (btn) {
+        const card = btn.closest(".m-card");
+        const pop = card.querySelector(".score-pop");
+        const shouldOpen = !pop.classList.contains("open");
+
+        document.querySelectorAll(".score-pop.open").forEach((openPop) => {
+          openPop.classList.remove("open");
+          openPop.closest(".m-card").classList.remove("popup-open");
+          const openBtn = openPop
+            .closest(".m-card")
+            .querySelector(".m-score-help-btn");
+          if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+        });
+
+        if (shouldOpen) {
+          pop.classList.add("open");
+          card.classList.add("popup-open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      };
+
+      window.closePop = function (x) {
+        const pop = x.closest(".score-pop");
+        const card = pop.closest(".m-card");
+        pop.classList.remove("open");
+        card.classList.remove("popup-open");
+        const btn = card.querySelector(".m-score-help-btn");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      };
+
+      // Same as the Lesson 2 page: videos as big as the card width allows
+      // (16:9), shortened only when the history + chart row would get too
+      // small or the cards would not fit.
+      function fitLayout() {
+        const vids = [...document.querySelectorAll(".video-grid .m-card-video")];
+        if (!vids.length) return;
+        const set = (h) => vids.forEach((v) => (v.style.height = h ? h + "px" : ""));
+        if (window.innerWidth <= 900 || window.innerHeight <= 650) { set(0); return; }
+        let h = Math.min(260, Math.round(vids[0].clientWidth * 9 / 16));
+        set(h);
+        const row = document.querySelector(".charts-row");
+        const main = document.querySelector(".gc-main");
+        const panel = document.querySelector(".panel-black");
+        const wantRow = Math.min(220, Math.max(115, window.innerHeight * 0.16));
+        const rowH = row ? row.getBoundingClientRect().height : wantRow;
+        const overflow =
+          (main ? Math.max(0, main.scrollHeight - main.clientHeight) : 0) +
+          (panel ? Math.max(0, panel.scrollHeight - panel.clientHeight) : 0);
+        const deficit = Math.max(0, wantRow - rowH) + overflow;
+        if (deficit > 0) set(Math.max(64, h - Math.ceil(deficit)));
+      }
+      let fitTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(fitTimer);
+        fitTimer = setTimeout(() => {
+          fitLayout();
+          if (currentState) renderChart(currentState);
+        }, 150);
+      });
+
+      function initializeDynamicUI() {
+        if (!currentState) return;
+
+        renderAllSidebarMaps(currentState);
+        bindSlider(currentState);
+        bindVoteForms();
+        fitLayout();
+        renderChart(currentState);
+
+        const historyBox = document.getElementById("history-box");
+        if (historyBox) historyBox.scrollTop = historyBox.scrollHeight;
+      }
+
+      initializeDynamicUI();
+    </script>
+  </body>
+</html>

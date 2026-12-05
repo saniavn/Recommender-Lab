@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Content-Based Filtering — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        /* Tightened vertical padding to keep everything on screen */
+        padding: 38px 16px 12px;
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: 8px; /* Shifted higher */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        /* Reduced vertical padding inside the bar */
+        padding: 5px 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-seg {
+        width: 36px;
+        /* Slightly thinner segments */
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+      }
+
+      .big-panel {
+        width: 100%;
+        /* Narrowed slightly to fit nicely like the other pages */
+        max-width: 1100px;
+        background: rgba(255, 248, 220, 0.94);
+        border-radius: 20px; /* Softer radius */
+        /* Reduced internal padding significantly */
+        padding: 18px 24px 22px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+      .lesson-pill {
+        display: inline-block;
+        background: #8b5cf6;
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 6px 20px;
+        margin-bottom: 8px;
+      }
+      /* Title margin adjustments */
+      h1.page-title {
+        font-size: clamp(1.6rem, 2vw, 2rem);
+        margin-top: 0px;
+        margin-bottom: 8px;
+        font-weight: 900;
+        color: #1a1a1a;
+        line-height: 1.05;
+        text-align: center;
+        width: 100%;
+      }
+
+      .subtitle {
+        font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        text-align: left;
+        line-height: 1.35;
+        margin: 0 0 12px; /* Tighter bottom margin */
+      }
+      .subtitle .lead {
+        display: block;
+        font-weight: 900;
+        margin-bottom: 2px;
+      }
+      .subtitle .detail {
+        display: block;
+        font-weight: 700;
+        color: #334155;
+      }
+
+      /* three steps */
+      .steps {
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: 8px;
+      }
+      .step {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px; /* Tighter gap between header and card */
+      }
+      .step-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .step-num {
+        /* Slightly smaller number badges */
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        color: #fff;
+        font-weight: 900;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .num-1 {
+        background: #22a447;
+      }
+      .num-2 {
+        background: #2563eb;
+      }
+      .num-3 {
+        background: #8b5cf6;
+      }
+
+      .step-title {
+        font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px; /* Sharpened radius to match other pages */
+        padding: 12px; /* Tighter padding inside cards */
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .step-caption {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #334155;
+        line-height: 1.2;
+      }
+
+      .arrow {
+        align-self: center;
+        font-size: 1.6rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        padding: 0 2px;
+      }
+
+      /* step 1 — profile */
+      .profile-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 8px;
+      }
+      .profile-top img {
+        /* Scaled down image to save vertical space */
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .profile-top span {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #333;
+        line-height: 1.2;
+      }
+      .pref-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .pref-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 900;
+        font-size: 0.85rem;
+        min-width: 84px;
+      }
+      .pref-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        color: #fff;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .ic-like {
+        background: #22a447;
+      }
+      .ic-dislike {
+        background: #e23c3c;
+      }
+      .ic-unknown {
+        background: #94a3b8;
+      }
+      .lab-like {
+        color: #1f7a36;
+      }
+      .lab-dislike {
+        color: #b42318;
+      }
+      .lab-unknown {
+        color: #64748b;
+      }
+
+      .chip {
+        padding: 2px 8px; /* Tighter chips */
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .chip.like {
+        background: #d6f5dc;
+        color: #1f7a36;
+      }
+      .chip.dislike {
+        background: #fde0e0;
+        color: #b42318;
+      }
+      .chip.neutral {
+        background: #fde047;
+        color: #854d0e;
+        border: 1px solid #eab308;
+      }
+      .chip.more {
+        background: #f1f5f9;
+        color: #64748b;
+        border: 1px dashed #cbd5e1;
+        font-style: italic;
+      }
+      .chip.unknown {
+        background: #ffffff;
+        color: #64748b;
+        border: 1px solid #d7dde5;
+      }
+
+      /* step 2 — video */
+      .vtitle {
+        font-weight: 900;
+        font-size: 0.95rem;
+        color: #1a1a1a;
+      }
+      .card video {
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #000;
+      }
+      .vtags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        justify-content: center;
+      }
+
+      /* step 3 — score */
+      .score-big {
+        font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+        font-weight: 900;
+        color: #16a34a;
+      }
+      .stars {
+        font-size: 1.5rem;
+        letter-spacing: 3px;
+        color: #16a34a;
+      }
+      .match-box {
+        background: #ecfdf3;
+        border-radius: 8px;
+        padding: 10px;
+        font-weight: 800;
+        color: #166534;
+        font-size: 0.85rem;
+      }
+      .match-box .formula {
+        margin-top: 4px;
+        font-size: 0.9rem;
+      }
+      .match-box .formula .chip {
+        margin: 0 1px;
+      }
+
+      .takeaway {
+        /* Reduced top margin */
+        margin-top: 14px;
+        background: #fdfeff;
+        border: 2px solid #121213;
+        border-radius: 12px;
+        /* Tighter internal padding */
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+        font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        line-height: 1.35;
+        text-align: left;
+      }
+      .takeaway .star {
+        font-size: 1.5rem;
+        flex-shrink: 0;
+      }
+      .takeaway b {
+        color: #1d4ed8;
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 1100px; /* Matched panel max-width */
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px; /* Pushed closer to the panel */
+      }
+
+      .nav-back-btn,
+      .btn-next {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.8rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(10px, 1.8vh, 14px) clamp(24px, 4vw, 60px);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        white-space: nowrap;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+      .btn-next {
+        background: #3aaa35;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      @media (max-width: 900px) {
+        .steps {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .arrow {
+          transform: rotate(90deg);
+        }
+        .nav-back-btn,
+        .btn-next {
+          padding: 12px 30px;
+          font-size: clamp(1rem, 3vw, 1.5rem);
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        .nav-back-btn:hover,
+        .btn-next:hover {
+          transform: none;
+        }
+      }
+
+      /* Laptop and desktop: fill the window like the other lesson pages.
+         The three step cards stretch, their content is centred, and the
+         video and score grow with the window height. */
+      @media (min-width: 901px) and (min-height: 651px) {
+        body.guided-content-filtering > .big-panel {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        body.guided-content-filtering .steps {
+          flex: 1 1 auto;
+          min-height: 0;
+          align-items: stretch;
+        }
+        body.guided-content-filtering .step {
+          display: flex;
+          flex-direction: column;
+        }
+        body.guided-content-filtering .card {
+          justify-content: center;
+          gap: 10px;
+        }
+        body.guided-content-filtering .card video {
+          height: clamp(150px, 25vh, 250px);
+          width: 100%;
+          object-fit: cover;
+        }
+        body.guided-content-filtering .score-big {
+          font-size: clamp(1.6rem, 3.2vh, 2.4rem);
+        }
+        body.guided-content-filtering .pref-row {
+          padding: 4px 0;
+        }
+        body.guided-content-filtering .arrow {
+          align-self: center;
+        }
+      }
+      @media (min-width: 901px) and (max-height: 780px) {
+        body.guided-content-filtering .card video { height: 140px; }
+        body.guided-content-filtering > .big-panel { gap: 8px; }
+      }
+      /* Low / Medium / High meter in the score card (tall windows only). */
+      .score-meter { display: none; }
+      @media (min-width: 901px) and (min-height: 980px) {
+        .score-meter {
+          display: flex;
+          gap: 6px;
+          width: 100%;
+          padding-top: 22px;
+        }
+        .sm-seg {
+          position: relative;
+          flex: 1;
+          height: clamp(34px, 4.4vh, 46px);
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 900;
+          font-size: 1rem;
+          opacity: 0.35;
+        }
+        .sm-low { background: #fde0e0; color: #b42318; }
+        .sm-medium { background: #fef3c7; color: #92400e; }
+        .sm-high { background: #d6f5dc; color: #1f7a36; }
+        .sm-seg.on {
+          opacity: 1;
+          outline: 3px solid currentColor;
+          outline-offset: 2px;
+        }
+        .sm-pin {
+          position: absolute;
+          top: -26px;
+          left: 50%;
+          transform: translateX(-50%);
+          font-size: 1.2rem;
+          line-height: 1;
+        }
+      }
+      /* Taller windows: grow the card content so the cards are not
+         mostly empty space. */
+      @media (min-width: 901px) and (min-height: 980px) {
+        body.guided-content-filtering .subtitle { font-size: 1.1rem; }
+        body.guided-content-filtering .chip-legend { font-size: 0.95rem !important; }
+        body.guided-content-filtering .card {
+          padding: 18px 20px;
+          gap: clamp(12px, 2vh, 24px);
+          justify-content: space-evenly;
+        }
+        body.guided-content-filtering .chip {
+          font-size: clamp(0.875rem, 1.5vh, 1rem);
+          padding: 4px 12px;
+          border-radius: 8px;
+        }
+        body.guided-content-filtering .pref-row { gap: 8px; padding: 0; }
+        body.guided-content-filtering .pref-label { flex-basis: 100%; }
+        body.guided-content-filtering .pref-label {
+          font-size: clamp(1rem, 1.7vh, 1.15rem);
+          min-width: 110px;
+          gap: 6px;
+        }
+        body.guided-content-filtering .pref-icon {
+          width: 28px; height: 28px; font-size: 0.95rem;
+        }
+        body.guided-content-filtering .profile-top { gap: 14px; padding-bottom: 12px; }
+        body.guided-content-filtering .profile-top img {
+          width: clamp(64px, 10vh, 120px);
+          height: clamp(64px, 10vh, 120px);
+        }
+        body.guided-content-filtering .profile-top span { font-size: clamp(1rem, 1.7vh, 1.15rem); }
+        body.guided-content-filtering .vtitle { font-size: clamp(1.1rem, 1.9vh, 1.3rem); text-align: center; }
+        body.guided-content-filtering .card video { height: clamp(180px, 30vh, 360px); }
+        body.guided-content-filtering .vtags { gap: 8px; }
+        body.guided-content-filtering .score-big {
+          font-size: clamp(2.2rem, 5vh, 3.4rem);
+          text-align: center;
+          line-height: 1.1;
+        }
+        body.guided-content-filtering .match-box {
+          font-size: clamp(1rem, 1.7vh, 1.15rem);
+          padding: 16px;
+          border-radius: 12px;
+          text-align: center;
+        }
+        body.guided-content-filtering .match-box .formula {
+          margin-top: 10px;
+          font-size: 1.05rem;
+          line-height: 2;
+        }
+        body.guided-content-filtering .step-caption {
+          font-size: 1rem;
+          text-align: center;
+          margin-top: 6px;
+        }
+        body.guided-content-filtering .takeaway { font-size: 1.1rem; padding: 14px 20px; }
+      }
+      /* Tall windows, second pass: keep each card's content grouped in
+         the middle instead of spread out, and give the profile rows
+         tinted boxes like the "Matches" box in the score card. */
+      @media (min-width: 901px) and (min-height: 980px) {
+        body.guided-content-filtering .card {
+          justify-content: center;
+          gap: 22px;
+        }
+        body.guided-content-filtering .step-caption {
+          text-align: center;
+          margin-top: 8px;
+        }
+        body.guided-content-filtering .pref-row {
+          padding: 12px 14px;
+          border-radius: 12px;
+          background: #f8fafc;
+        }
+        body.guided-content-filtering .pref-row:has(.lab-like) { background: #f0fdf4; }
+        body.guided-content-filtering .pref-row:has(.lab-dislike) { background: #fef2f2; }
+        body.guided-content-filtering .card .pref-row + .pref-row { margin-top: -6px; }
+        body.guided-content-filtering.lab-lesson .card .profile-top span {
+          font-size: clamp(1rem, 1.8vh, 1.2rem);
+          line-height: 1.35;
+        }
+        body.guided-content-filtering .card video {
+          height: auto;
+          aspect-ratio: 4 / 3;
+          max-height: 32vh;
+        }
+        body.guided-content-filtering .sm-seg { opacity: 0.7; }
+        body.guided-content-filtering .sm-seg.on { opacity: 1; }
+        body.guided-content-filtering .card .score-meter { margin-top: -4px; }
+      }
+      /* Captions now sit inside the cards, at the bottom of the content. */
+      body.guided-content-filtering .card .step-caption {
+        text-align: center;
+        color: #475569;
+        border-top: 1px solid #eef2f6;
+        padding-top: 8px;
+        margin-top: 4px;
+      }
+      /* Line the captions up along the bottom of the three cards; the
+         rest of each card's content stays centred above them. */
+      @media (min-width: 901px) and (min-height: 651px) {
+        body.guided-content-filtering .card > :first-child { margin-top: auto; }
+        body.guided-content-filtering .card > .step-caption { margin-top: auto; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-content-filtering lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 3</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      </div>
+    {% endif %}
+
+    <h1 class="page-title">Content-Based Filtering</h1>
+
+    <div class="big-panel">
+      <div class="subtitle">
+        <span class="lead"
+          >Content-based filtering uses Mary's past likes and dislikes to build
+          a profile. It then scores new items by how well they match Mary's
+          profile: liked tags increase the score, disliked tags decrease it, and
+          unrated tags contribute little or nothing.</span
+        >
+      </div>
+
+      <div
+        class="chip-legend"
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+          justify-content: center;
+          align-items: center;
+          font-weight: 800;
+          color: #334155;
+          font-size: 0.875rem;
+          margin: 0 0 12px;
+        "
+      >
+        <span>Tag colors:</span>
+        <span><span class="chip like">liked</span> Mary likes</span>
+        <span><span class="chip dislike">disliked</span> Mary dislikes</span>
+        <span><span class="chip neutral">both</span> mixed</span>
+        <span><span class="chip unknown">unknown</span> no info yet</span>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-head">
+            <span class="step-num num-1">1</span>
+            <span class="step-title">Mary's Profile</span>
+          </div>
+          <div class="card">
+            <div class="profile-top">
+              <img
+                src="{{ url_for('static', filename='Mary.png') }}"
+                alt="Mary"
+              />
+              <span
+                >What the algorithm learned from Mary's likes and dislikes</span
+              >
+            </div>
+            <div class="pref-row">
+              <span class="pref-label lab-like">
+                <span class="pref-icon ic-like">👍</span> Likes
+              </span>
+              {% for t in like_tags %}<span class="chip like">{{ t }}</span>{%
+              endfor %}{% if more_like %}<span class="chip more"
+                >+{{ more_like }} more</span
+              >{% endif %}
+            </div>
+            <div class="pref-row">
+              <span class="pref-label lab-dislike">
+                <span class="pref-icon ic-dislike">👎</span> Dislikes
+              </span>
+              {% for t in dislike_tags %}<span class="chip dislike"
+                >{{ t }}</span
+              >{% endfor %}{% if more_dislike %}<span class="chip more"
+                >+{{ more_dislike }} more</span
+              >{% endif %}
+            </div>
+            {% if unknown_tags %}
+            <div class="pref-row">
+              <span class="pref-label lab-unknown">
+                <span class="pref-icon ic-unknown">?</span> Unknown
+              </span>
+              {% for t in unknown_tags %}<span class="chip unknown"
+                >{{ t }}</span
+              >{% endfor %}
+            </div>
+            {% endif %}
+            <div class="step-caption">Her likes and dislikes become her profile</div>
+          </div>
+        </div>
+
+        <div class="arrow">&#10142;</div>
+
+        <div class="step">
+          <div class="step-head">
+            <span class="step-num num-2">2</span>
+            <span class="step-title">New Video</span>
+          </div>
+          <div class="card">
+            <div class="vtitle">{{ demo_title }}</div>
+            <video
+              src="{{ url_for('static', filename='videos/Cat_Playing_Piano.mp4') }}"
+              muted
+              autoplay
+              loop
+              playsinline
+            ></video>
+            <div class="vtags">
+              {% for d in demo_tags %}<span class="chip {{ d.cls }}"
+                >{{ d.tag }}</span
+              >{% endfor %}
+            </div>
+            <div class="step-caption">The algorithm checks the video tags</div>
+          </div>
+        </div>
+
+        <div class="arrow">&#10142;</div>
+
+        <div class="step">
+          <div class="step-head">
+            <span class="step-num num-3">3</span>
+            <span class="step-title">Score</span>
+          </div>
+          <div class="card">
+            <div class="score-big">Score: {{ score_label }}</div>
+            <div class="score-meter" aria-hidden="true">
+              {% for lvl in ['Low', 'Medium', 'High'] %}
+              <div class="sm-seg sm-{{ lvl|lower }}{% if lvl == score_label %} on{% endif %}">
+                {% if lvl == score_label %}<span class="sm-pin">▼</span>{% endif %}
+                <span class="sm-text">{{ lvl }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="match-box">
+              Matches Mary's profile:
+              <div class="formula">
+                {% for t in matched %}{% if not loop.first %} + {% endif %}<span
+                  class="chip like"
+                  >{{ t }}</span
+                >{% else %}<span class="chip unknown">no matching tags</span>{%
+                endfor %}
+              </div>
+              {% if clashed %}
+              <div class="formula">
+                Against: {% for t in clashed %}<span class="chip dislike"
+                  >{{ t }}</span
+                >{% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            <div class="step-caption">A higher score means a better match</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway">
+        <span>
+          <b>Big Takeaway:</b> Content-based filtering recommends videos by
+          matching video tags with Mary's own profile. It finds new videos whose
+          tags match Mary’s profile well and recommends those to her.
+        </span>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <a class="btn-next" href="{{ next_url }}">Next &#8594;</a>
+    </div>
+  </body>
+</html>

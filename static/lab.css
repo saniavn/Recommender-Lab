@@ -1,0 +1,751 @@
+/*
+  Recommender Lab: shared frame, navigation and responsive safeguards.
+
+  Each lesson page keeps its own <style> block for its activity. This file
+  is linked AFTER that block, so the rules here win for the shared frame:
+  background, progress bar, page title, content width and the Back/Next row.
+  The reference design is Lesson 1 (guided_intro_2 to guided_intro_5).
+  See DESIGN.md for the rules and how to use them on a new page.
+
+  Opt in from a template with:
+    <body class="lab-page lab-guided lab-lesson">              wide activity page (1200px)
+    <body class="lab-page lab-guided lab-lesson lab-narrow">   question / single-task page (880px)
+*/
+
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap");
+
+:root {
+  --lab-wide: 1200px;
+  --lab-narrow: 880px;
+  --lab-font: "Nunito", sans-serif;
+  --lab-title: #1a1a1a;
+  --lab-green: #3aaa35;
+  --lab-green-hover: #4f7d35;
+  --lab-purple: #8b5cf6;
+  --lab-purple-hover: #7c3aed;
+  --lab-locked-bg: #c7c7c7;
+  --lab-locked-text: #777;
+  --lab-top: 52px; /* space reserved for the fixed progress bar */
+  --lab-side: 14px;
+}
+
+/* ---------- Page frame ---------- */
+body.lab-lesson {
+  --lab-w: var(--lab-wide);
+  font-family: var(--lab-font);
+  background: url("bg.png") no-repeat center center fixed;
+  background-size: cover;
+  padding: var(--lab-top) var(--lab-side) 12px;
+  /* Never clip: if the page is taller than the window, let it scroll. */
+  overflow: visible;
+}
+body.lab-lesson.lab-narrow {
+  --lab-w: var(--lab-narrow);
+}
+/* Flex pages start at the top, like the reference pages, so the title
+   sits in the same place on every page. */
+body.lab-lesson {
+  justify-content: flex-start;
+}
+
+/* ---------- Lesson progress bar ---------- */
+body.lab-guided .lesson-progress-bar {
+  top: 8px;
+  padding: 5px 10px;
+  max-width: calc(100vw - 20px);
+}
+body.lab-guided .lp-text {
+  font-family: var(--lab-font);
+  white-space: nowrap;
+}
+body.lab-guided .lp-seg {
+  flex-shrink: 1;
+}
+
+/* ---------- Page title ---------- */
+body.lab-lesson > h1,
+body.lab-lesson .page-title {
+  font-family: var(--lab-font);
+  font-size: clamp(1.35rem, 2vw, 2rem);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--lab-title);
+  text-align: center;
+  max-width: var(--lab-w);
+  width: 100%;
+  margin: 4px auto 10px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* ---------- Content width ----------
+   Every top-level block of a lesson page shares one width, so panels,
+   cards and the Back/Next row line up from page to page. */
+body.lab-lesson > :is(
+    .layout, .stage, .panels, .big-panel, .gc-layout, .wrap-layout,
+    .guide-box, .top-panel, .video-grid, .panel-black, .subhead, .subtitle, .shell,
+    .bottom, .bottom-actions, .footer-row, .next-row
+  ) {
+  width: 100%;
+  max-width: var(--lab-w);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+/* ---------- Back / Next row ---------- */
+body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  flex-shrink: 0;
+}
+
+/* ---------- Navigation buttons ---------- */
+body.lab-guided :is(.btn-next, .nav-back-btn, .btn-prev) {
+  font-family: var(--lab-font);
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 10px 40px;
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  max-width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+body.lab-guided .btn-next {
+  background: var(--lab-green);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+}
+body.lab-guided .btn-next:hover {
+  background: var(--lab-green-hover);
+}
+body.lab-guided :is(.nav-back-btn, .btn-prev) {
+  background: var(--lab-purple);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+}
+body.lab-guided :is(.nav-back-btn, .btn-prev):hover {
+  background: var(--lab-purple-hover);
+}
+/* Disabled appearance only; existing HTML/JS owns interaction state. */
+body.lab-guided :is(.btn-next.locked, .btn-next:disabled, .btn-next[aria-disabled="true"]),
+body.lab-guided :is(.btn-next.locked, .btn-next:disabled, .btn-next[aria-disabled="true"]):hover {
+  background: var(--lab-locked-bg);
+  color: var(--lab-locked-text);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+body.lab-guided .btn-prev:disabled,
+body.lab-guided .btn-prev:disabled:hover {
+  background: #cbd5e1;
+  color: #fff;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- Short laptop windows (1366x768, 1280x720) ---------- */
+@media (max-height: 800px) {
+  body.lab-lesson {
+    --lab-top: 50px;
+  }
+  body.lab-lesson > h1,
+  body.lab-lesson .page-title {
+    font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+    margin-bottom: 8px;
+  }
+  body.lab-guided :is(.btn-next, .nav-back-btn, .btn-prev) {
+    font-size: 1.15rem;
+    padding: 8px 36px;
+    min-height: 44px;
+  }
+  body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row) {
+    margin-top: 8px;
+  }
+}
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width: 900px) {
+  body.lab-lesson {
+    --lab-side: 10px;
+  }
+}
+@media (max-width: 600px) {
+  body.lab-lesson {
+    --lab-top: 48px;
+    --lab-side: 8px;
+  }
+  body.lab-lesson > h1,
+  body.lab-lesson .page-title {
+    font-size: 1.25rem;
+  }
+  body.lab-guided :is(.btn-next, .nav-back-btn, .btn-prev) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 11px 12px;
+    font-size: 1.1rem;
+  }
+  body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row) {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  /* A hint between Back and Next moves below the buttons. */
+  body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row)
+    > :not(.btn-next, .nav-back-btn, .btn-prev, form) {
+    order: 3;
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+/* Shared safeguards do not change activity state or button visibility. */
+html { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: inherit; }
+body.lab-page { margin: 0; min-width: 0; }
+body.lab-page :is(img, video, svg) { max-width: 100%; }
+body.lab-page :is(button, input, select, textarea) { font-family: inherit; }
+body.lab-page :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #5b21b6;
+  outline-offset: 3px;
+}
+body.lab-page :is(.modal-overlay, .overlay) {
+  overflow-y: auto;
+  padding: 16px;
+}
+body.lab-page .start-card {
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+/* Content must stay reachable when text wraps or a window becomes shorter. */
+body.lab-centered {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 14px;
+}
+body.lab-guided {
+  padding-top: var(--lab-top);
+  overflow-y: auto;
+}
+body.lab-lesson { flex-direction: column; }
+body.lab-guided .lesson-progress-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  box-sizing: border-box;
+}
+body.lab-guided .lp-text {
+  font-size: .85rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin-right: 6px;
+  padding-right: 12px;
+}
+body.lab-guided .lp-seg { width: 30px; height: 6px; min-width: 0; }
+body.lab-lesson > :is(.subhead, .subtitle) {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+body.lab-lesson :is(.layout, .stage, .panels, .big-panel, .gc-layout, .wrap-layout,
+  .chart-col, .history-card, .video-card, .steps-panel, .right-col) { min-width: 0; }
+/* Three-button quizzes must wrap instead of squeezing Previous into 1/3 row. */
+body.lab-lesson > .footer-row > :is(.btn-prev, .btn-next) { flex: 0 1 auto; }
+body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row) > form {
+  min-width: 0;
+  max-width: 100%;
+}
+body.guided-intro-1 { height: auto; min-height: 100vh; min-height: 100dvh; }
+body.guided-intro-1 .layout { height: auto; min-height: calc(100vh - 64px); }
+body.guided-intro-1 .btn-start {
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  padding: 10px 40px;
+  min-height: 48px;
+  border-radius: 12px;
+}
+body.guided-course-summary { --lab-top: 16px; }
+body.guided-dashboard .lessons-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.guided-dashboard :is(.lesson-card, .header) { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 900px), (max-height: 650px) {
+  body.lab-lesson { height: auto; min-height: 100vh; min-height: 100dvh; }
+  body.lab-lesson > :is(.stage, .panels, .big-panel, .layout, .wrap-layout) {
+    overflow: visible;
+  }
+}
+@media (max-width: 700px) {
+  body:is(.guided-rate, .guided-explore) .video-grid { grid-template-columns: 1fr; }
+  body.guided-rate .video-card video { max-height: 200px; }
+  body.guided-dashboard .lessons-grid { grid-template-columns: 1fr; }
+  body.guided-dashboard .lesson-card { padding: 20px; }
+  body.guided-dashboard .header { margin-bottom: 20px; }
+  body.lab-lesson > .footer-row > :is(.btn-prev, .btn-next) { flex: 1 1 120px; }
+  body.guided-content-filtering .big-panel { padding: 16px; }
+  body.lab-page .hybrid-subcontrol { min-width: 0; max-width: 100%; }
+  body.start .radio-container { flex-wrap: wrap; gap: 12px; }
+  body.start .container { padding: 24px 18px; }
+  body.challenge-build :is(.option-mini-videos, .scenario-option-row) { flex-wrap: wrap; }
+  body.challenge-build .option-desc { min-width: 0; }
+}
+@media (hover: none), (pointer: coarse) {
+  body.lab-lesson { background-attachment: scroll; }
+}
+
+/* Intro illustrations retain their composition inside the shared wide frame. */
+body.lab-hero { padding-left: var(--lab-side); padding-right: var(--lab-side); }
+/* the Back/Next row lines up with the card edges */
+body.lab-hero > :is(.layout, .stage, .bottom, .bottom-actions, .footer-row) {
+  width: 100%;
+  max-width: var(--lab-wide);
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+body.lab-centered .card { max-width: min(500px, 100%); }
+@media (max-width: 600px), (max-height: 650px) {
+  body.lab-centered .card { padding: 24px 20px; }
+  body.lab-centered :is(.btn-continue, .btn-logout, .btn-restart) {
+    max-width: 100%;
+    white-space: normal;
+    padding: 12px 16px;
+  }
+}
+/* The capped profile explanation must not collapse in landscape or at zoom. */
+@media (max-width: 700px), (max-height: 650px) {
+  body.challenge-build .stage.stage-capped { max-height: none; overflow: visible; }
+}
+
+/* ======================================================================
+   Text scale (shared by every lesson page)
+   Four sizes only. Page styles used to shrink labels on their own,
+   down to 7-9px in places; these rules load last and set one scale.
+     --lab-text      explanations and body copy
+     --lab-text-sm   video titles, history entries, notes, hints
+     --lab-label     legends, captions, slider ticks, widget buttons
+     --lab-chip      tags, badges, pills (the smallest text allowed)
+   ====================================================================== */
+:root {
+  --lab-text: clamp(1rem, 1.6vh, 1.1rem);
+  --lab-text-sm: 0.9375rem;
+  --lab-label: 0.875rem;
+  --lab-chip: 0.8125rem;
+}
+
+/* Explanations and body copy */
+body.lab-lesson :is(
+    .insight-card p, .think p, .tk-item span.txt, .row-desc, .fact .ftext,
+    .note-box, .ins-text, .mission-message, .generate-explanation,
+    .generate-popup, .tags-example .sub, .page-sub, p.sub
+  ) {
+  font-size: var(--lab-text);
+  line-height: 1.4;
+}
+
+/* Small text: titles inside cards and lists, notes, hints */
+body.lab-lesson :is(
+    .video-title, .vtitle, .vid-name, .rec-name, .history-text,
+    .ba-col .ba-vid, .chart-col > strong,
+    .lock-hint, .unlock-hint, .watch-note, .ba-empty, .ba-caption,
+    .insight, .anime-food-alert, .mission-line, .step-sub, .bracket-label,
+    .score-mid .stitle, .total
+  ) {
+  font-size: var(--lab-text-sm);
+  line-height: 1.3;
+}
+
+/* Labels: legends, captions, ticks, small headings, widget buttons */
+body.lab-lesson :is(
+    .chart-legend, .legend-item, .ba-legend, .map-note, .map-col .map-note,
+    .map-hint, .slider-ticks span, .bottom-ticks > span, .im-title,
+    .im-label-exploit, .im-label-explore, .im-label-content, .im-label-collab,
+    .im-gen-btn,
+    .gen-btn, .cards-heading, .mini-step, .history-table th, .ba-col .ba-label,
+    .m-card-header, .m-rate-btn, .m-score-text, .score-pop,
+    .breakdown, .profile-top span, .modal-map .who .name, .map-caption,
+    .score-box, .m-score-num
+  ) {
+  font-size: var(--lab-label);
+  line-height: 1.3;
+}
+
+/* Chips: tags, badges and pills */
+body.lab-lesson :is(
+    .tag-badge, .tag, .chip, .mtag, .ba-tag, .history-tag-badge, .ins-chip,
+    .map-caption .pill, .name-pill, .nb-tastes .t, .nb-badge, .play-badge,
+    .new-badge, .card-badge, .mission-badge, .locked-hint, .done-hint,
+    .tu, .td, .m-rate-note
+  ) {
+  font-size: var(--lab-chip);
+  line-height: 1.25;
+}
+
+/* Score numbers used a typewriter font; keep Nunito with even-width digits */
+body.lab-page :is(.score-num, .m-score-num) {
+  font-family: var(--lab-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Back / Next always at the bottom of the window ----------
+   Pages with short content used to show the buttons halfway up the
+   screen, so the button row moved from page to page. */
+body.lab-lesson {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body.lab-lesson > :is(.bottom, .bottom-actions, .footer-row, .next-row) {
+  margin-top: auto;
+}
+
+/* ---------- Interaction history lists ----------
+   Entries used to be grey on white with a 3-5px gap, so they ran together.
+   Each entry is now its own white card on a light grey list. The page keeps
+   its own green/red left bar for Like/Dislike. */
+body.lab-lesson .history-list {
+  background: #f1f5f9;
+}
+body.lab-lesson .history-item {
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+body.lab-lesson .history-item:last-child {
+  margin-bottom: 0;
+}
+
+/* Minimum gap above Back/Next. The row is pushed to the bottom with
+   margin-top: auto, so the gap is set on the block right above it. */
+body.lab-lesson > :has(+ :is(.bottom, .bottom-actions, .footer-row, .next-row)) {
+  margin-bottom: 14px;
+}
+
+/* ---------- Lesson page numbers (templates/_lesson_nav.html) ----------
+   Replaces the old segment bar. Every number is a link. Numbers are white
+   until the page is finished with Next (then green); the current page has
+   a green ring.
+   "Table of Contents" opens the dashboard. */
+body.lab-page .lesson-nav {
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  min-height: 34px;
+  top: 7px;
+}
+body.lab-page .lesson-nav .lp-text {
+  margin-right: 0;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-left: 2px solid #e2e8f0;
+}
+body.lab-page .ln-toc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--lab-font);
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 999px;
+  padding: 6px 11px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+body.lab-page .ln-toc:hover {
+  background: #bfdbfe;
+}
+body.lab-page .ln-pages {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+}
+body.lab-page .ln-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-family: var(--lab-font);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+body.lab-page .ln-page.done {
+  background: var(--lab-green);
+  color: #fff;
+  transition: transform 0.12s, background 0.12s;
+}
+body.lab-page .ln-page.done:hover {
+  background: var(--lab-green-hover);
+  transform: scale(1.12);
+}
+/* current page: white, ringed in green and a little larger */
+/* The page you are on: dark ring, not green, so that green always means
+   "finished with Next". */
+body.lab-page .ln-page.current {
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 0 0 2.5px #334155;
+  width: 27px;
+  height: 27px;
+}
+/* Every page number is a white link; finished pages (progress.js) are green. */
+body.lab-page .ln-page.link {
+  background: #fff;
+  color: #475569;
+  box-shadow: inset 0 0 0 1.5px #cbd5e1;
+  transition: transform 0.12s;
+}
+body.lab-page .ln-page.link:hover { transform: scale(1.12); color: #14532d; }
+body.lab-page .ln-page.link.done { box-shadow: none; background: var(--lab-green); color: #fff; }
+body.lab-page .ln-page.current.done {
+  background: var(--lab-green);
+  color: #fff;
+}
+/* pages not visited yet: completely white */
+body.lab-page .ln-page.locked {
+  background: #fff;
+  color: #94a3b8;
+  cursor: default;
+}
+/* "– Page 2 of 5" after the lesson / Exploration name */
+body.lab-page .lesson-nav .ln-of {
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  body.lab-page .ln-toc-text { display: none; }
+  body.lab-page .lesson-nav .ln-of { display: none; }
+  body.lab-page .ln-toc { padding: 6px 9px; }
+  body.lab-page .lesson-nav { gap: 5px; }
+  body.lab-page .ln-pages { gap: 3px; }
+  body.lab-page .ln-page { width: 21px; height: 21px; font-size: 0.75rem; }
+  body.lab-page .ln-page.current { width: 24px; height: 24px; }
+}
+
+/* ---------- "Recommend New Videos" ----------
+   Light yellow on every page that has it (Control the Recommender, Explore vs
+   Exploit, both Collaborative Filtering activities). While locked it stays
+   yellow, just paler, instead of turning slate grey. */
+body.lab-lesson :is(.gen-btn, .im-gen-btn) {
+  background: #fef08a;
+  color: #713f12;
+  border: 2px solid #facc15;
+  box-shadow: 0 4px 12px rgba(250, 204, 21, 0.3);
+}
+body.lab-lesson :is(.gen-btn, .im-gen-btn):not(:disabled):hover {
+  background: #fde047;
+}
+body.lab-lesson :is(.gen-btn, .im-gen-btn):disabled,
+body.lab-lesson :is(.gen-btn, .im-gen-btn):disabled:hover {
+  background: #fefce8;
+  color: #a16207;
+  border-color: #fde68a;
+  box-shadow: none;
+  opacity: 0.75;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Mini video cards (.m-card) fixed the title box at 25-28px for 10-11px text.
+   At the shared label size the box holds exactly two lines; longer titles
+   end in an ellipsis instead of being cut through the middle. */
+body.lab-lesson .m-card-title {
+  font-size: var(--lab-label);
+  line-height: 1.2;
+  height: 2.4em;
+  min-height: 2.4em;
+  max-height: 2.4em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+/* Inside a fixed-height mini card, the tag area must never be squeezed under
+   the Like/Dislike buttons; the thumbnail gives up height instead. Cards
+   that are not height-limited keep their thumbnail size. */
+body.lab-lesson .m-card-tags {
+  flex-shrink: 0;
+}
+body.lab-lesson .m-card-video {
+  flex-shrink: 1;
+  min-height: 56px;
+  object-fit: cover;
+}
+
+/* ---------- Quiz pages (Think About It, Lesson 3 quizzes) ----------
+   Same structure on every quiz page (.q-step / .opt). On laptop and desktop
+   the quiz card fills the window and the question and answers are larger,
+   instead of a short card with an empty band underneath. */
+@media (min-width: 901px) and (min-height: 651px) {
+  body.lab-lesson:has(.q-step) > .big-panel,
+  body.lab-lesson:has(> .big-panel > .options .opt) > .big-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body.lab-lesson .q-title {
+    font-size: clamp(1.35rem, 2.6vh, 1.8rem);
+  }
+  body.lab-lesson :is(.q-context, .q-ask) {
+    font-size: clamp(1.05rem, 1.9vh, 1.25rem);
+  }
+  body.lab-lesson .opt {
+    font-size: clamp(1.02rem, 1.8vh, 1.2rem);
+    padding: clamp(12px, 1.8vh, 18px) 18px;
+  }
+  body.lab-lesson .opt .key {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+  body.lab-lesson .feedback {
+    font-size: clamp(1rem, 1.7vh, 1.15rem);
+  }
+}
+
+/* Tall windows: the quiz text and answers grow and spread out so the card
+   is not a small block in the middle of a big empty panel. */
+@media (min-width: 901px) and (min-height: 900px) {
+  body.lab-lesson:is(:has(.q-step), :has(> .big-panel > .options .opt)) > .big-panel {
+    padding-left: clamp(28px, 4vw, 56px);
+    padding-right: clamp(28px, 4vw, 56px);
+  }
+  body.lab-lesson .q-title {
+    font-size: clamp(1.8rem, 3.2vh, 2.3rem);
+    margin-bottom: 14px;
+  }
+  body.lab-lesson :is(.q-context, .q-ask) {
+    font-size: clamp(1.2rem, 2.1vh, 1.45rem);
+    line-height: 1.45;
+  }
+  body.lab-lesson .q-ask { margin-top: 10px; margin-bottom: 8px; }
+  body.lab-lesson .options { gap: clamp(14px, 2vh, 22px); margin-top: 10px; }
+  body.lab-lesson .opt {
+    font-size: clamp(1.15rem, 2vh, 1.4rem);
+    padding: clamp(18px, 2.6vh, 28px) 22px;
+    border-radius: 16px;
+  }
+  body.lab-lesson .opt .key {
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
+  }
+  body.lab-lesson .feedback {
+    font-size: clamp(1.1rem, 1.9vh, 1.3rem);
+  }
+}
+
+/* "Training Mission" label (Control the Recommender, Collaborative Filtering
+   slider): orange to match the page background and the mission step circles,
+   instead of purple. */
+body.lab-lesson .mission-badge {
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+
+
+/* ---------- "from Sam" on Collaborative cards (templates/_cards.html) ----------
+   Shows on the card itself who caused a Collaborative recommendation. Used
+   by the Lesson 3 page (Leo, Ava) and by Exploration Page 5, so it looks
+   the same in both. */
+body.lab-page .from-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 4px auto 4px;
+  padding: 2px 10px 2px 3px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  border: 2px solid #c084fc;
+  color: #6b21a8;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+body.lab-page .from-label .fl-avs { display: inline-flex; }
+body.lab-page .from-label .fl-avs img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: #fff;
+  border: 2px solid #fff;
+}
+body.lab-page .from-label .fl-avs img + img { margin-left: -8px; }
+body.lab-page .from-label .fl-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* In a card's score box the name label may shrink (its names end in "…"),
+   so the score and the "?" next to it always stay visible. */
+body.lab-page .m-score-text:has(.from-label) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+body.lab-page .m-score-text .from-label { min-width: 0; flex: 0 1 auto; margin: 0; }
+body.lab-page .m-score-text .sc-part { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---------- Pages are finished in order (static/progress.js) ----------
+   A student who jumped ahead with the page numbers can look at the page,
+   but Next stays off until the page before it is finished. */
+body.order-locked :is(a.btn-next, a.btn-start, a.btn-continue) {
+  background: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+body.order-locked :is(.lock-hint, .unlock-hint, #unlock-hint, .locked-hint) { display: none !important; }
+body.lab-page .order-hint {
+  font-weight: 800;
+  font-size: 0.9375rem;
+  color: #9a3412;
+  margin: 0 10px 0 auto;
+  text-align: right;
+}
+body.lab-page .order-hint a { color: #1d4ed8; text-decoration: underline; }

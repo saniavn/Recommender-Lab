@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Welcome Back — Recommender Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Nunito", cursive, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.96);
+      border-radius: 28px;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.14);
+      padding: 48px 52px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
+      animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes pop {
+      from { opacity:0; transform: scale(0.88); }
+      to   { opacity:1; transform: scale(1); }
+    }
+
+    .welcome-tag {
+      display: inline-block;
+      background: #eef2ff;
+      color: #6366f1;
+      font-size: 0.78rem;
+      font-weight: 900;
+      border-radius: 50px;
+      padding: 4px 14px;
+      margin-bottom: 18px;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #1e1b4b;
+      margin-bottom: 10px;
+    }
+
+    .lesson-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 50px;
+      padding: 6px 18px;
+      margin: 14px 0 28px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #374151;
+    }
+    .lesson-badge-num {
+      background: #6366f1;
+      color: #fff;
+      border-radius: 50px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+    }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .prog-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: #e2e8f0;
+    }
+    .prog-dot.done   { background: #22c55e; }
+    .prog-dot.active { background: #6366f1; }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-continue {
+      display: block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-family: "Nunito", sans-serif;
+      font-size: 1rem;
+      font-weight: 900;
+      border-radius: 50px;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(99,102,241,0.35);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-continue:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(99,102,241,0.5);
+    }
+
+    .btn-restart {
+      display: block;
+      padding: 12px 32px;
+      background: #f8fafc;
+      color: #6b7280;
+      font-family: "Nunito", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 900;
+      border-radius: 50px;
+      text-decoration: none;
+      border: 2px solid #e2e8f0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-restart:hover {
+      background: #fff1f2;
+      border-color: #f87171;
+      color: #ef4444;
+    }
+  </style>
+  {% include '_lab_styles.html' %}
+  </head>
+<body class="lab-page guided-continue lab-centered">
+
+<div class="card">
+  <div class="welcome-tag">Welcome back!</div>
+  <h1>You were here before</h1>
+
+  <div class="lesson-badge">
+    <span class="lesson-badge-num">{{ last_lesson_num }}</span>
+    {{ last_lesson_name }}
+  </div>
+
+  <div class="progress-dots">
+    {% for i in range(1, 5) %}
+      {% if i < last_lesson_num %}
+        <div class="prog-dot done"></div>
+      {% elif i == last_lesson_num %}
+        <div class="prog-dot active"></div>
+      {% else %}
+        <div class="prog-dot"></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="btn-group">
+    <a href="{{ continue_url }}" class="btn-continue">
+      Continue from {{ last_lesson_name }} &#8594;
+    </a>
+    <a href="{{ restart_url }}" class="btn-restart">
+      Start over from Lesson 1
+    </a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</body>
+</html>

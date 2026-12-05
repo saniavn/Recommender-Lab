@@ -1,0 +1,28 @@
+{# One Home button for every page outside the lessons: same place (top
+   right), same look, always goes back to the start page. #}
+<style>
+  .home-btn {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background: #7c3aed;
+    color: #fff !important;
+    font-family: "Nunito", "Segoe UI", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-decoration: none !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .home-btn:hover { background: #6d28d9; transform: translateY(-1px); }
+  @media print { .home-btn { display: none; } }
+</style>
+<a class="home-btn" href="{{ url_for('start') }}" title="Go back to the main page">
+  Home
+</a>

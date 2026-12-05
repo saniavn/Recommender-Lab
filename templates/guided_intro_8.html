@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What We Learned From Mary - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto; /* Fallback to scrolling if content exceeds screen */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center; /* Centers content vertically when it fits */
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+        background-size: cover;
+        /* Fluid padding compresses vertically on shorter screens */
+        padding: clamp(38px, 5vh, 46px) 14px clamp(8px, 1.5vh, 24px);
+      }
+
+      /* ── Guided navigation overlay ── */
+      .lesson-progress-bar {
+        position: fixed;
+        top: clamp(6px, 1.5vh, 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        max-width: calc(100vw - 20px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-seg {
+        width: clamp(16px, 3vw, 36px);
+        height: clamp(6px, 1vh, 8px);
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+        flex-shrink: 1;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      .lp-text {
+        font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.4rem, 3vh, 2.2rem);
+        margin-top: clamp(10px, 2vh, 16px);
+        margin-bottom: clamp(2px, 0.5vh, 6px);
+        font-weight: 900;
+        color: #451a03;
+        text-align: center;
+        line-height: 1.1;
+        flex-shrink: 0;
+      }
+      .subtitle {
+        font-size: clamp(0.95rem, 1.5vh, 1.2rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        text-align: center;
+        margin-bottom: clamp(6px, 1.5vh, 16px);
+        flex-shrink: 0;
+      }
+
+      .wrap-layout {
+        display: flex;
+        gap: clamp(12px, 2vw, 22px);
+        width: 100%;
+        max-width: 1320px;
+        align-items: stretch;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      /* ── LEFT: 6 steps ── */
+      .steps-panel {
+        flex: 1.55;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 22px;
+        padding: clamp(10px, 2vh, 22px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1vh, 12px);
+        min-height: 0;
+      }
+
+      .learn-row {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.5vw, 14px);
+        border-radius: 12px;
+        padding: clamp(8px, 1vh, 12px) clamp(10px, 2vw, 16px);
+        flex: 1; /* Rows flex inside panel */
+      }
+
+      /* Row Background Tints */
+      .tint1 { background: #f5f3ff; }
+      .tint2 { background: #f8fafc; }
+      .tint3 { background: #f0f9ff; }
+      .tint4 { background: #fffbeb; }
+      .tint5 { background: #f0fdf4; }
+      .tint6 { background: #fdf4ff; }
+
+      .row-icon {
+        width: clamp(38px, 6vh, 60px);
+        height: clamp(38px, 6vh, 60px);
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(1.2rem, 2vh, 1.7rem);
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      .row-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .row-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .row-head {
+        display: flex;
+        align-items: center;
+        gap: clamp(6px, 1vw, 10px);
+        margin-bottom: clamp(1px, 0.5vh, 4px);
+      }
+      .row-num {
+        width: clamp(22px, 3.5vh, 28px);
+        height: clamp(22px, 3.5vh, 28px);
+        border-radius: 50%;
+        color: #fff;
+        font-weight: 900;
+        font-size: clamp(0.75rem, 1.2vh, 0.95rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      /* Number Bubble Colors */
+      .n1 { background: #6366f1; }
+      .n2 { background: #8b5cf6; }
+      .n3 { background: #3b82f6; }
+      .n4 { background: #f59e0b; }
+      .n5 { background: #22c55e; }
+      .n6 { background: #d946ef; }
+
+      .row-title {
+        font-size: clamp(0.85rem, 1.5vh, 1.25rem);
+        font-weight: 900;
+        line-height: 1.1;
+      }
+
+      /* Title Text Colors */
+      .c-indigo { color: #4f46e5; }
+      .c-purple { color: #7c3aed; }
+      .c-blue { color: #2563eb; }
+      .c-orange { color: #d97706; }
+      .c-green { color: #16a34a; }
+      .c-pink { color: #c026d3; }
+
+      .row-desc {
+        font-size: clamp(0.75rem, 1.2vh, 0.95rem);
+        font-weight: 700;
+        color: #475569;
+        line-height: 1.25;
+      }
+
+      .row-visual {
+        display: flex;
+        align-items: center;
+        gap: clamp(6px, 1vw, 10px);
+        flex-shrink: 0;
+      }
+      .mini-thumb {
+        width: clamp(48px, 8vw, 68px);
+        height: clamp(34px, 6vh, 48px);
+        object-fit: cover;
+        border-radius: 8px;
+        background: #000;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      .vthumb-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .tu {
+        color: #22c55e;
+        font-weight: 900;
+        font-size: clamp(0.65rem, 1vh, 0.85rem);
+      }
+      .td {
+        color: #ef4444;
+        font-weight: 900;
+        font-size: clamp(0.65rem, 1vh, 0.85rem);
+      }
+
+      .chip {
+        padding: clamp(2px, 0.5vh, 4px) clamp(8px, 1.5vw, 14px);
+        border-radius: 8px;
+        font-size: clamp(0.7rem, 1.2vh, 0.85rem);
+        font-weight: 800;
+        background: #fff;
+        border: 1.5px solid #ddd6fe;
+        color: #6d28d9;
+        white-space: nowrap;
+      }
+      .chip-grid {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        gap: clamp(4px, 1vh, 8px);
+      }
+
+      /* Step 3: Mini Map Container */
+      .mini-map-wrap {
+        /* Made the map perfectly square and allowed it to grow naturally */
+        width: clamp(120px, 16vh, 160px);
+        height: clamp(120px, 16vh, 160px);
+        aspect-ratio: 1;
+        background: #fff;
+        border-radius: 10px;
+        border: 2px solid #bae6fd;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mini-map-wrap svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* step 4 score */
+      .score-box {
+        background: #fef3c7;
+        border-radius: 8px;
+        padding: clamp(6px, 1vh, 8px) clamp(10px, 1.5vw, 16px);
+        font-weight: 900;
+        font-size: clamp(0.85rem, 1.4vh, 1.1rem);
+        color: #92400e;
+        display: inline-block;
+      }
+
+      .mini-av {
+        width: clamp(34px, 5vh, 54px);
+        height: clamp(34px, 5vh, 54px);
+        border-radius: 50%;
+        object-fit: cover;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .question-box {
+        width: clamp(32px, 5vh, 50px);
+        height: clamp(32px, 5vh, 48px);
+        background: #f3e8ff;
+        border: 2px dashed #c084fc;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(1.2rem, 2vh, 1.5rem);
+        font-weight: 900;
+        color: #9333ea;
+      }
+
+      /* ── RIGHT COLUMN ── */
+      .right-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(10px, 1.5vh, 20px);
+        min-height: 0;
+      }
+
+      .takeaways {
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 22px;
+        padding: clamp(14px, 2.5vh, 24px) clamp(16px, 3vw, 28px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .tk-head {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.5vw, 12px);
+        margin-bottom: clamp(6px, 1.5vh, 14px);
+        flex-shrink: 0;
+      }
+      .star-icon {
+        font-size: clamp(1.6rem, 3vh, 2.2rem);
+        line-height: 1;
+      }
+      .tk-head h2 {
+        font-size: clamp(1.2rem, 2.5vh, 1.8rem);
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+
+      /* Allows list items to dynamically shrink gaps */
+      .tk-list {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        flex: 1;
+      }
+
+      .tk-item {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(8px, 1.5vw, 14px);
+        padding: clamp(6px, 1vh, 12px) 0;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .tk-item:last-child {
+        border-bottom: none;
+      }
+      .check {
+        width: clamp(18px, 2.5vh, 24px);
+        height: clamp(18px, 2.5vh, 24px);
+        border-radius: 50%;
+        background: #22c55e;
+        color: #fff;
+        font-weight: 900;
+        font-size: clamp(0.7rem, 1.2vh, 0.9rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+      .tk-item span.txt {
+        font-size: clamp(0.8rem, 1.3vh, 1.1rem);
+        font-weight: 800;
+        color: #334155;
+        line-height: 1.3;
+      }
+
+      .think {
+        background: #eff6ff;
+        border-radius: 22px;
+        padding: clamp(12px, 2vh, 24px) clamp(16px, 3vw, 28px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 2vw, 16px);
+        flex-shrink: 0;
+      }
+      .think-body {
+        flex: 1;
+      }
+      .think-head {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.5vw, 12px);
+        margin-bottom: clamp(4px, 1vh, 8px);
+      }
+      .qmark {
+        width: clamp(28px, 4vh, 42px);
+        height: clamp(28px, 4vh, 42px);
+        border-radius: 50%;
+        background: #3b82f6;
+        color: #fff;
+        font-size: clamp(1rem, 2vh, 1.6rem);
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .think-head h2 {
+        font-size: clamp(1.1rem, 2vh, 1.6rem);
+        font-weight: 900;
+        color: #1e3a8a;
+      }
+      .think p {
+        font-size: clamp(0.8rem, 1.3vh, 1.1rem);
+        font-weight: 800;
+        color: #334155;
+        line-height: 1.35;
+      }
+      .think-mary {
+        width: clamp(56px, 8vh, 90px);
+        height: clamp(56px, 8vh, 90px);
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 1320px;
+        display: flex;
+        justify-content: space-between;
+        margin-top: clamp(8px, 1.5vh, 16px);
+        flex-shrink: 0;
+      }
+
+      /* Unified Responsive Button Formatting */
+      .nav-back-btn,
+      .btn-next {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.8rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(10px, 1.8vh, 14px) clamp(24px, 4vw, 60px);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s,
+          opacity 0.18s;
+        white-space: nowrap;
+      }
+
+      .nav-back-btn {
+        background: #8b5cf6;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+      .nav-back-btn:hover { background: #7c3aed; transform: translateY(-2px); }
+
+      .btn-next {
+        background: #3aaa35;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      .btn-next:hover { background: #4f7d35; transform: translateY(-2px); }
+
+      /* Mobile layout */
+      @media (max-width: 1000px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto; /* Allow scrolling */
+          background-attachment: scroll;
+          padding-top: 50px;
+        }
+        .wrap-layout {
+          flex-direction: column;
+          align-items: stretch;
+          overflow: visible;
+        }
+        .steps-panel, .right-col {
+          flex: none;
+          height: auto;
+        }
+        .tk-list {
+          gap: 8px; /* Fixed gaps for mobile scrolling */
+        }
+        .nav-back-btn,
+        .btn-next {
+          padding: 12px 24px;
+        }
+      }
+      /* The wrap-up line now opens the big left panel */
+      .steps-panel > .subtitle {
+        margin: 0 0 2px;
+        text-align: left;
+        padding: 0 4px;
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-intro-8 lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 3</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      </div>
+    {% endif %}
+
+    <h1 class="page-title">What We Learned From Mary</h1>
+    <div class="wrap-layout">
+      <div class="steps-panel">
+        <p class="subtitle">
+          A quick wrap-up of how Mary’s recommender learned from her choices.
+        </p>
+        <div class="learn-row tint1">
+          <div class="row-icon">
+            <img
+              src="{{ url_for('static', filename='Mary.png') }}"
+              alt="Mary"
+            />
+          </div>
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n1">1</span>
+              <span class="row-title c-indigo">Mary watched videos</span>
+            </div>
+            <div class="row-desc">
+              Mary liked some videos and disliked others.
+            </div>
+          </div>
+          <div class="row-visual">
+            <div class="vthumb-wrap">
+              <video
+                class="mini-thumb"
+                src="{{ url_for('static', filename='videos/Cute_Kitten_Playing.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="tu">Like</span>
+            </div>
+            <div class="vthumb-wrap">
+              <video
+                class="mini-thumb"
+                src="{{ url_for('static', filename='videos/Space_Rocket_Launch.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="tu">Like</span>
+            </div>
+            <div class="vthumb-wrap">
+              <video
+                class="mini-thumb"
+                src="{{ url_for('static', filename='videos/Loud_Dog_Barking.mp4') }}"
+                muted
+                preload="metadata"
+              ></video>
+              <span class="td">Dislike</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="learn-row tint2">
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n2">2</span>
+              <span class="row-title c-purple"
+                >The recommender looked at tags</span
+              >
+            </div>
+            <div class="row-desc">
+              It read tags like cat, space, funny, and dog.
+            </div>
+          </div>
+          <div class="row-visual">
+            <div class="chip-grid">
+              <span class="chip">cat</span><span class="chip">funny</span>
+              <span class="chip">animal</span><span class="chip">space</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="learn-row tint3">
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n3">3</span>
+              <span class="row-title c-blue"
+                >The recommender built Mary's profile map</span
+              >
+            </div>
+            <div class="row-desc">
+              It marked Mary's likes, dislikes, and unknown zones.
+            </div>
+          </div>
+          <div class="row-visual">
+            <div class="mini-map-wrap">
+              <svg
+                id="summary-mini-map"
+                viewBox="0 0 520 520"
+                xmlns="http://www.w3.org/2000/svg"
+              ></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="learn-row tint4">
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n4">4</span>
+              <span class="row-title c-orange"
+                >The recommender scored new videos</span
+              >
+            </div>
+            <div class="row-desc">
+              Videos that matched Mary's profile got higher scores.
+            </div>
+          </div>
+          <div class="row-visual">
+            <span class="score-box">Score: High</span>
+          </div>
+        </div>
+
+        <div class="learn-row tint5">
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n5">5</span>
+              <span class="row-title c-green"
+                >The recommender chose what to show next</span
+              >
+            </div>
+            <div class="row-desc">
+              It could show high-score videos or try something new.
+            </div>
+          </div>
+          <div class="row-visual">
+            <video
+              class="mini-thumb"
+              src="{{ url_for('static', filename='videos/Cat_in_a_Backpack.mp4') }}"
+              muted
+              preload="metadata"
+            ></video>
+            <div class="question-box">?</div>
+            <video
+              class="mini-thumb"
+              src="{{ url_for('static', filename='videos/Ocean_Turtle_Adventure.mp4') }}"
+              muted
+              preload="metadata"
+            ></video>
+          </div>
+        </div>
+
+        <div class="learn-row tint6">
+          <div class="row-body">
+            <div class="row-head">
+              <span class="row-num n6">6</span>
+              <span class="row-title c-pink"
+                >The recommender learned from similar people</span
+              >
+            </div>
+            <div class="row-desc">
+              It used Leo and Ava's choices to find videos Mary might enjoy.
+            </div>
+          </div>
+          <div class="row-visual">
+            <img
+              class="mini-av"
+              src="{{ url_for('static', filename='Leo.png') }}"
+              alt="Leo"
+            />
+            <span style="color: #c026d3; font-weight: 900; font-size: clamp(1rem, 2vh, 1.4rem)">+</span>
+            <img
+              class="mini-av"
+              src="{{ url_for('static', filename='Mary.png') }}"
+              alt="Mary"
+            />
+            <span style="color: #c026d3; font-weight: 900; font-size: clamp(1rem, 2vh, 1.4rem)">+</span>
+            <img
+              class="mini-av"
+              src="{{ url_for('static', filename='Ava.png') }}"
+              alt="Ava"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="takeaways">
+          <div class="tk-head">
+            <h2>Key Takeaways</h2>
+          </div>
+          <div class="tk-list">
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt">Recommender systems learn from data.</span>
+            </div>
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt">Tags help describe videos.</span>
+            </div>
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt">Likes and dislikes build a user profile.</span>
+            </div>
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt"
+                >The profile map shows likes, dislikes, and unknown zones.</span
+              >
+            </div>
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt">Scores help the system rank new videos.</span>
+            </div>
+            <div class="tk-item">
+              <span class="check">&check;</span>
+              <span class="txt"
+                >The system can also learn from similar people.</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="think">
+          <div class="think-body">
+            <div class="think-head">
+              <span class="qmark">?</span>
+              <h2>Think About It!</h2>
+            </div>
+            <p>
+              If a recommender built a profile for you, what kinds of videos do
+              you think it would recommend?
+            </p>
+          </div>
+          <img
+            class="think-mary"
+            src="{{ url_for('static', filename='Mary.png') }}"
+            alt="Mary"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      // ── Step 3 profile map — matches the collaborative page map ──
+      const MAP_ZONES = NatureGroup.MAP_ZONES;
+
+      const MFILL = {
+        like: "#bbf7d0",
+        dislike: "#fecaca",
+        mixed: "#fef9c3",
+        unknown: "#ffffff"
+      };
+
+      const MBORDER = {
+        like: "#86efac",
+        dislike: "#fca5a5",
+        mixed: "#fde68a",
+        unknown: "#cbd5e1"
+      };
+
+      const MTEXT = {
+        like: "#15803d",
+        dislike: "#dc2626",
+        mixed: "#854d0e",
+        unknown: "#64748b"
+      };
+
+      const MARY_ZONES = {{ mary_zones | tojson if mary_zones else '[]' }};
+      const MARY_ANIMALS = {{ mary_animals | tojson if mary_animals else '{}' }};
+
+      const maryStatus = {};
+      MARY_ZONES.forEach((z) => {
+        maryStatus[z.name] = z.status;
+      });
+      // Ocean / Volcano are circles inside Nature now.
+      maryStatus.Ocean = (MARY_ANIMALS.ocean || {}).status;
+      maryStatus.Volcano = (MARY_ANIMALS.volcano || {}).status;
+
+      // If Cats and Dogs have different known preferences,
+      // show the Animals region as mixed, matching the previous page.
+      if (
+        maryStatus.Animals === "unknown" &&
+        MARY_ANIMALS.cats &&
+        MARY_ANIMALS.dogs &&
+        MARY_ANIMALS.cats.status !== MARY_ANIMALS.dogs.status &&
+        MARY_ANIMALS.cats.status !== "unknown" &&
+        MARY_ANIMALS.dogs.status !== "unknown"
+      ) {
+        maryStatus.Animals = "mixed";
+      }
+
+      function drawSideCircle(svg, cx, cy, r, label, status) {
+        svg
+          .append("circle")
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", r)
+          .attr("fill", MFILL[status])
+          .attr("stroke", MBORDER[status])
+          .attr("stroke-width", 3);
+
+        svg
+          .append("text")
+          .attr("x", cx)
+          .attr("y", cy)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", "26")
+          .attr("font-weight", "900")
+          .attr("fill", MTEXT[status])
+          .text(label);
+      }
+
+      function renderSummaryMap() {
+        const svg = d3.select("#summary-mini-map");
+        if (svg.empty()) return;
+
+        svg.selectAll("*").remove();
+
+        const delaunay = d3.Delaunay.from(
+          MAP_ZONES.map((g) => [g.x, g.y])
+        );
+        const voronoi = delaunay.voronoi([0, 0, 520, 520]);
+
+        MAP_ZONES.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+
+          const cx = d3.mean(cell, (p) => p[0]);
+          const cy = d3.mean(cell, (p) => p[1]);
+          const status = g.name === "Nature"
+            ? NatureGroup.natureStatus(maryStatus)
+            : maryStatus[g.name] || "unknown";
+
+          svg
+            .append("path")
+            .attr(
+              "d",
+              "M" + cell.map((p) => p.join(",")).join("L") + "Z"
+            )
+            .attr("fill", MFILL[status])
+            .attr("stroke", "#cbd5e1")
+            .attr("stroke-width", 3);
+
+          // Nature holds Ocean + Volcano as circles (like Cats/Dogs in Animals)
+          if (g.name === "Nature") {
+            NatureGroup.draw(svg, cell, {
+              subs: NatureGroup.SUBS.map((n) => ({ name: n, status: maryStatus[n] || "unknown" })),
+              nameSize: 32, subSize: 24, radius: 52, strokeWidth: 3,
+              nameColor: MTEXT[status], fill: MFILL, stroke: MBORDER, text: MTEXT,
+            });
+            return;
+          }
+
+          // Animals: the name at the top of the cell (same dark colour as on
+          // the other Lesson 3 maps), Cats / Dogs circles inside it.
+          if (g.name === "Animals") {
+            const catsStatus =
+              (MARY_ANIMALS.cats || {}).status || "unknown";
+            const dogsStatus =
+              (MARY_ANIMALS.dogs || {}).status || "unknown";
+            const subs = [];
+            if (catsStatus !== "unknown") subs.push({ name: "Cats", status: catsStatus, r: 52 });
+            if (dogsStatus !== "unknown") subs.push({ name: "Dogs", status: dogsStatus, r: 44 });
+            const L = NatureGroup.layout(cell, {
+              radii: subs.map((x) => x.r),
+              labelH: 32,
+              labelW: 32 * 0.62 * 7 + 8,
+            });
+            svg
+              .append("text")
+              .attr("x", L.label.x)
+              .attr("y", L.label.y)
+              .attr("text-anchor", "middle")
+              .attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", "32")
+              .attr("font-weight", "900")
+              .attr("fill", "#1e293b")
+              .text("Animals");
+            subs.forEach((x, k) => {
+              const sp = L.spots[k];
+              if (sp) drawSideCircle(svg, sp.x, sp.y, sp.r, x.name, x.status);
+            });
+            return;
+          }
+
+          // Smaller region labels.
+          svg
+            .append("text")
+            .attr("x", cx)
+            .attr("y", cy)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", "32")
+            .attr("font-weight", "900")
+            .attr("fill", MTEXT[status])
+            .text(g.name);
+        });
+      }
+
+      renderSummaryMap();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  </body>
+</html>

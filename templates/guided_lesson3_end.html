@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>One Last Question — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto; /* Fallback to scrolling if content exceeds screen */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center; /* Centers content vertically when it fits */
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat center center fixed;
+        background-size: cover;
+        /* Fluid padding compresses vertically on shorter screens */
+        padding: clamp(40px, 6vh, 56px) 14px clamp(10px, 2vh, 24px);
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: clamp(6px, 1.5vh, 14px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        max-width: calc(100vw - 20px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+
+      .lp-text {
+        font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+
+      .lp-seg {
+        width: clamp(16px, 3vw, 36px);
+        height: clamp(6px, 1vh, 8px);
+        border-radius: 4px;
+        background: #e2e8f0;
+        flex-shrink: 1;
+      }
+
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.4rem, 3vh, 2.2rem);
+        margin-top: clamp(10px, 2vh, 20px);
+        margin-bottom: clamp(6px, 1.5vh, 16px);
+        font-weight: 900;
+        color: #1a1a1a;
+        text-align: center;
+        line-height: 1.1;
+        flex-shrink: 0;
+      }
+
+      .big-panel {
+        width: 100%;
+        max-width: 880px;
+        background: rgba(255, 248, 220, 0.96);
+        border-radius: 24px;
+        padding: clamp(14px, 3vh, 30px) clamp(16px, 4vw, 36px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        flex: 0 0 auto;
+      }
+
+      .q-title {
+        font-size: clamp(1.1rem, 2vh, 1.6rem);
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-bottom: clamp(4px, 1vh, 10px);
+        line-height: 1.2;
+      }
+
+      .q-context {
+        font-size: clamp(0.9rem, 1.5vh, 1.15rem);
+        font-weight: 700;
+        color: #334155;
+        line-height: 1.35;
+        margin-bottom: clamp(4px, 1vh, 8px);
+      }
+
+      .q-ask {
+        font-size: clamp(0.95rem, 1.6vh, 1.2rem);
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: clamp(8px, 2vh, 18px);
+        line-height: 1.2;
+      }
+
+      .options {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1.2vh, 12px);
+      }
+
+      .opt {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        border: 2px solid #e2e8f0;
+        border-radius: 14px;
+        padding: clamp(8px, 1.5vh, 14px) clamp(12px, 2vw, 18px);
+        cursor: pointer;
+        font-size: clamp(0.9rem, 1.5vh, 1.12rem);
+        font-weight: 800;
+        color: #1a1a1a;
+        line-height: 1.2;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          transform 0.1s;
+      }
+
+      .opt:hover {
+        transform: translateX(3px);
+      }
+
+      .opt .key {
+        width: clamp(24px, 3vh, 30px);
+        height: clamp(24px, 3vh, 30px);
+        border-radius: 50%;
+        background: #ede9fe;
+        color: #6d28d9;
+        font-weight: 900;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: clamp(0.8rem, 1.2vh, 1rem);
+      }
+
+      .opt.selected {
+        border-color: #8b5cf6;
+        background: #f5f3ff;
+      }
+
+      .opt.selected .key {
+        background: #8b5cf6;
+        color: #fff;
+      }
+
+      .opt.selected.is-correct {
+        border-color: #22c55e;
+        background: #ecfdf3;
+      }
+
+      .opt.selected.is-correct .key {
+        background: #22c55e;
+        color: #fff;
+      }
+
+      .opt.selected.is-wrong {
+        border-color: #ef4444;
+        background: #fef2f2;
+      }
+
+      .opt.selected.is-wrong .key {
+        background: #ef4444;
+        color: #fff;
+      }
+
+      .fb-slot {
+        /* Prevents the giant gap below the answers */
+        min-height: clamp(65px, 10vh, 132px);
+        margin-top: clamp(8px, 1.5vh, 16px);
+        display: flex;
+        align-items: flex-start;
+      }
+
+      .feedback {
+        visibility: hidden;
+        width: 100%;
+        border-radius: 14px;
+        padding: clamp(8px, 1.5vh, 14px) clamp(10px, 2vw, 18px);
+        font-size: clamp(0.82rem, 1.4vh, 1.08rem);
+        font-weight: 800;
+        line-height: 1.35;
+      }
+
+      .feedback.show {
+        visibility: visible;
+      }
+
+      .feedback.correct {
+        background: #ecfdf3;
+        border: 2px solid #4ade80;
+        color: #166534;
+      }
+
+      .feedback.wrong {
+        background: #fef2f2;
+        border: 2px solid #f87171;
+        color: #991b1b;
+      }
+
+      .feedback .lbl {
+        font-weight: 900;
+      }
+
+      .footer-row {
+        width: 100%;
+        max-width: 880px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: clamp(10px, 2vh, 20px);
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .btn {
+        display: inline-block;
+        font-family: inherit;
+        font-size: clamp(1.1rem, 2vh, 1.8rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: clamp(10px, 1.8vh, 13px) clamp(24px, 4vw, 44px);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          transform 0.12s;
+        white-space: nowrap;
+      }
+
+      .btn-prev {
+        background: #8b5cf6;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+
+      .btn-prev:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-next {
+        background: #3aaa35;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      /* Small mobile screens */
+      @media (max-width: 699px) {
+        body {
+          padding-top: 50px;
+          background-attachment: scroll;
+        }
+        .footer-row {
+          gap: 8px;
+        }
+        .btn {
+          padding: 10px 16px;
+          font-size: clamp(0.95rem, 3vw, 1.1rem);
+          text-align: center;
+          border-radius: 10px;
+        }
+        .fb-slot {
+          min-height: 0; /* Auto height on small devices */
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        .btn-prev:hover,
+        .btn-next:hover,
+        .opt:hover {
+          transform: none;
+        }
+      }
+
+      /* Finish is locked until the question is answered correctly */
+      .footer-row .btn-next.locked { pointer-events: none; }
+      .footer-row .lock-hint {
+        margin-left: auto;
+        margin-right: 10px;
+        font-weight: 700;
+        color: #475569;
+        font-size: 0.9375rem;
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-lesson3-end lab-guided lab-lesson lab-narrow">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 3</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title">One Last Question</h1>
+
+    <div class="big-panel">
+      <div class="q-title">What if the guess is wrong?</div>
+      <div class="q-context">
+        Mary has never rated a music video. Leo and Ava both liked a popular
+        music video, so the algorithm recommends it to Mary. Mary watches it
+        and clicks <strong>Dislike</strong> &#128078;.
+      </div>
+      <div class="q-ask">What does the algorithm learn?</div>
+      <div class="options">
+        <div
+          class="opt"
+          data-correct="1"
+          data-fb="Her Dislike gives the video's tags, like music, &minus;1 points in her profile, so similar videos score lower for her. But one Dislike is only one clue. She might still enjoy a different music video, and the algorithm keeps learning from every Like and Dislike."
+        >
+          <span class="key">A</span>
+          <span>Mary will be less likely to see videos like this one.</span>
+        </div>
+        <div
+          class="opt"
+          data-fb="Mary's own Like and Dislike always count. Leo and Ava helped the algorithm make a guess, but Mary's Dislike tells it the guess was wrong for her."
+        >
+          <span class="key">B</span>
+          <span>Nothing changes, because Leo and Ava liked it.</span>
+        </div>
+        <div
+          class="opt"
+          data-fb="One Dislike lowers the score, but it doesn't block a whole topic forever. She disliked this particular video, which doesn't mean she dislikes every music video."
+        >
+          <span class="key">C</span>
+          <span>Mary will never see a music video again.</span>
+        </div>
+      </div>
+      <div class="fb-slot"><div class="feedback"></div></div>
+    </div>
+
+    <div class="footer-row">
+      <a class="btn btn-prev" href="{{ prev_url }}">&#8592; Back</a>
+      <span class="lock-hint" id="finish-hint">Choose the right answer to unlock Finish &#8594;</span>
+      <a class="btn btn-next locked" id="finish-btn" href="{{ next_url }}" aria-disabled="true">Finish &#8594;</a>
+    </div>
+
+    <script>
+      // Each option carries its own explanation in data-fb, and data-correct
+      // marks the right one. Wrong answers say WHY they are wrong instead of
+      // congratulating the student.
+      document.querySelectorAll(".opt").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          // guided_lesson3_end has a single question with no .q-step
+          // wrapper, so fall back to the panel it lives in.
+          const card =
+            opt.closest(".q-step") || opt.closest(".big-panel") || document;
+          const group = opt.parentElement;
+          group.querySelectorAll(".opt").forEach((o) => {
+            o.classList.remove("selected", "is-correct", "is-wrong");
+          });
+          opt.classList.add("selected");
+
+          const isCorrect = opt.dataset.correct === "1";
+          opt.classList.add(isCorrect ? "is-correct" : "is-wrong");
+          // Finish stays locked until the student picks the right answer.
+          if (isCorrect) {
+            const fin = document.getElementById("finish-btn");
+            fin.classList.remove("locked");
+            fin.removeAttribute("aria-disabled");
+            const hint = document.getElementById("finish-hint");
+            if (hint) hint.textContent = "";
+          }
+
+          const fb = card.querySelector(".feedback");
+          if (fb) {
+            fb.className = "feedback show " + (isCorrect ? "correct" : "wrong");
+            fb.innerHTML =
+              '<span class="lbl">' +
+              (isCorrect
+                ? "That's right! "
+                : "Good guess, but let's look closer. ") +
+              "</span>" +
+              (opt.dataset.fb || "");
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

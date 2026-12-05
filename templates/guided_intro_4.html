@@ -1,0 +1,1574 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mary's Profile - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        height: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        padding: 45px 15px 15px; /* Spacing accounts for top progress bar */
+      }
+
+      h1.page-title {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 11px;
+        margin-bottom: 16px;
+        font-weight: 900;
+        color: #1a1a1a;
+        text-align: center;
+        width: 100%;
+        flex-shrink: 0;
+      }
+
+      .panels {
+        display: flex;
+        gap: 15px;
+        width: 100%;
+        max-width: 1200px;
+        flex: 1; /* Takes up remaining space */
+        min-height: 0;
+      }
+
+      /* ── LEFT: profile card ── */
+      .profile-card {
+        flex: 1.8;
+        background: rgba(255, 255, 255, 0.94);
+        border-radius: 20px;
+        padding: 15px 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .profile-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .mary-avatar {
+        width: 45px;
+        height: 45px;
+        object-fit: cover;
+        border-radius: 50%;
+      }
+
+      .profile-header h2 {
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: #1a1a1a;
+      }
+
+      /* light chart panel */
+      .chart-panel {
+        background: #faf8f0;
+        border-radius: 14px;
+        padding: 12px 14px 8px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .chart-panel h4 {
+        color: #1a1a1a;
+        font-size: 1.1rem;
+        font-weight: 900;
+        text-align: center;
+        margin-bottom: 6px;
+        flex-shrink: 0;
+      }
+
+      .chart-canvas-wrap {
+        position: relative;
+        width: 100%;
+        flex: 1; /* Scales dynamically based on remaining space */
+        min-height: 0;
+      }
+
+      /* Significantly increased size for clear visibility */
+      #mini-map {
+        position: absolute;
+        top: -45px; /* SHIFTED EVEN FURTHER UP */
+        right: 15px;
+        width: 180px;
+        height: 180px;
+        background: #fff;
+        border: 3px solid #cbd5e1;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        z-index: 10;
+        overflow: hidden;
+      }
+
+      #mini-map svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* tiny legend under the chart */
+      .chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 22px;
+        margin-top: 6px;
+        color: black;
+        font-weight: 700;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+      }
+      .chart-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .swatch.pos {
+        background: #2fbf4f;
+      }
+      .swatch.neg {
+        background: #ef4444;
+      }
+
+      /* ── RIGHT: info panel ── */
+      .info-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: rgba(255, 248, 220, 0.94);
+        border-radius: 20px;
+        padding: 24px 28px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        min-height: 0;
+      }
+
+      .info-card h3 {
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 12px;
+      }
+
+      .info-card .info-desc {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        line-height: 1.5;
+        margin-bottom: 20px;
+      }
+
+      .how-list {
+        list-style: disc;
+        padding-left: 1.3em;
+        margin-bottom: 15px;
+      }
+
+      .how-list li {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        line-height: 1.5;
+        margin-bottom: 14px;
+      }
+
+      .pos {
+        color: #2e9b3f;
+        font-weight: 900;
+      }
+      .neg {
+        color: #e23c3c;
+        font-weight: 900;
+      }
+
+      /* note sticks to the bottom of the panel */
+      .info-card .footer-note {
+        margin-top: auto;
+        margin-bottom: 0;
+        background: #fff;
+        border-radius: 12px;
+        padding: 14px 16px;
+        font-weight: 800;
+        color: #2563eb;
+        font-size: 1.15rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+
+      /* ── FOOTER ROW ── */
+      .footer-row {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 12px;
+        flex-shrink: 0;
+        padding-bottom: 5px;
+      }
+
+      .btn-next {
+        display: inline-block;
+        background: #3aaa35;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 60px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      .nav-back-btn {
+        display: inline-block;
+        padding: 14px 60px;
+        background: #8b5cf6;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+
+      .btn-voice {
+        background: transparent;
+        border: 2px solid #1a1a1a;
+        color: #1a1a1a;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 8px 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-voice:hover {
+        background: #1a1a1a;
+        color: #fff;
+      }
+
+      /* ── Top Progress ── */
+      .lesson-progress-bar {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 6px 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-seg {
+        width: 30px;
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+      }
+
+      @media (max-width: 900px) {
+        .panels {
+          flex-direction: column;
+          overflow-y: auto;
+        }
+        .profile-card,
+        .info-card {
+          flex: none;
+          min-height: auto;
+        }
+      }
+
+      /* ── Entrance animations ── */
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(28px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes slideInLeft {
+        from {
+          opacity: 0;
+          transform: translateX(-40px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      h1.page-title {
+        opacity: 0;
+        animation: fadeInUp 0.5s ease-out 0.1s forwards;
+      }
+      .profile-card {
+        opacity: 0;
+        animation: slideInLeft 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.2s
+          forwards;
+      }
+      .info-card {
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 0.3s forwards;
+      }
+
+      .profile-card {
+        transition: box-shadow 0.2s;
+      }
+      .profile-card:hover {
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+      }
+      .how-list li {
+        transition: transform 0.15s;
+      }
+      .how-list li:hover {
+        transform: translateX(4px);
+      }
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding: 44px 14px 12px;
+      }
+
+      h1.page-title {
+        font-size: clamp(1.45rem, 2vw, 2rem);
+        margin-top: 8px;
+        margin-bottom: 10px;
+        line-height: 1.2;
+      }
+
+      .panels {
+        flex: 1 1 auto;
+        min-height: 0;
+        gap: 16px;
+      }
+
+      .profile-card {
+        min-width: 0;
+        min-height: 0;
+        padding: 12px 16px;
+      }
+
+      .profile-header {
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .mary-avatar {
+        width: 42px;
+        height: 42px;
+      }
+
+      .profile-header h2 {
+        font-size: clamp(1.05rem, 1.55vw, 1.3rem);
+      }
+
+      .chart-panel {
+        min-width: 0;
+        min-height: 0;
+        padding: 10px 12px 7px;
+      }
+
+      .chart-panel h4 {
+        font-size: 1rem;
+        margin-bottom: 4px;
+      }
+
+      .chart-canvas-wrap {
+        min-width: 0;
+        min-height: 0;
+      }
+
+      #mini-map {
+        top: -36px;
+        right: 10px;
+        width: 160px;
+        height: 160px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+      }
+
+      .chart-legend {
+        gap: 18px;
+        margin-top: 4px;
+        font-size: 0.8rem;
+      }
+
+      .info-card {
+        min-width: 0;
+        min-height: 0;
+        padding: 18px 22px;
+        justify-content: flex-start;
+      }
+
+      .info-card h3 {
+        font-size: clamp(1.45rem, 2.1vw, 1.75rem);
+        margin-bottom: 8px;
+      }
+
+      .info-card .info-desc {
+        font-size: clamp(0.95rem, 1.35vw, 1.08rem);
+        line-height: 1.4;
+        margin-bottom: 14px;
+      }
+
+      .how-list {
+        margin-bottom: 10px;
+      }
+
+      .how-list li {
+        font-size: clamp(0.93rem, 1.25vw, 1.03rem);
+        line-height: 1.4;
+        margin-bottom: 10px;
+      }
+
+      .info-card .footer-note {
+        padding: 10px 12px;
+        font-size: 1rem;
+      }
+
+      .footer-row {
+        min-width: 0;
+        margin-top: 10px;
+        padding-bottom: 4px;
+      }
+
+      .btn-next,
+      .nav-back-btn {
+        font-size: clamp(1.35rem, 1.6vw, 1.75rem);
+        padding: 10px 48px;
+        border-radius: 12px;
+        white-space: nowrap;
+        text-align: center;
+      }
+
+      .lesson-progress-bar {
+        top: 8px;
+        max-width: calc(100vw - 20px);
+        padding: 5px 10px;
+      }
+
+      .lp-seg {
+        flex-shrink: 1;
+      }
+
+      .lp-text {
+        white-space: nowrap;
+      }
+
+      @media (max-width: 1050px) and (min-width: 901px) {
+        .panels {
+          gap: 12px;
+        }
+
+        .profile-card {
+          flex: 1.65;
+        }
+
+        .info-card {
+          flex: 1;
+          padding: 16px 18px;
+        }
+
+        #mini-map {
+          width: 145px;
+          height: 145px;
+          right: 6px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (max-width: 900px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+          padding: 44px 12px 12px;
+        }
+
+        h1.page-title {
+          margin-top: 4px;
+          margin-bottom: 10px;
+        }
+
+        .panels {
+          flex: none;
+          flex-direction: column;
+          overflow: visible;
+          gap: 12px;
+        }
+
+        .profile-card,
+        .info-card {
+          width: 100%;
+          flex: none;
+          height: auto;
+          min-height: 0;
+        }
+
+        .chart-panel {
+          min-height: 520px;
+        }
+
+        #mini-map {
+          width: 150px;
+          height: 150px;
+          top: -28px;
+          right: 8px;
+        }
+
+        .info-card .footer-note {
+          margin-top: 10px;
+        }
+
+        .footer-row {
+          gap: 12px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          flex: 1 1 0;
+          padding: 12px 24px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding: 43px 8px 10px;
+        }
+
+        h1.page-title {
+          font-size: 1.35rem;
+          margin-bottom: 8px;
+        }
+
+        .profile-card,
+        .info-card {
+          border-radius: 16px;
+        }
+
+        .profile-card {
+          padding: 12px 10px;
+        }
+
+        .profile-header {
+          margin-bottom: 7px;
+        }
+
+        .profile-header h2 {
+          font-size: 1.02rem;
+        }
+
+        .chart-panel {
+          min-height: 470px;
+          padding: 9px 8px 7px;
+        }
+
+        #mini-map {
+          width: 120px;
+          height: 120px;
+          top: -20px;
+          right: 2px;
+        }
+
+        .chart-legend {
+          gap: 12px;
+          font-size: 0.74rem;
+        }
+
+        .info-card {
+          padding: 16px 13px;
+        }
+
+        .info-card h3 {
+          font-size: 1.4rem;
+        }
+
+        .info-card .info-desc {
+          font-size: 0.96rem;
+          margin-bottom: 12px;
+        }
+
+        .how-list li {
+          font-size: 0.93rem;
+          margin-bottom: 9px;
+        }
+
+        .info-card .footer-note {
+          font-size: 0.94rem;
+          padding: 9px 10px;
+        }
+
+        .footer-row {
+          gap: 8px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          padding: 11px 14px;
+          font-size: 1.25rem;
+        }
+
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 5px 8px;
+        }
+
+        .lp-seg {
+          width: clamp(15px, 5vw, 30px);
+        }
+
+        .lp-text {
+          font-size: 0.74rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        h1.page-title {
+          font-size: 1.2rem;
+        }
+
+        .chart-panel {
+          min-height: 430px;
+        }
+
+        #mini-map {
+          width: 105px;
+          height: 105px;
+        }
+
+        .footer-row {
+          gap: 6px;
+        }
+
+        .btn-next,
+        .nav-back-btn {
+          padding: 10px 9px;
+          font-size: 1.12rem;
+        }
+
+        .lp-seg {
+          width: 14px;
+        }
+
+        .lp-text {
+          font-size: 0.68rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (min-width: 901px) and (max-height: 620px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+        }
+
+        .panels {
+          flex: none;
+          min-height: 430px;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+
+        .btn-next:hover,
+        .nav-back-btn:hover,
+        .how-list li:hover {
+          transform: none;
+        }
+      }
+    
+      /* ── Readability fix: text starts at the top, map lives in the
+         right card at a size where its labels can be read ── */
+      .info-card {
+        justify-content: flex-start;
+      }
+      .info-card .footer-note {
+        margin-top: 4px;
+      }
+      .map-block {
+        margin-top: 18px;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .map-block h4 {
+        font-size: 1.15rem;
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 2px;
+      }
+      .map-block .map-key {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #4b5563;
+        margin-bottom: 8px;
+      }
+      .info-card #mini-map {
+        position: static;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        aspect-ratio: 1 / 1;
+        background: #fff;
+        border: 2.5px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+      }
+      .chart-legend {
+        font-size: 1rem;
+        gap: 24px;
+      }
+      .swatch {
+        width: 15px;
+        height: 15px;
+      }
+      @media (min-width: 901px) {
+        .profile-card {
+          flex: 1.5;
+        }
+      }
+      /* Short laptop windows: tighter text so the map stays readable */
+      @media (min-width: 901px) and (max-height: 900px) {
+        .info-card {
+          padding: 14px 18px;
+        }
+        .info-card h3 {
+          font-size: 1.4rem;
+          margin-bottom: 4px;
+        }
+        .info-card .info-desc {
+          font-size: 0.98rem;
+          line-height: 1.35;
+          margin-bottom: 8px;
+        }
+        .how-list {
+          margin-bottom: 6px;
+        }
+        .how-list li {
+          font-size: 0.96rem;
+          line-height: 1.35;
+          margin-bottom: 5px;
+        }
+        .info-card .footer-note {
+          padding: 7px 10px;
+          font-size: 0.96rem;
+        }
+        .map-block {
+          margin-top: 10px;
+        }
+        .map-block h4 {
+          font-size: 1.05rem;
+        }
+        .map-block .map-key {
+          font-size: 0.88rem;
+          margin-bottom: 5px;
+        }
+      }
+      @media (max-width: 900px) {
+        .info-card #mini-map {
+          flex: none;
+          width: min(100%, 340px);
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-intro-4 lab-guided lab-lesson">
+    <!-- Cleaned up Top Progress Bar -->
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 1</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title">Mary's Interaction History (Profile, data)</h1>
+
+    <div class="panels">
+      <div class="profile-card">
+        <div class="profile-header">
+          <img
+            class="mary-avatar"
+            src="{{ url_for('static', filename='Mary.png') }}"
+            alt="Mary"
+          />
+          <h2>Mary's Profile</h2>
+        </div>
+
+        <div class="chart-panel">
+          <h4>Mary's Tags</h4>
+          <div class="chart-canvas-wrap">
+            <canvas id="profileChart"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span><span class="swatch pos"></span> Likes (+)</span>
+            <span><span class="swatch neg"></span> Dislikes (&minus;)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>How does it work?</h3>
+
+        <p class="info-desc">
+          The recommender system counts the tags from the videos Mary liked and
+          disliked. These counts become Mary's profile (a statistical model).
+        </p>
+
+        <ul class="how-list">
+          <li>
+            Mary liked 4 videos with the tag "cat". So it gets
+            <span class="pos">+4</span>.
+          </li>
+          <li>
+            Mary disliked 3 videos with the tag "dog". So it gets
+            <span class="neg">-3</span>.
+          </li>
+          <li>
+            The tag "animal" appeared in <strong>both</strong>! So it goes up
+            <span class="pos">+4</span> and down <span class="neg">-3</span>, so
+            its profile value is <span class="pos">+1</span>.
+          </li>
+        </ul>
+        <div class="footer-note">
+          This profile shows what Mary likes and doesn't like.
+        </div>
+
+        <div class="map-block">
+          <h4>Where does Mary sit on the map?</h4>
+          <p class="map-key">Green = she likes it &nbsp;|&nbsp; Red = she dislikes it &nbsp;|&nbsp; Yellow = both</p>
+          <div id="mini-map">
+            <svg
+              id="mary-map"
+              viewBox="0 0 520 520"
+              xmlns="http://www.w3.org/2000/svg"
+            ></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <!-- <button class="btn-voice" onclick="readAloud()">🔊 Read Aloud</button> -->
+      <a class="btn-next" href="{{ next_url }}">Next</a>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+/* nature-group: inlined so this page has no extra file to upload */
+/* Nature is a container region, the same way Animals holds Cats and Dogs:
+ * Ocean and Volcano are no longer regions of their own, they sit inside
+ * Nature as sub-circles.
+ *
+ * Every map page draws its own cells, so this file only provides
+ *   - the shared 8-region layout (MAP_ZONES),
+ *   - parentStatus(): Nature's colour from its own status + its sub-circles,
+ *   - layout(): where to put the "Nature" name and the sub-circles so they
+ *     stay inside the Nature cell and don't overlap.
+ * Each page then draws the circles in its own style.
+ */
+(function () {
+  // Ocean and Volcano are gone as cells; Nature takes the bottom-right corner
+  // so it has room for its sub-circles. Coordinates are in the 520x520 map.
+  const MAP_ZONES = [
+    { name: "Space",   x: 70,  y: 85 },
+    { name: "Sports",  x: 260, y: 35 },
+    { name: "Animals", x: 215, y: 235 },
+    { name: "Art",     x: 45,  y: 340 },
+    { name: "Food",    x: 430, y: 170 },
+    { name: "Humor",   x: 120, y: 465 },
+    { name: "Dance",   x: 255, y: 455 },
+    { name: "Nature",  x: 425, y: 390 },
+  ];
+
+  const SUBS = ["Ocean", "Volcano"];
+
+  // Same rule as Animals: all known parts agree -> that colour, otherwise
+  // yellow (mixed). Nothing known -> white.
+  function parentStatus(list) {
+    const known = (list || []).filter((s) => s && s !== "unknown");
+    if (!known.length) return "unknown";
+    return known.every((s) => s === known[0]) ? known[0] : "mixed";
+  }
+
+  // statusMap like { Nature: "like", Ocean: "like", Volcano: undefined }
+  function natureStatus(statusMap) {
+    const m = statusMap || {};
+    return parentStatus([m.Nature, m.Ocean, m.Volcano]);
+  }
+
+  function inside(pt, poly) {
+    let ins = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (yi > pt[1] !== yj > pt[1] &&
+          pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+
+  function edgeDist(p, poly) {
+    let min = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i];
+      const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+      let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+    }
+    return min;
+  }
+
+  function centroid(poly) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+      a += f; x += (poly[j][0] + poly[i][0]) * f; y += (poly[j][1] + poly[i][1]) * f;
+    }
+    a *= 3;
+    return a ? [x / a, y / a] : poly[0];
+  }
+
+  /* cell:   the Nature polygon from voronoi.cellPolygon()
+   * opts.radii:  wanted radius of each sub-circle, in order (Ocean, Volcano…)
+   * opts.labelH: height of the "Nature" name (≈ its font size)
+   * opts.labelW: width of the name
+   * opts.pad:    space kept free around circles (default 6)
+   * Returns { label: {x, y}, spots: [{x, y, r}, …] } */
+  function layout(cell, opts) {
+    const o = opts || {};
+    const pad = o.pad == null ? 6 : o.pad;
+    const labelH = o.labelH || 14, labelW = o.labelW || 50;
+    const c = centroid(cell);
+
+    // Name near the top of the cell, like the Animals label.
+    const minY = Math.min(...cell.map((p) => p[1]));
+    let ly = c[1];
+    for (let y = minY; y <= c[1]; y += 1) {
+      if (inside([c[0], y], cell) && edgeDist([c[0], y], cell) > labelH * 0.6) {
+        ly = Math.min(y + labelH * 0.9, c[1]);
+        break;
+      }
+    }
+    const label = { x: c[0], y: ly };
+    const band = { x0: c[0] - labelW / 2 - pad, x1: c[0] + labelW / 2 + pad,
+                   y0: ly - labelH / 2 - pad, y1: ly + labelH / 2 + pad };
+
+    // Aim the circles at the middle of what's left below the name.
+    const maxY = Math.max(...cell.map((p) => p[1]));
+    const target = [c[0], (band.y1 + maxY) / 2];
+
+    const x0 = Math.min(...cell.map((p) => p[0]));
+    const x1 = Math.max(...cell.map((p) => p[0]));
+
+    // Every point where a circle of radius r fits in the cell, clear of the name.
+    function fits(r) {
+      const out = [];
+      for (let x = x0; x <= x1; x += 3) {
+        for (let y = band.y1; y <= maxY; y += 3) {
+          if (!inside([x, y], cell)) continue;
+          if (edgeDist([x, y], cell) < r + pad) continue;
+          const bx = Math.max(band.x0 - x, 0, x - band.x1);
+          const by = Math.max(band.y0 - y, 0, y - band.y1);
+          if (Math.hypot(bx, by) < r) continue;
+          out.push([x, y]);
+        }
+      }
+      return out;
+    }
+
+    const radii = o.radii || [];
+    // Shrink every circle together until they all fit side by side.
+    for (let s = 1; s > 0.3; s *= 0.93) {
+      const rs = radii.map((r) => r * s);
+      const spots = place(rs);
+      if (spots) return { label, spots };
+    }
+    return { label, spots: radii.map((r) => ({ x: target[0], y: target[1], r: r * 0.3 })) };
+
+    function place(rs) {
+      const cands = rs.map(fits);
+      if (cands.some((c) => !c.length)) return null;
+      if (rs.length === 2) {
+        // Pick the pair whose middle is closest to the target, so the two
+        // circles sit together in the centre instead of one hogging it.
+        let best = null;
+        for (const a of cands[0]) {
+          for (const b of cands[1]) {
+            if (a[1] > b[1]) continue; // first sub (Ocean) sits above the second
+            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - (rs[0] + rs[1] + pad);
+            if (gap < 0) continue;
+            // centred, and snug together (but never touching)
+            const d = Math.hypot((a[0] + b[0]) / 2 - target[0], (a[1] + b[1]) / 2 - target[1]) +
+                      gap * 0.8;
+            if (!best || d < best.d) best = { a, b, d };
+          }
+        }
+        return best && [{ x: best.a[0], y: best.a[1], r: rs[0] },
+                        { x: best.b[0], y: best.b[1], r: rs[1] }];
+      }
+      const spots = [];
+      for (let i = 0; i < rs.length; i++) {
+        let best = null;
+        for (const p of cands[i]) {
+          if (spots.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < q.r + rs[i] + pad)) continue;
+          const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+          if (!best || d < best.d) best = { p, d };
+        }
+        if (!best) return null;
+        spots.push({ x: best.p[0], y: best.p[1], r: rs[i] });
+      }
+      return spots;
+    }
+  }
+
+  const DEF_FILL   = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
+  const DEF_STROKE = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
+  const DEF_TEXT   = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+
+  /* Draw the "Nature" name and its sub-circles into a d3 selection.
+   *   sel   d3 selection (svg or g) to draw into
+   *   cell  the Nature polygon
+   *   o.subs        [{name, status}] — defaults to Ocean + Volcano, unknown
+   *   o.radius      wanted circle radius (number, or one per sub)
+   *   o.nameSize    font size of "Nature"; o.subSize: max font size in circles
+   *   o.nameColor   colour of "Nature"; o.font / o.weight: font family/weight
+   *   o.fill / o.stroke / o.text   colour per status; o.strokeWidth
+   *   o.showName    false = don't draw the name (page draws it itself)
+   *   o.showUnknown true = also draw circles nobody has rated yet. By default
+   *                 they are hidden, the same way Cats/Dogs only appear in
+   *                 Animals once rated; with no circles left, "Nature" is
+   *                 drawn as a plain centred label like every other region.
+   *   o.plainDy     y offset for that plain label (match the page's labels)
+   * Returns { name, circles: [{sub, circle, text, spot}], label, spots }. */
+  function draw(sel, cell, opts) {
+    const o = opts || {};
+    const subs = (o.subs || SUBS.map((n) => ({ name: n, status: "unknown" })))
+      .filter((s) => o.showUnknown || (s.status && s.status !== "unknown"));
+    const nameSize = +o.nameSize || 12;
+    const font = o.font || "Nunito, sans-serif";
+    const weight = o.weight || "900";
+
+    // Nothing rated inside Nature yet: plain label, placed like the others.
+    if (!subs.length) {
+      const mx = cell.reduce((a, p) => a + p[0], 0) / cell.length;
+      const my = cell.reduce((a, p) => a + p[1], 0) / cell.length;
+      const name = o.showName === false ? null : sel.append("text")
+        .attr("x", mx).attr("y", my + (+o.plainDy || 0))
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+      return { name, circles: [], label: { x: mx, y: my }, spots: [] };
+    }
+    const fill = o.fill || DEF_FILL, stroke = o.stroke || DEF_STROKE, text = o.text || DEF_TEXT;
+    const radii = subs.map((_, i) =>
+      Array.isArray(o.radius) ? o.radius[i] : (o.radius || 32) * (i === 0 ? 1 : 0.9));
+
+    const L = layout(cell, {
+      radii,
+      labelH: o.showName === false ? 0 : nameSize,
+      labelW: o.showName === false ? 0 : nameSize * 0.62 * 6 + 8,
+      pad: o.pad,
+    });
+
+    let name = null;
+    if (o.showName !== false) {
+      name = sel.append("text")
+        .attr("x", L.label.x).attr("y", L.label.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", nameSize)
+        .attr("font-weight", weight)
+        .attr("fill", o.nameColor || "#1e293b")
+        .style("pointer-events", "none")
+        .text("Nature");
+    }
+
+    const circles = subs.map((sub, i) => {
+      const sp = L.spots[i];
+      const st = sub.status || "unknown";
+      const circle = sel.append("circle")
+        .attr("cx", sp.x).attr("cy", sp.y).attr("r", sp.r)
+        .attr("fill", fill[st] || fill.unknown)
+        .attr("stroke", stroke[st] || stroke.unknown)
+        .attr("stroke-width", o.strokeWidth || 2)
+        .attr("data-sub", sub.name);
+      // Shrink the word if it would spill out of a small circle.
+      const fs = Math.min(+o.subSize || nameSize, (sp.r * 1.7) / (0.62 * sub.name.length));
+      const t = sel.append("text")
+        .attr("x", sp.x).attr("y", sp.y)
+        .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+        .attr("font-family", font).attr("font-size", fs.toFixed(1))
+        .attr("font-weight", weight)
+        .attr("fill", text[st] || text.unknown)
+        .style("pointer-events", "none")
+        .text(sub.name);
+      return { sub, circle, text: t, spot: sp };
+    });
+    return { name, circles, label: L.label, spots: L.spots };
+  }
+
+  window.NatureGroup = { MAP_ZONES, SUBS, parentStatus, natureStatus, layout, draw };
+})();
+
+</script>
+    <script>
+      // --- EXACT D3 MAP RENDERER FOR LEGEND ---
+      const GENRES = NatureGroup.MAP_ZONES;
+
+      const W = 520,
+        H = 520;
+      const svg = d3.select("#mary-map");
+      const points = GENRES.map((g) => [g.x, g.y]);
+      const delaunay = d3.Delaunay.from(points);
+      const voronoi = delaunay.voronoi([0, 0, W, H]);
+      const STROKE = "#cbd5e1";
+
+      GENRES.forEach((g, i) => {
+        const cell = voronoi.cellPolygon(i);
+        if (!cell) return;
+        const pathD = "M" + cell.map((p) => p.join(",")).join("L") + "Z";
+        const cx = d3.mean(cell, (p) => p[0]);
+        const cy = d3.mean(cell, (p) => p[1]);
+
+        let fillColor = "#ffffff";
+        if (g.name === "Animals") fillColor = "#fef9c3";
+        if (g.name === "Space") fillColor = "#d1fae5";
+        if (g.name === "Humor") fillColor = "#d1fae5";
+
+        svg
+          .append("path")
+          .attr("d", pathD)
+          .attr("fill", fillColor)
+          .attr("stroke", STROKE)
+          .attr("stroke-width", 2.5)
+          .attr("stroke-linejoin", "round");
+
+        if (g.name !== "Animals" && g.name !== "Space" && g.name !== "Nature") {
+          svg
+            .append("text")
+            .attr("x", cx)
+            .attr("y", cy + 4)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito, sans-serif")
+            .attr("font-size", "24") // Increased for clarity
+            .attr("font-weight", "900")
+            .attr("fill", "#1e293b")
+            .text(g.name);
+        }
+
+        // Nature holds Ocean + Volcano as circles (like Cats/Dogs in Animals)
+        if (g.name === "Nature") {
+          NatureGroup.draw(svg, cell, {
+            nameSize: 24, subSize: 20, radius: 50, strokeWidth: 2.5, plainDy: 4,
+          });
+        }
+      });
+
+      // Animals Sub-badges
+      const animalsIdx = GENRES.findIndex((g) => g.name === "Animals");
+      const animalsCell = voronoi.cellPolygon(animalsIdx);
+      const acx = d3.mean(animalsCell, (p) => p[0]);
+      const acy = d3.mean(animalsCell, (p) => p[1]);
+
+      const BADGES = [
+        {
+          name: "Cats",
+          cx: acx - 16,
+          cy: acy - 16,
+          w: 100,
+          h: 44,
+          fs: 24,
+          fill: "#bbf7d0",
+          stroke: "#86efac",
+          labelColor: "#15803d",
+        },
+        {
+          name: "Dogs",
+          cx: acx + 16,
+          cy: acy + 32,
+          w: 92,
+          h: 40,
+          fs: 22,
+          fill: "#fecaca",
+          stroke: "#fca5a5",
+          labelColor: "#dc2626",
+        },
+      ];
+
+      BADGES.forEach((b) => {
+        svg
+          .append("rect")
+          .attr("x", b.cx - b.w / 2)
+          .attr("y", b.cy - b.h / 2)
+          .attr("width", b.w)
+          .attr("height", b.h)
+          .attr("rx", 10)
+          .attr("fill", b.fill)
+          .attr("stroke", b.stroke)
+          .attr("stroke-width", 2);
+        svg
+          .append("text")
+          .attr("x", b.cx)
+          .attr("y", b.cy + 1)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito, sans-serif")
+          .attr("font-size", b.fs)
+          .attr("font-weight", "900")
+          .attr("fill", b.labelColor)
+          .text(b.name);
+      });
+
+      const aLabelY = Math.min(...animalsCell.map((p) => p[1])) + 25;
+      svg
+        .append("text")
+        .attr("x", acx)
+        .attr("y", aLabelY)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-family", "Nunito, sans-serif")
+        .attr("font-size", "24")
+        .attr("font-weight", "900")
+        .attr("fill", "#1e293b")
+        .style("pointer-events", "none")
+        .text("Animals");
+
+      // Space Badges
+      const spaceIdx = GENRES.findIndex((g) => g.name === "Space");
+      const spaceCell = voronoi.cellPolygon(spaceIdx);
+
+      if (spaceCell) {
+        const spx = d3.mean(spaceCell, (p) => p[0]);
+        const spy = d3.mean(spaceCell, (p) => p[1]);
+        const spTop = Math.min(...spaceCell.map((p) => p[1])) + 18;
+
+        svg
+          .append("text")
+          .attr("x", spx)
+          .attr("y", spTop)
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito, sans-serif")
+          .attr("font-size", "24")
+          .attr("font-weight", "900")
+          .attr("fill", "#1e293b")
+          .text("Space");
+
+        const SPACE_LIKES = [
+          { name: "Rockets", cx: Math.max(spx - 12, 58), cy: spy - 2 },
+          { name: "Nebula", cx: Math.max(spx + 14, 74), cy: spy + 40 },
+        ];
+        const ssw = 100,
+          ssh = 40;
+        SPACE_LIKES.forEach((s) => {
+          svg
+            .append("rect")
+            .attr("x", s.cx - ssw / 2)
+            .attr("y", s.cy - ssh / 2)
+            .attr("width", ssw)
+            .attr("height", ssh)
+            .attr("rx", 10)
+            .attr("fill", "#bbf7d0")
+            .attr("stroke", "#86efac")
+            .attr("stroke-width", 2);
+          svg
+            .append("text")
+            .attr("x", s.cx)
+            .attr("y", s.cy + 1)
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito, sans-serif")
+            .attr("font-size", "22")
+            .attr("font-weight", "900")
+            .attr("fill", "#15803d")
+            .text(s.name);
+        });
+      }
+    </script>
+
+    <script>
+      const POS = "#2fbf4f";
+      const NEG = "#ef4444";
+
+      const tags = [
+        "cat",
+        "animal",
+        "dog",
+        "funny",
+        "cute",
+        "rescue",
+        "playful",
+        "unreal",
+        "city",
+        "loud",
+        "annoying",
+        "space",
+        "rocket",
+        "science",
+        "nebula",
+        "stars",
+        "universe",
+        "astronomy",
+      ];
+
+      const likesData = [4, 4, 0, 3, 1, 1, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 1];
+
+      const dislikesData = [
+        0, -3, -3, 0, 0, 0, 0, 0, 0, -3, -3, 0, 0, 0, 0, 0, 0, 0,
+      ];
+
+      const valueLabels = {
+        id: "valueLabels",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = "800 14px Nunito, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          chart.data.datasets.forEach((dataset, datasetIndex) => {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            meta.data.forEach((bar, index) => {
+              const v = dataset.data[index];
+              if (v !== 0) {
+                const text = (v > 0 ? "+" : "") + v;
+                ctx.fillStyle = v > 0 ? POS : NEG;
+                const y = v > 0 ? bar.y - 10 : bar.y + 10;
+                ctx.fillText(text, bar.x, y);
+              }
+            });
+          });
+          ctx.restore();
+        },
+      };
+
+      new Chart(document.getElementById("profileChart"), {
+        type: "bar",
+        data: {
+          labels: tags,
+          datasets: [
+            {
+              label: "Likes",
+              data: likesData,
+              backgroundColor: POS,
+              borderRadius: 3,
+              maxBarThickness: 28,
+              categoryPercentage: 0.8,
+              barPercentage: 0.9,
+            },
+            {
+              label: "Dislikes",
+              data: dislikesData,
+              backgroundColor: NEG,
+              borderRadius: 3,
+              maxBarThickness: 28,
+              categoryPercentage: 0.8,
+              barPercentage: 0.9,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 14, bottom: 0, left: 0, right: 0 } },
+          animation: { duration: 600 },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: {
+                color: "#333333",
+                font: { weight: 800, size: 13 },
+                maxRotation: 45,
+                minRotation: 45,
+                autoSkip: false,
+              },
+              grid: { display: false },
+              border: { display: true, color: "#999999", width: 2 },
+            },
+            y: {
+              stacked: true,
+              min: -4,
+              max: 5,
+              ticks: {
+                stepSize: 1,
+                autoSkip: false,
+                precision: 0,
+                color: "#444444",
+                font: { weight: 700, size: 13 },
+              },
+              grid: {
+                color: (c) =>
+                  c.tick.value === 0 ? "#333333" : "rgba(0,0,0,0.08)",
+                lineWidth: (c) => (c.tick.value === 0 ? 2 : 1),
+              },
+              border: { display: true, color: "#999999", width: 2 },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) =>
+                  (c.raw > 0 ? "+" : "") + c.raw + " (from Mary's ratings)",
+              },
+            },
+          },
+        },
+        plugins: [valueLabels],
+      });
+    </script>
+
+    <script>
+      function readAloud() {
+        if (!("speechSynthesis" in window)) {
+          alert("Oops! Your browser doesn't support reading aloud.");
+          return;
+        }
+        const text =
+          "This is Mary's profile! The recommender system counts the tags from videos Mary liked and disliked. Mary liked 4 videos with the tag cat, so cat gets a score of plus 4. Mary disliked 3 videos with the tag dog, so dog gets a score of minus 3. The tag animal appeared in both, so it goes up 4 and down 3, and its profile value is plus 1. These scores build Mary's profile.";
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voice = window.speechSynthesis
+          .getVoices()
+          .find((v) => v.name === "Google US English");
+        if (voice) utterance.voice = voice;
+        utterance.pitch = 1.2;
+        utterance.rate = 0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      }
+      window.speechSynthesis.onvoiceschanged = () =>
+        window.speechSynthesis.getVoices();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  </body>
+</html>

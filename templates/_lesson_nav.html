@@ -1,0 +1,22 @@
+{# Page-number bar for guided lessons and Exploration. Data comes from
+   inject_lesson_nav() in app.py (lessons) or explore_page() (Exploration).
+   Every number is a link. Numbers are white; static/progress.js turns a
+   page's number green once the student has finished it with Next. #}
+<nav class="lesson-progress-bar lesson-nav" aria-label="{{ lesson_nav.label or ('Lesson ' ~ lesson_nav.lesson) }} pages"{% if lesson_nav.current_id %} data-current-id="{{ lesson_nav.current_id }}"{% endif %}>
+  <a class="ln-toc" href="{{ lesson_nav.toc_url }}" title="{{ lesson_nav.toc_title or 'Table of Contents: all lessons' }}">
+    <span aria-hidden="true">{{ lesson_nav.toc_icon or '&#9776;'|safe }}</span> <span class="ln-toc-text">{{ lesson_nav.toc_label or 'Table of Contents' }}</span>
+  </a>
+  <span class="lp-text">{{ lesson_nav.label or ('Lesson ' ~ lesson_nav.lesson) }}{% if lesson_nav.current %}<span class="ln-of"> &ndash; Page {{ lesson_nav.current }} of {{ lesson_nav.total }}</span>{% endif %}</span>
+  <ol class="ln-pages">
+    {% for p in lesson_nav.pages %}
+    <li>
+      {% if p.state == 'current' %}
+      <span class="ln-page current" data-page-id="{{ p.id }}" aria-current="page" title="Page {{ p.num }} of {{ lesson_nav.total }} (you are here)">{{ p.num }}</span>
+      {% else %}
+      <a class="ln-page link" data-page-id="{{ p.id }}" href="{{ p.url }}" title="Go to page {{ p.num }}">{{ p.num }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+<script src="{{ url_for('static', filename='progress.js') }}"></script>

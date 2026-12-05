@@ -1,0 +1,104 @@
+{
+  "user_id": "mia",
+  "name": "Mia",
+  "demo": true,
+  "clicked_videos": [
+    "68",
+    "69",
+    "74",
+    "81",
+    "83",
+    "39"
+  ],
+  "disliked_videos": [
+    "32"
+  ],
+  "interaction_log": [
+    {
+      "title": "Mixing Paint on Palette",
+      "type": "like",
+      "video_path": "videos/68.mp4",
+      "tags": [
+        "art",
+        "painting",
+        "palette",
+        "colors",
+        "brush"
+      ]
+    },
+    {
+      "title": "Painting Watercolor Still Life",
+      "type": "like",
+      "video_path": "videos/69.mp4",
+      "tags": [
+        "art",
+        "painting",
+        "watercolor",
+        "brush",
+        "canvas"
+      ]
+    },
+    {
+      "title": "Colorful Abstract Liquid Swirls",
+      "type": "like",
+      "video_path": "videos/74.mp4",
+      "tags": [
+        "art",
+        "abstract",
+        "colorful",
+        "swirling",
+        "liquid"
+      ]
+    },
+    {
+      "title": "Painting a Mural on a City Wall",
+      "type": "like",
+      "video_path": "videos/81.mp4",
+      "tags": [
+        "art",
+        "painting",
+        "colors",
+        "city",
+        "brush"
+      ]
+    },
+    {
+      "title": "Artist Drawing and Painting",
+      "type": "like",
+      "video_path": "videos/83.mp4",
+      "tags": [
+        "art",
+        "drawing",
+        "painting",
+        "portrait",
+        "colors"
+      ]
+    },
+    {
+      "title": "Tropical Beach Sunset with Seashells",
+      "type": "like",
+      "video_path": "videos/39.mp4",
+      "tags": [
+        "nature",
+        "beach",
+        "ocean",
+        "sunset",
+        "tropical"
+      ]
+    },
+    {
+      "title": "Violent Volcano Eruption Over Village",
+      "type": "dislike",
+      "video_path": "videos/32.mp4",
+      "tags": [
+        "nature",
+        "volcano",
+        "eruption",
+        "explosion",
+        "snow",
+        "village",
+        "fire"
+      ]
+    }
+  ]
+}

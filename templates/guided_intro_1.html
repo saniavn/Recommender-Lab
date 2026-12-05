@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meet Mary - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        overflow: hidden;
+      }
+
+      .layout {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 1100px;
+        padding: 0 40px;
+        height: 85vh; /* Reduced slightly to give breathing room */
+      }
+
+      .mary-wrap {
+        flex: 0 0 45%; /* Slightly reduced width proportion */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        opacity: 0;
+        animation: slideInLeft 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94)
+          forwards;
+      }
+
+      .mary-img {
+        height: 65vh; /* Reduced from 88vh */
+        max-height: 500px; /* Reduced from 700px */
+        width: auto;
+        display: block;
+        filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.22));
+        animation: float 4s ease-in-out infinite;
+        animation-delay: 0.8s;
+      }
+
+      .text-block {
+        flex: 0 0 55%;
+        padding: 0 20px 0 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .text-block h2 {
+        font-size: clamp(2.5rem, 4vw, 3.5rem); /* Reduced from 5rem */
+        font-weight: 900;
+        color: #1a1a1a;
+        margin-bottom: 12px;
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 0.3s forwards;
+      }
+
+      .text-block ul {
+        list-style: disc;
+        padding-left: 1.4em;
+        margin-bottom: 20px;
+      }
+
+      .text-block ul li {
+        font-size: clamp(1.2rem, 2vw, 1.5rem); /* Reduced from 1.8rem */
+        font-weight: 800;
+        color: #1a1a1a;
+        margin-bottom: 8px;
+        line-height: 1.4;
+      }
+
+      .text-block ul li:nth-child(1) {
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 0.6s forwards;
+      }
+
+      .text-block ul li:nth-child(2) {
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 0.9s forwards;
+      }
+
+      .tagline {
+        font-size: clamp(1.3rem, 2vw, 1.6rem); /* Reduced from 2.2rem */
+        font-weight: 800;
+        color: #1a1a1a;
+        line-height: 1.5;
+        margin-bottom: 28px;
+        text-wrap: balance;
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 1.2s forwards;
+      }
+
+      .button-group {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 12px; /* Tighter gap */
+        align-items: center;
+        margin-top: 10px;
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out 1.5s forwards;
+      }
+
+      .btn-voice {
+        background: transparent;
+        border: 2px solid #1a1a1a;
+        color: #1a1a1a;
+        font-family: inherit;
+        font-size: 1rem; /* Reduced */
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 8px 16px; /* Reduced */
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-voice:hover {
+        background: #1a1a1a;
+        color: #fff;
+      }
+
+      .btn-start {
+        display: inline-block;
+        background: #3aaa35;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem);
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 60px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s;
+      }
+
+      .btn-start:hover {
+        background: #2e8b2a;
+        transform: translateY(-4px) scale(1.05);
+        box-shadow: 0 6px 20px rgba(40, 140, 36, 0.4);
+      }
+
+      .nav-back-btn {
+        display: inline-block;
+        background: #8b5cf6;
+        color: #fff;
+        font-family: inherit;
+        font-size: clamp(1.6rem, 1.8vw, 2rem); /* Reduced from 2rem */
+        font-weight: 800;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 60px; /* Reduced */
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+        transition:
+          background 0.18s,
+          transform 0.12s,
+          box-shadow 0.12s;
+        writing-mode: horizontal-tb;
+      }
+
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-4px) scale(1.05);
+        box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: 10px; /* Adjusted slightly */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 6px 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-seg {
+        width: 30px; /* Scaled down segment */
+        height: 6px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        transition: background 0.3s;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.85rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+      }
+
+      /* --- Animation --- */
+      @keyframes slideInLeft {
+        0% {
+          opacity: 0;
+          transform: translateX(-100px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes fadeInUp {
+        0% {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-15px);
+        }
+      }
+
+      @media (max-width: 768px) {
+        body {
+          overflow: auto;
+        }
+        .layout {
+          flex-direction: column;
+          align-items: center;
+          height: auto;
+          padding: 60px 20px 30px; /* Account for top bar */
+        }
+        .mary-wrap {
+          height: auto;
+          flex: none;
+        }
+        .mary-img {
+          height: 40vh;
+          max-height: 280px;
+        }
+        .text-block {
+          padding: 20px 0 0;
+          align-items: center;
+          text-align: center;
+        }
+        .text-block ul {
+          text-align: left;
+        }
+        .button-group {
+          justify-content: center;
+          margin-top: 20px;
+        }
+      }
+
+      @keyframes talking {
+        0%,
+        100% {
+          transform: scale(1) translateY(0);
+        }
+        25% {
+          transform: scale(1.02) translateY(-5px) rotate(1deg);
+        }
+        75% {
+          transform: scale(1.02) translateY(-5px) rotate(-1deg);
+        }
+      }
+      .is-talking {
+        animation: talking 0.3s infinite alternate !important;
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-intro-1 lab-guided lab-hero">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 1</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <div class="layout">
+      <div class="mary-wrap">
+        <img
+          class="mary-img"
+          src="{{ url_for('static', filename='Mary.png') }}"
+          alt="Mary"
+        />
+      </div>
+      <div class="text-block">
+        <h2>This is Mary.</h2>
+        <ul>
+          <li>She loves cat videos.</li>
+          <li>She doesn't like dog videos.</li>
+        </ul>
+        <p class="tagline">
+          Let's see how a recommendation system learns what she likes!
+        </p>
+
+        <div class="button-group">
+          <!-- <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a> -->
+          <!-- <button class="btn-voice" onclick="readAloud()">🔊 Read Aloud</button> -->
+          <a class="btn-start" href="{{ next_url }}">Next</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function readAloud() {
+        if ("speechSynthesis" in window) {
+          const text =
+            "This is Mary. She loves cat videos. She doesn't like dog videos. Let's see how a recommendation system learns what she likes!";
+          const utterance = new SpeechSynthesisUtterance(text);
+
+          // Tweak the voice settings for a friendly tone
+          utterance.pitch = 1.2;
+          utterance.rate = 0.9;
+
+          // Stop any currently playing speech before starting a new one
+          window.speechSynthesis.cancel();
+
+          // Play the audio
+          window.speechSynthesis.speak(utterance);
+        } else {
+          alert("Oops! Your browser doesn't support reading aloud.");
+        }
+      }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  </body>
+</html>

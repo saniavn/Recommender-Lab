@@ -1,0 +1,89 @@
+{
+  "user_id": "sam",
+  "name": "Sam",
+  "demo": true,
+  "clicked_videos": [
+    "33",
+    "95",
+    "1",
+    "96",
+    "66"
+  ],
+  "disliked_videos": [
+    "155"
+  ],
+  "interaction_log": [
+    {
+      "title": "Astronaut Floating Above Earth",
+      "type": "like",
+      "video_path": "videos/33.mp4",
+      "tags": [
+        "space",
+        "astronaut",
+        "earth",
+        "exploration",
+        "universe"
+      ]
+    },
+    {
+      "title": "Earth and Milky Way Galaxy",
+      "type": "like",
+      "video_path": "videos/95.mp4",
+      "tags": [
+        "space",
+        "earth",
+        "stars",
+        "universe",
+        "galaxy"
+      ]
+    },
+    {
+      "title": "Satellite Orbiting Earth",
+      "type": "like",
+      "video_path": "videos/1.mp4",
+      "tags": [
+        "space",
+        "science",
+        "earth",
+        "satellite",
+        "orbit"
+      ]
+    },
+    {
+      "title": "Spacecraft Landing on Mars",
+      "type": "like",
+      "video_path": "videos/96.mp4",
+      "tags": [
+        "space",
+        "spaceship",
+        "mars",
+        "landing",
+        "planet"
+      ]
+    },
+    {
+      "title": "Scientist Looking Through Microscope",
+      "type": "like",
+      "video_path": "videos/66.mp4",
+      "tags": [
+        "science",
+        "lab",
+        "scientist",
+        "microscope",
+        "research"
+      ]
+    },
+    {
+      "title": "Robot Cooking Spaghetti",
+      "type": "dislike",
+      "video_path": "videos/155.mp4",
+      "tags": [
+        "food",
+        "robot",
+        "spaghetti",
+        "cooking",
+        "unreal"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+<p>Name: ______________________ Date: ____________</p>
+<h2 id="part-a--count-marys-tags-app-pages-35">Part A – Count Mary's tags (App pages 3–5)</h2>
+<p>Mary <strong>liked</strong> these six videos:</p>
+<ul>
+<li>Cute Kitten Playing – cat, cute, funny, animal</li>
+<li>Cat Rescue Story – cat, animal, rescue</li>
+<li>Funny Cat Jump – cat, funny, playful, animal</li>
+<li>Cat Taking City Selfie – animal, cat, city, selfie, funny, urban</li>
+<li>Space Rocket Launch – space, rocket, science</li>
+<li>Glowing Space Nebula – space, nebula, stars, universe, astronomy</li>
+</ul>
+<p>Mary <strong>disliked</strong> these three videos:</p>
+<ul>
+<li>Loud Dog Barking – dog, animal, loud, annoying</li>
+<li>Dog Howling at Night – dog, animal, loud, annoying</li>
+<li>Yappy Dog Won't Stop – dog, animal, annoying, messy, loud</li>
+</ul>
+<p>Tags are <strong>metadata</strong>: data that describes each video. Pick one video above. How could its tags help a recommender guess whether Mary would enjoy a similar video?</p>
+<div class="write"></div>
+<p>Count each tag. Every liked video adds +1 and every disliked video adds −1.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Tag</th>
+<th>Liked videos with this tag (+)</th>
+<th>Disliked videos with this tag (−)</th>
+<th>Profile value (+ and − together)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>cat</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>funny</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>animal</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>space</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>dog</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>loud</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Why is "animal" only a little positive, even though Mary loves cats?</p>
+<div class="write"></div>
+
+<h2 id="part-b--score-new-videos-app-page-8">Part B – Score new videos (App page 8)</h2>
+<p><strong>Predict first.</strong> Before you add anything up: which of the three videos below do you think the recommender will show Mary first? What rule are you using?</p>
+<div class="write"></div>
+<p>Now use the profile values from Part A. A tag that is not in Mary's profile counts as 0.</p>
+<table>
+<thead>
+<tr class="header">
+<th>New video</th>
+<th>Tags</th>
+<th>Add up the tag values</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cat Playing Piano</td>
+<td>animal, cat, funny, music</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Poodle Dog Skydiving</td>
+<td>dog, skydiving, extreme, animal</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Ocean Turtle Adventure</td>
+<td>ocean, sea, animal</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Check your prediction: which video does the recommender show Mary first? Did your rule match the app's rule? What was different?</p>
+<div class="write"></div>
+
+<p>Check your scores: do your three scores match the scores the app shows on App page 8? If one is different, which tag did you count differently?</p>
+<div class="write"></div>
+
+<p>Mary has never rated an ocean video. Why is Ocean Turtle Adventure's score so low? Does that mean she dislikes ocean videos?</p>
+<div class="write"></div>
+
+<h2 id="part-c--reflection">Part C – Reflection</h2>
+<ol type="1">
+<li>What data did the recommender use to learn about Mary?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="2" type="1">
+<li>On Mary's profile map, what do the white zones mean? How could the recommender find out about them?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="3" type="1">
+<li>On Mary's map, Animals is yellow. What does yellow mean?</li>
+</ol>
+<div class="write"></div>
+
+<ol start="4" type="1">
+<li>If a recommender built a profile for you, which tags would be green and which would be red?</li>
+</ol>
+<div class="write"></div>

@@ -1,0 +1,34 @@
+<!-- Load after page styles: shared frame and responsive safeguards. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='lab.css') }}" />
+<script>
+  /* Charts follow the same text scale as the page: Nunito, nothing under 13px. */
+  (function () {
+    if (!window.Chart) return;
+    var MIN = 13;
+    Chart.defaults.font.family = "Nunito, sans-serif";
+    Chart.defaults.font.size = MIN;
+    Chart.defaults.color = "#333";
+    function bump(font) {
+      if (font && typeof font === "object" && typeof font.size === "number" && font.size < MIN) {
+        font.size = MIN;
+      }
+    }
+    Chart.register({
+      id: "labMinFont",
+      beforeInit: function (chart) {
+        var o = chart.config.options || {};
+        var scales = o.scales || {};
+        Object.keys(scales).forEach(function (k) {
+          var s = scales[k] || {};
+          bump(s.ticks && s.ticks.font);
+          bump(s.title && s.title.font);
+        });
+        var p = o.plugins || {};
+        bump(p.legend && p.legend.labels && p.legend.labels.font);
+        bump(p.title && p.title.font);
+        bump(p.tooltip && p.tooltip.bodyFont);
+        bump(p.tooltip && p.tooltip.titleFont);
+      },
+    });
+  })();
+</script>

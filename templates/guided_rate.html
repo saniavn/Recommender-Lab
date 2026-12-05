@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rate Videos — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after { box-sizing: border-box; }
+      body {
+        font-family: "Comic Neue", cursive, sans-serif;
+        background: #eef2ec;
+        margin: 0;
+        padding: 18px;
+        padding-top: 54px;
+        text-align: center;
+        color: #1a1a1a;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+        margin-top: 2px;
+        margin-bottom: 16px;
+      }
+      .subhead {
+        max-width: 900px; margin: 0 auto 6px;
+        font-size: 1.05em; font-weight: bold; color: #374151;
+      }
+      .lesson-progress-bar {
+        position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+        z-index: 9999; display: flex; align-items: center; gap: 5px;
+        background: rgba(255,255,255,0.96); border: 2px solid #e2e8f0;
+        border-radius: 50px; padding: 7px 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.09);
+      }
+      .lp-text { font-size:.9rem; font-weight:900; color:#1e1b4b; margin-right:6px; padding-right:12px; border-right:2px solid #e2e8f0; }
+      .lp-seg { width:30px; height:8px; border-radius:4px; background:#e2e8f0; }
+      .lp-seg.active { background:#3aaa35; }
+
+      .panel-black {
+        max-width: 1080px; margin: 0 auto 14px; background: #101418;
+        color: #fff; border-radius: 14px; padding: 16px;
+      }
+      .charts-row { display:flex; gap:18px; align-items:stretch; }
+      .chart-col { background: rgba(255,255,255,0.95); border-radius:10px; padding:14px; display:flex; flex-direction:column; align-items:center; color:#000; }
+      .history-col { flex:0 0 290px; max-width:290px; }
+      .chart-col.tags { flex:1; min-width:0; }
+      .history-list { width:100%; height:130px; overflow-y:auto; text-align:left; padding:8px; background:#fff; border-radius:8px; border:1px solid #ddd; font-size:.88em; margin-top:8px; }
+      .history-item { padding:5px 8px; margin-bottom:5px; border-radius:4px; border-left:4px solid #4caf50; background:#f9f9f9; display:flex; align-items:center; gap:10px; }
+      .history-item.dislike { border-left-color:#f44336; }
+      .history-video-thumb { width:62px; aspect-ratio:16/9; object-fit:cover; border-radius:4px; background:#000; }
+      .history-text { font-size:.82em; font-weight:bold; text-align:left; }
+      .history-tags { display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; }
+      .history-tag-badge { background:#f1f5f9; color:#475569; padding:1px 5px; border-radius:6px; font-size:.7em; border:1px solid #e2e8f0; }
+      .chart-scroll { width:100%; overflow-x:auto; overflow-y:hidden; margin-top:8px; }
+      .chart-wrap { height:160px; }
+      .panel-hint { color:#e5e7eb; font-weight:bold; margin-top:12px; }
+
+      .gen-btn { background:#8b5cf6; border:none; border-radius:8px; color:#fff; cursor:pointer; font-size:1.02em; font-weight:bold; padding:9px 20px; font-family:inherit; margin-top:12px; }
+      .gen-btn:hover { transform:scale(1.03); }
+
+      .video-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; max-width:1080px; margin:16px auto 0; }
+      .video-card { border-radius:14px; padding:14px; display:flex; flex-direction:column; align-items:center; position:relative; }
+      .video-card.exploit-card { background:#fff4e2; border:3px solid #f59e0b; }
+      .video-card.explore-card { background:#e4f0fb; border:3px solid #2f6fb0; }
+      .card-type-label { align-self:stretch; font-size:.9em; font-weight:900; letter-spacing:.08em; padding:5px 12px; border-radius:8px; margin-bottom:8px; text-align:center; color:#fff; }
+      .card-type-label.exploit { background:#f59e0b; }
+      .card-type-label.explore { background:#2f6fb0; }
+      .video-card video { max-height:130px; width:100%; aspect-ratio:16/9; border-radius:8px; background:#000; }
+      .vtitle { margin:8px 0 6px; font-weight:bold; font-size:1em; }
+      .tags { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-bottom:8px; }
+      .tag { padding:2px 9px; border-radius:10px; font-size:.78em; font-weight:bold; border:1px solid transparent; }
+      .tag.t-unknown { background:#fff; color:#64748b; border-color:#d7dde5; }
+      .tag.t-pos.lvl-1 { background:#dcfce7; color:#166534; }
+      .tag.t-pos.lvl-2 { background:#86efac; color:#14532d; }
+      .tag.t-pos.lvl-3 { background:#22c55e; color:#052e16; }
+      .tag.t-neg.lvl-1 { background:#fee2e2; color:#991b1b; }
+      .tag.t-neg.lvl-2 { background:#fca5a5; color:#7f1d1d; }
+      .tag.t-neg.lvl-3 { background:#ef4444; color:#fff; }
+      .tag.t-mixed { background:#fde047; color:#854d0e; border-color:#eab308; }
+      .score-box { width:100%; border-radius:8px; padding:6px 8px; font-weight:bold; margin-bottom:8px; font-size:.9em; display:flex; justify-content:space-between; }
+      .score-box.exploit { background:#fde9c8; color:#92400e; }
+      .score-box.explore { background:#d3e6f6; color:#1e40af; }
+      .score-num { font-family:monospace; }
+
+      .btn-row { display:flex; gap:8px; width:100%; margin-top:auto; }
+      .btn-row form { flex:1; }
+      .rate-btn { width:100%; border:none; border-radius:8px; color:#fff; font-size:.95em; font-weight:bold; padding:9px; font-family:inherit; cursor:pointer; background:#4caf50; }
+      .rate-btn.dislike { background:#f44336; }
+      .rate-btn:hover { transform:scale(1.03); }
+
+      .next-row { max-width:1080px; margin:20px auto 0; display:flex; justify-content:flex-end; align-items:center; gap:12px; }
+      .btn-next { display:inline-block; background:#3aaa35; color:#fff; font-family:inherit; font-size:clamp(1.6rem,1.8vw,2rem); font-weight:800; border:none; border-radius:14px; padding:14px 60px; cursor:pointer; text-decoration:none; box-shadow:0 4px 16px rgba(40,140,36,.3); }
+      .btn-next:hover { background:#4f7d35; transform:translateY(-2px); }
+      .btn-next.locked { background:#c7c7c7; color:#777; cursor:not-allowed; box-shadow:none; pointer-events:none; }
+      .lock-hint { font-size:.9em; color:#444; font-weight:bold; }
+      .nav-back-btn { display:inline-block; background:#8b5cf6; color:#fff; font-family:inherit; font-size:clamp(1.6rem,1.8vw,2rem); font-weight:800; border:none; border-radius:14px; padding:14px 60px; cursor:pointer; text-decoration:none; box-shadow:0 4px 16px rgba(139,92,246,.3); margin-right:auto; }
+      .nav-back-btn:hover { background:#7c3aed; transform:translateY(-2px); }
+      @media (max-width:1000px){ .charts-row{flex-direction:column;} .history-col{flex:1;max-width:100%;} }
+      /* Phones: one video card per row so all three stay on screen. */
+      @media (max-width: 700px) {
+        .video-grid { grid-template-columns: 1fr; max-width: 420px; }
+      }
+    
+      /* Fit the activity and the Back/Next row in a laptop window. */
+      .history-tag-badge { font-size: max(.7em, 9px); }
+      @media (max-height: 950px) and (min-width: 761px) {
+        .panel-black { padding: 12px; margin-bottom: 10px; }
+        .chart-col { padding: 10px; }
+        .history-list { height: 110px; }
+        .chart-wrap { height: 130px; }
+        .panel-hint { margin-top: 8px; }
+        .gen-btn { margin-top: 8px; padding: 7px 18px; }
+        .video-grid { margin-top: 10px; gap: 14px; }
+        .video-card { padding: 10px; }
+        .video-card video { max-height: 110px; }
+        .vtitle { margin: 6px 0 4px; }
+      }
+      @media (max-height: 800px) and (min-width: 761px) {
+        .subhead { font-size: .95em; margin-bottom: 4px; }
+        .history-list { height: 84px; }
+        .chart-wrap { height: 100px; }
+        .video-card video { max-height: 84px; }
+        .card-type-label { padding: 3px 10px; margin-bottom: 6px; }
+        .tags { margin-bottom: 6px; }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-rate lab-guided lab-lesson">
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 2</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+      <div class="lp-seg"></div>
+    </div>
+
+    <h1>Now You Rate the Videos</h1>
+    <div class="subhead">
+      Like or dislike the recommendations. Watch Mary's profile change — then
+      <strong>Generate</strong> new recommendations built from her updated taste.
+    </div>
+
+    <div class="panel-black">
+      <div class="charts-row">
+        <div class="chart-col history-col">
+          <strong>Mary's Interaction History</strong>
+          <div class="history-list" id="history-box">
+            {% for entry in interaction_log %}
+            <div class="history-item {{ 'dislike' if entry.type == 'dislike' else '' }}">
+              <video src="{{ url_for('static', filename=entry.video_path) }}" class="history-video-thumb" muted autoplay loop playsinline></video>
+              <div class="history-text">
+                {{ ('&#128077;' if entry.type == 'like' else '&#128078;') | safe }} {{ entry.title }}
+                <div class="history-tags">
+                  {% for tag in entry.tags %}<span class="history-tag-badge">{{ tag }}</span>{% endfor %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="chart-col tags">
+          <strong>Mary's Profile (Likes &amp; Dislikes by Tag)</strong>
+          <div class="chart-scroll">
+            <div class="chart-wrap" id="chart-wrap"><canvas id="tagChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel-hint">
+        Every Like or Dislike updates this profile — and changes the tag colors
+        and scores on the next set of recommendations.
+      </div>
+      <button type="button" id="gen-btn" class="gen-btn">&#8635; Generate new recommendations</button>
+    </div>
+
+    <div class="video-grid">
+      {% for item in recommendations %}
+      <div class="video-card {{ item.type }}-card">
+        <div class="card-type-label {{ item.type }}">
+          {{ 'EXPLOIT' if item.type == 'exploit' else 'EXPLORE' }}
+        </div>
+        <video src="{{ url_for('static', filename=item.video.filename) }}" muted autoplay loop playsinline></video>
+        <div class="vtitle">{{ item.video.title }}</div>
+        <div class="tags">
+          {% for ev in item.tags_ev %}<span class="tag t-{{ ev.cls }} lvl-{{ ev.level }}">{{ ev.tag }}</span>{% endfor %}
+        </div>
+        <div class="score-box {{ item.type }}">
+          <span>{{ 'Exploit' if item.type == 'exploit' else 'Explore' }} pick</span>
+          <span>Score: <span class="score-num">{{ item.score }}</span></span>
+        </div>
+        <div class="btn-row">
+          <form method="get" action="{{ url_for('guided_rate') }}">
+            <input type="hidden" name="vote" value="like" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="rated" value="{{ rated_count }}" />
+            {% for h in history %}<input type="hidden" name="history" value="{{ h }}" />{% endfor %}
+            {% for d in dislikes %}<input type="hidden" name="dislikes" value="{{ d }}" />{% endfor %}
+            <button type="submit" class="rate-btn">&#128077; Like</button>
+          </form>
+          <form method="get" action="{{ url_for('guided_rate') }}">
+            <input type="hidden" name="vote" value="dislike" />
+            <input type="hidden" name="user_id" value="{{ user_id }}" />
+            <input type="hidden" name="mode" value="{{ mode }}" />
+            <input type="hidden" name="video_id" value="{{ item.video.id }}" />
+            <input type="hidden" name="rated" value="{{ rated_count }}" />
+            {% for h in history %}<input type="hidden" name="history" value="{{ h }}" />{% endfor %}
+            {% for d in dislikes %}<input type="hidden" name="dislikes" value="{{ d }}" />{% endfor %}
+            <button type="submit" class="rate-btn dislike">&#128078; Dislike</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="next-row">
+      <button class="nav-back-btn" onclick="history.back()">&#8592; Back</button>
+      <span class="lock-hint" id="lock-hint" style="display: {{ 'none' if unlocked else 'inline' }};">
+        Rate at least 2 videos to unlock Next &#8594;
+      </span>
+      <a id="btn-next" class="btn-next {{ '' if unlocked else 'locked' }}" href="{{ next_url if unlocked else '#' }}">Next &#8594;</a>
+    </div>
+
+    <script>
+      const userId   = "{{ user_id }}";
+      const pageMode = "{{ mode }}";
+      const historyList  = {{ history | tojson }};
+      const dislikesList = {{ dislikes | tojson }};
+      const ratedCount   = {{ rated_count }};
+
+      document.getElementById("gen-btn").addEventListener("click", function () {
+        const p = new URLSearchParams();
+        p.append("user_id", userId);
+        p.append("mode", pageMode);
+        p.append("rated", ratedCount);
+        historyList.forEach(h => p.append("history", h));
+        dislikesList.forEach(d => p.append("dislikes", d));
+        window.location = "{{ url_for('guided_rate') }}?" + p.toString();
+      });
+
+      const hb = document.getElementById("history-box");
+      if (hb) hb.scrollTop = hb.scrollHeight;
+
+      {% if chart_data %}
+      document.getElementById("chart-wrap").style.minWidth =
+        Math.max(100, {{ chart_data.labels | length }} * 45) + "px";
+      new Chart(document.getElementById("tagChart"), {
+        type: "bar",
+        data: {
+          labels: {{ chart_data.labels | tojson }},
+          datasets: [
+            { label:"Likes",    data: {{ chart_data.likes_data    | tojson }}, backgroundColor:"#2e9b3f", stack:"s" },
+            { label:"Dislikes", data: {{ chart_data.dislikes_data | tojson }}, backgroundColor:"#e23c3c", stack:"s" }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 },
+                 grid: { color: c => c.tick.value===0?"#333":"#e5e7eb", lineWidth: c => c.tick.value===0?3:1 }}
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+      {% endif %}
+    </script>
+  </body>
+</html>

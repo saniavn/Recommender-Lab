@@ -1,0 +1,234 @@
+<h2 id="lesson-overview">Lesson overview</h2>
+<table>
+<tbody>
+<tr class="odd">
+<td><strong>Lesson Title</strong></td>
+<td>Lesson 2 – Exploit vs Explore</td>
+</tr>
+<tr class="even">
+<td><strong>Grade</strong></td>
+<td>6th–8th</td>
+</tr>
+<tr class="odd">
+<td><strong>Subject</strong></td>
+<td>Recommendation Systems</td>
+</tr>
+<tr class="even">
+<td><strong>Duration</strong></td>
+<td>1 class (45 minutes), plus a 5-minute Pre-Assessment before class</td>
+</tr>
+<tr class="odd">
+<td><strong>Depth of Knowledge</strong></td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="objectives">Objective(s)</h3>
+<ul>
+<li>Define <strong>exploit</strong> (use evidence about what the user already likes to choose likely matches) and <strong>explore</strong> (try options the recommender is not sure about, to learn more about the user).</li>
+<li>Explain why a video the user has never seen can still be an exploit pick.</li>
+<li>Use the food mission as evidence of how exploring lets a recommender learn a new interest.</li>
+<li>Explain what goes wrong with only exploiting (the user gets bored and never finds new interests) and with only exploring (too many misses).</li>
+</ul>
+
+<h3 id="success-criteria">Success criteria</h3>
+<p>By the end of the lesson, students can:</p>
+<ul>
+<li>Classify a recommendation as exploit or explore by why it was chosen, not by whether it is new to the user.</li>
+<li>Explain why exploit did not suggest food at first (there was no evidence that Mary likes food) and how exploring gave the recommender that evidence.</li>
+<li>Name one problem with each extreme and connect it to an app they use.</li>
+</ul>
+
+<h3 id="standards">CSTA 2026 Standards Connections — Grades 6–8</h3>
+<table class="std">
+<thead>
+<tr class="header">
+<th>Standard</th>
+<th>Student activity</th>
+<th>Evidence of learning</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://csteachers.org/middle-school-foundational-standards/"><strong>MS-ALG-IM-10</strong></a> Examine evidence of beneficial and harmful impacts, ethical issues, and biases of algorithms encountered in daily life.</td>
+<td>Students compare the effects of Exploit-only and Explore-only recommendations using the slider and food mission. They discuss how repeated recommendations can limit discovery and relate the trade-off to an app they use.</td>
+<td>Slides 13–14; Think About It (App page 5); worksheet Part C.</td>
+<td>Partially addressed. Students examine benefits and harms in a simulated recommender. Broader ethical issues and biases are not systematically investigated.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not claimed:</strong> MS-ALG-ML-07 (improving a model's accuracy and reducing bias). Changing Mary's food score in the simulation is not evidence of improving accuracy or reducing bias.</p>
+<p>These connections describe the activities in this simplified teaching simulation and do not claim complete standards coverage or formal certification.</p>
+
+<h3 id="ai4k12">AI4K12 connections</h3>
+<ul>
+<li>Big Idea 3 – Learning: the recommender updates its model of Mary from new data (her food likes).</li>
+<li>Big Idea 5 – Societal Impact: recommenders shape what people see and can keep them in a narrow set of topics.</li>
+</ul>
+
+<h3 id="materials">Materials</h3>
+<ul>
+<li>Lesson 2 slides, 16 slides: <a href="{{ url_for('static', filename='lesson2_slides.pdf') }}" target="_blank" rel="noopener">PDF</a> or <a href="{{ url_for('static', filename='lesson2_slides.pptx') }}">editable PowerPoint</a>. The slides follow the order of the app's pages.</li>
+<li>Recommender Lab app: Table of Contents → Lesson 2 (7 pages)</li>
+<li>Student laptops or Chromebooks, one per student or pair</li>
+<li>Pre-Assessment and Post-Assessment: open their tabs in Lesson 2 Materials and print them separately.</li>
+<li>Student Worksheet and Rubric (with answer key): open their tabs and print them separately.</li>
+</ul>
+
+<h3 id="vocabulary">Vocabulary terms and definitions</h3>
+<ul>
+<li><strong>Exploit:</strong> Use evidence about what the user already likes to choose videos they will probably enjoy. The video can still be one they have never seen.</li>
+<li><strong>Explore:</strong> Try videos the recommender is not sure about, to learn more about the user's preferences. In this app, Explore picks videos that score 0.</li>
+<li><strong>Trade-off:</strong> Getting more of one thing means getting less of another; here, safe picks versus learning something new.</li>
+<li><strong>Recommendation mix:</strong> How many of the recommended videos are Exploit and how many are Explore. On the slider, left = more Exploit and right = more Explore.</li>
+<li><strong>Score of 0:</strong> No evidence either way. Usually the user has never rated those tags, but a 0 can also come from likes and dislikes that cancel out.</li>
+<li><strong>Filter bubble:</strong> When a recommender keeps showing the same kinds of things, so the user rarely sees anything different.</li>
+</ul>
+
+<h3 id="teacher-notes">Teacher notes</h3>
+<ul>
+<li><strong>The food mission uses a rule of the simulation.</strong> The app keeps food out of Exploit until Mary has liked a food video, and after 3 food likes it saves one Exploit spot for food. This makes the idea visible; it is not a general law. Some food videos have other tags Mary likes (a funny pizza video scores 3), so a real recommender could show one on Exploit.</li>
+<li>During the mission, a food video keeps appearing in an Explore spot until Mary's third food like, so students do not get stuck after the first one.</li>
+<li><strong>food = +3</strong> assumes exactly 3 food likes and no food dislikes. Students who also dislike some food videos will see a lower value.</li>
+<li>Students' maps may also show new red areas if they disliked some Explore videos. That is useful evidence too.</li>
+</ul>
+
+<h3 id="assessment-timing">Assessment timing</h3>
+<p>Give the <strong>Pre-Assessment</strong> (5 questions, about 5 minutes) before the lesson, at the end of the previous class or as a warm-up the day before. The <strong>Post-Assessment</strong> takes the last 5 minutes of the lesson. Compare answers question by question (the answer key lists what each question checks) and revisit the ideas most students missed at the start of Lesson 3.</p>
+
+<h2 id="during-the-learning">During the Learning</h2>
+<p>Present the slides while students follow along in the app: Table of Contents → <strong>Start</strong> on Lesson 2. "Tutorial page" is the page number shown in the app.</p>
+<table class="flow">
+<thead>
+<tr class="header">
+<th>Time</th>
+<th>Slides</th>
+<th>Tutorial page</th>
+<th>Teacher guidance</th>
+<th>Student activity</th>
+<th>Check for understanding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 min</td>
+<td>1</td>
+<td>Before</td>
+<td><p>Share the objectives and the question: should a recommender show you more of what you like, or try something new?</p></td>
+<td><p>Quick show of hands.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr>
+<td>6 min</td>
+<td>2–6</td>
+<td>Before</td>
+<td><p>Slide 2: what a recommender does (recap). Slide 3: the dilemma. Slide 4: everyday choices (activator). Slide 5: real apps (optional). Slide 6: back to Mary's profile from Lesson 1.</p></td>
+<td><p>Share an everyday example of sticking with a favorite or trying something new.</p></td>
+<td><p><strong>Ask:</strong> When is it worth trying something new?</p><p><strong>Expect:</strong> when the favorite gets boring or something new might be better; it is a risk.</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>7–9</td>
+<td>1</td>
+<td><p>Exploit uses what is known to pick likely matches (Cat in a Backpack, score 8, never seen but still Exploit). Explore tries options the app is not sure about (Pancakes, score 0). Slide 9: why Exploit doesn't show food yet, including the app's rule.</p></td>
+<td><p>Decide for each example whether it is Exploit or Explore, and why.</p></td>
+<td><p><strong>Ask:</strong> Mary has never seen Cat in a Backpack. Is showing it exploring?</p><p><strong>Expect:</strong> No. It was picked because she likes cats, so it is exploiting.</p><p><strong>Watch for:</strong> "new video = explore."</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>10</td>
+<td>2</td>
+<td><p>Control the Recommender: left = more Exploit, right = more Explore. Orange cards are Exploit, blue cards are Explore. Students try all four positions and press Recommend New Videos.</p></td>
+<td><p>Fill in worksheet Part A.</p></td>
+<td><p><strong>Ask:</strong> At 2 Explore, how many videos come from what the app knows Mary likes?</p><p><strong>Expect:</strong> 1.</p><p><strong>Watch for:</strong> counting the Explore cards instead.</p></td>
+</tr>
+<tr>
+<td>11 min</td>
+<td>11–12</td>
+<td>3</td>
+<td><p>Food mission: slide toward Explore, press Recommend until a food video appears, and like it. Food keeps appearing in an Explore spot until the third food like; Next unlocks at 3. Then slide back to Exploit.</p></td>
+<td><p>Like 3 food videos; fill in worksheet Part B.</p></td>
+<td><p><strong>Ask:</strong> Why didn't Exploit show food at first?</p><p><strong>Expect:</strong> food scored 0 (never rated), many cat and space videos scored higher, and the app keeps food out of Exploit until Mary likes it.</p><p><strong>Watch for:</strong> "food scored 0, so Mary dislikes food."</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>13</td>
+<td>4</td>
+<td><p>Finding the Balance: too much Exploit, Mary gets bored; too much Explore, she gets disappointed. The page also shows what the experiment added to Mary's profile.</p></td>
+<td><p>Point to the new tags in Mary's updated profile.</p></td>
+<td><p><strong>Ask:</strong> Why not explore all the time?</p><p><strong>Expect:</strong> too many misses, so Mary gets disappointed and may stop watching.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>14</td>
+<td>5</td>
+<td><p>Think About It: two in-app questions about only exploiting and only exploring.</p></td>
+<td><p>Answer in the app and explain the choice to a partner.</p></td>
+<td><p><strong>Expect:</strong> only exploit: Mary may never find other videos she would enjoy; only explore: she gets frustrated because videos don't match her interests.</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>15</td>
+<td>6</td>
+<td><p>Mary's map before and after: compare the Lesson 1 map with the new one.</p></td>
+<td><p>Name the area that changed color and the evidence that changed it.</p></td>
+<td><p><strong>Ask:</strong> Which area changed, and why?</p><p><strong>Expect:</strong> Food turned green because of the food likes (and any disliked Explore topics turned red).</p></td>
+</tr>
+<tr>
+<td>3 min</td>
+<td>16</td>
+<td>7</td>
+<td><p>Review the four ideas and discuss the exit question. Preview Lesson 3: can the recommender learn from other people?</p></td>
+<td><p>Answer worksheet Part C (finish as homework if needed).</p></td>
+<td><p><strong>Ask:</strong> For a school library recommender, how many of 3 suggestions would you make Explore? Why?</p><p><strong>Expect:</strong> a number with a reason about the trade-off.</p></td>
+</tr>
+<tr>
+<td>5 min</td>
+<td>—</td>
+<td>After</td>
+<td><p>Hand out the Post-Assessment.</p></td>
+<td><p>Answer the 5 questions alone.</p></td>
+<td><p>Compare with the Pre-Assessment question by question.</p></td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="summary-reflection">Summary / Reflection</h2>
+<p>Use these prompts in the wrap-up. The worksheet part for each is in brackets.</p>
+<ul>
+<li>Why didn't Exploit show Mary a food video at first? (Part B, question 2)</li>
+<li>What changed in Mary's profile and on her map after 3 food likes? (Part B, question 4)</li>
+<li>What could go wrong if a recommender only exploits? If it only explores? (Part C, questions 1–2)</li>
+<li>Think of an app you use. Would you want it to explore more or less? Why? (Part C, question 3)</li>
+<li>Discussion only: who benefits when an app mostly exploits, and who might be poorly served?</li>
+</ul>
+
+<h2 id="assessment">Assessment</h2>
+<ul>
+<li><strong>Pre- and Post-Assessment:</strong> 5 multiple-choice questions each (spotting an explore pick, why an item the user has never seen can still be an exploit pick, what the app should learn from exploring, the problem with only exploring, and why a topic the app never tried is not a dislike). Every question uses a new app and new people, not Mary or the slider, so students apply the ideas instead of remembering them.</li>
+<li><strong>Worksheet Part A</strong> (slider) shows whether students can read a recommendation mix.</li>
+<li><strong>Worksheet Part B</strong> (food mission) shows whether they can explain the 0 score, the app's rule and how new likes change the profile and map.</li>
+<li><strong>Worksheet Part C</strong> (reflection) shows whether they can weigh the trade-off between exploiting and exploring.</li>
+<li>Grade the worksheet and Think About It answers with the Rubric tab; it scores the final explanation, not the number of tries.</li>
+</ul>
+
+<h2 id="differentiation">Differentiation</h2>
+<ul>
+<li>Pair students: one moves the slider and presses Recommend, the other records results on the worksheet; they switch for the food mission.</li>
+<li>For students who need more support, model the first slider position on the projector before the Control mission.</li>
+<li>If a pair has trouble finding food videos, remind them to slide all the way to 3 Explore and press Recommend New Videos again.</li>
+</ul>
+
+<h2 id="extension">Extension Activities</h2>
+<ul>
+<li>Students pick a new interest for Mary (art, volcanoes, sports) and repeat the food mission with it. How many likes did it take before Exploit showed it?</li>
+<li>Class debate: "Apps should explore more so people see new things." Students argue for or against with an example from an app they use.</li>
+</ul>
+
+<h3>Teacher references</h3>
+<ul>
+<li><a href="https://csteachers.org/pk12standards/">CSTA PK–12 Computer Science Standards (2026)</a> and the <a href="https://csteachers.org/middle-school-foundational-standards/">middle school standards</a> (p. 46).</li>
+<li><a href="https://ai4k12.org/big-idea-3-overview/">AI4K12: Learning</a> and <a href="https://ai4k12.org/big-idea-5-societal-impact/">Societal Impact</a></li>
+</ul>

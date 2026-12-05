@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mary's Profile's Map — Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        width: 100%;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        font-family: "Nunito", cursive, sans-serif;
+        width: 100%;
+        min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        align-items: center;
+        justify-content: flex-start;
+        background: url('{{ url_for("static", filename="bg.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        padding: 38px 16px 10px;
+      }
+
+      .lesson-progress-bar {
+        position: fixed;
+        top: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid #e2e8f0;
+        border-radius: 50px;
+        padding: 5px 10px;
+        max-width: calc(100vw - 20px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+      }
+      .lp-text {
+        font-family: "Nunito", cursive, sans-serif;
+        font-size: 0.82rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        margin-right: 6px;
+        padding-right: 12px;
+        border-right: 2px solid #e2e8f0;
+        white-space: nowrap;
+      }
+      .lp-seg {
+        width: 28px;
+        height: 6px;
+        border-radius: 3px;
+        background: #e2e8f0;
+        flex-shrink: 1;
+      }
+      .lp-seg.active {
+        background: #3aaa35;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 1280px;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 24px;
+        box-shadow: 0 8px 48px rgba(0, 0, 0, 0.13);
+        padding: 14px 28px 16px;
+        margin-top: 2px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: fadeUp 0.6s ease both;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .badge-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 2px;
+        flex-shrink: 0;
+      }
+      .check-circle {
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+      }
+      .tag {
+        display: inline-block;
+        background: #f0fdf4;
+        color: #16a34a;
+        font-size: 0.75rem;
+        font-weight: 900;
+        border-radius: 50px;
+        padding: 4px 12px;
+      }
+      h1 {
+        font-size: clamp(1.2rem, 1.65vw, 1.5rem);
+        margin-top: 1px;
+        margin-bottom: 4px;
+        font-weight: 900;
+        color: #1e1b4b;
+        line-height: 1.08;
+        flex-shrink: 0;
+      }
+      .sub {
+        font-size: clamp(0.78rem, 0.92vw, 0.9rem);
+        color: #4b5563;
+        font-weight: 700;
+        line-height: 1.35;
+        margin-bottom: 8px;
+        max-width: 1000px;
+        flex-shrink: 0;
+      }
+
+      /* two maps side by side */
+      .maps-row {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .map-card {
+        flex: 1;
+        width: 100%;
+        max-width: 500px;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .map-caption {
+        font-size: 0.82rem;
+        font-weight: 900;
+        color: #1e1b4b;
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .map-caption .pill {
+        display: inline-block;
+        font-size: 0.64rem;
+        font-weight: 800;
+        border-radius: 50px;
+        padding: 2px 7px;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+      .pill.before {
+        background: #eef2ff;
+        color: #4338ca;
+      }
+      .pill.after {
+        background: #ecfdf5;
+        color: #047857;
+      }
+
+      /* Tuned the max sizing to prevent overlap */
+      .map-wrap {
+        width: min(100%, 52vh, 480px);
+        width: min(100%, 52dvh, 480px);
+        max-width: 480px;
+        aspect-ratio: 1 / 1;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+        border: 3px solid #e2e8f0;
+        flex: 0 1 auto;
+      }
+      .map-card.after .map-wrap {
+        border-color: #86efac;
+      }
+      .summary-map {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* legend */
+      .legend {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 8px;
+        flex-shrink: 0;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #1a1a1a;
+      }
+      .swatch {
+        width: 15px;
+        height: 15px;
+        border-radius: 5px;
+        flex-shrink: 0;
+      }
+      .swatch.green {
+        background: #bbf7d0;
+        border: 2px solid #86efac;
+      }
+      .swatch.red {
+        background: #fecaca;
+        border: 2px solid #fca5a5;
+      }
+      .swatch.white {
+        background: #fff;
+        border: 2px solid #cbd5e1;
+      }
+      .text-green {
+        color: #16a34a;
+      }
+      .text-red {
+        color: #dc2626;
+      }
+      .text-gray {
+        color: #4b5563;
+      }
+
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 1280px;
+        gap: 12px;
+        margin-top: 0;
+        padding-bottom: 2px;
+        flex-shrink: 0;
+      }
+      .btn-group-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .btn-logout {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        color: #555;
+        border: 2px solid #bbb;
+        font-family: inherit;
+        font-size: clamp(1.4rem, 1.5vw, 1.6rem);
+        font-weight: 800;
+        border-radius: 14px;
+        padding: 13px 28px;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.18s,
+          border-color 0.18s,
+          color 0.18s,
+          transform 0.12s;
+      }
+      .btn-logout:hover {
+        background: #f5f5f5;
+        border-color: #888;
+        color: #222;
+        transform: translateY(-2px);
+      }
+      .nav-back-btn,
+      .btn-next {
+        font-size: clamp(1.25rem, 1.5vw, 1.6rem);
+        padding: 9px 42px;
+        border-radius: 12px;
+        white-space: nowrap;
+        text-align: center;
+        display: inline-block;
+        font-family: inherit;
+        font-weight: 800;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .nav-back-btn {
+        background: #8b5cf6;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+      }
+      .nav-back-btn:hover {
+        background: #7c3aed;
+        transform: translateY(-2px);
+      }
+      .btn-next {
+        background: #3aaa35;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(40, 140, 36, 0.3);
+      }
+      .btn-next:hover {
+        background: #4f7d35;
+        transform: translateY(-2px);
+      }
+
+      /* Stacked layout for smaller laptops/tablets */
+      @media (max-width: 880px), (max-height: 610px) {
+        body {
+          height: auto;
+          min-height: 100vh;
+          min-height: 100dvh;
+          overflow-x: hidden;
+          overflow-y: auto;
+          background-attachment: scroll;
+          padding: 40px 12px 10px;
+        }
+        .stage {
+          flex: none;
+          overflow: visible;
+          padding: 14px 16px 16px;
+        }
+        .maps-row {
+          flex: none;
+          flex-direction: column;
+          align-items: center;
+          gap: 14px;
+        }
+        .map-card {
+          width: 100%;
+          max-width: 420px;
+        }
+        .map-wrap {
+          width: min(100%, 420px);
+          max-width: 420px;
+        }
+        .legend {
+          margin-top: 10px;
+        }
+        .bottom {
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
+        }
+        .btn-group-right {
+          flex: 1 1 0;
+        }
+        .nav-back-btn,
+        .btn-next {
+          flex: 1 1 0;
+          width: 100%;
+          min-width: 0;
+          padding: 10px 16px;
+          font-size: 1.18rem;
+        }
+      }
+
+      /* Mobile Sizing adjustments */
+      @media (max-width: 560px) {
+        body {
+          padding: 39px 8px 9px;
+        }
+        .lesson-progress-bar {
+          gap: 3px;
+          padding: 4px 8px;
+        }
+        .lp-text {
+          font-size: 0.7rem;
+          margin-right: 3px;
+          padding-right: 7px;
+        }
+        .lp-seg {
+          width: clamp(14px, 5vw, 28px);
+        }
+        .stage {
+          padding: 12px 10px 14px;
+          border-radius: 18px;
+        }
+        h1 {
+          font-size: 1.08rem;
+        }
+        .sub {
+          font-size: 0.76rem;
+          line-height: 1.28;
+        }
+        .map-card {
+          max-width: 380px;
+        }
+        .map-wrap {
+          width: min(100%, 380px);
+          max-width: 380px;
+        }
+        .legend {
+          gap: 10px 14px;
+          margin-top: 8px;
+        }
+        .legend-item {
+          font-size: 0.7rem;
+        }
+        .bottom {
+          gap: 6px;
+        }
+        .nav-back-btn,
+        .btn-next {
+          padding: 9px 8px;
+          font-size: 1.02rem;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .map-wrap {
+          width: min(100%, 300px);
+          max-width: 300px;
+        }
+        .nav-back-btn,
+        .btn-next {
+          padding: 8px 5px;
+          font-size: 0.92rem;
+        }
+        .lp-seg {
+          width: 13px;
+        }
+        .lp-text {
+          font-size: 0.64rem;
+          padding-right: 6px;
+        }
+      }
+
+      @media (hover: none), (pointer: coarse) {
+        body {
+          background-attachment: scroll;
+        }
+        .nav-back-btn:hover,
+        .btn-next:hover,
+        .btn-logout:hover {
+          transform: none;
+        }
+      }
+
+      /* Laptop and desktop: the two maps were capped at 480px and left a wide
+         margin around them. They now take the panel's width (each about half),
+         limited by the window height so the page still fits. */
+      @media (min-width: 881px) and (min-height: 611px) {
+        .map-card {
+          max-width: 600px;
+        }
+        /* top-align the two maps: the "New tags" row under the Now map makes
+           that card taller, and centring pushed the Before map down */
+        .maps-row {
+          align-items: flex-start;
+          flex: 0 1 auto;          /* the row centres in the panel ... */
+          margin-top: auto;
+          margin-bottom: auto;
+        }
+        .map-wrap {
+          /* leaves room for the "New tags" row under the Now map */
+          width: min(100%, calc(60vh - 64px), 580px);
+          width: min(100%, calc(60dvh - 64px), 580px);
+          max-width: 580px;
+        }
+      }
+      /* "New tags" chips under the Now map */
+      .new-tags {
+        margin-top: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+      }
+      .nt-label {
+        font-size: var(--lab-label);
+        font-weight: 900;
+        color: #1e293b;
+        margin-right: 2px;
+      }
+      .nt-chip {
+        font-size: var(--lab-chip);
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+      }
+      .nt-chip.like { background: #dcfce7; border-color: #86efac; color: #15803d; }
+      .nt-chip.dislike { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+      .nt-chip.mixed { background: #fef9c3; border-color: #facc15; color: #854d0e; }
+      @media (max-height: 740px) {
+        .new-tags { margin-top: 3px; }
+      }
+      @media (min-width: 881px) and (min-height: 611px) and (max-height: 740px) {
+        .map-wrap {
+          width: min(100%, calc(60vh - 80px), 580px);
+          width: min(100%, calc(60dvh - 80px), 580px);
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page guided-map lab-guided lab-lesson">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% else %}
+    <div class="lesson-progress-bar">
+      <span class="lp-text">Lesson 2</span>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg active"></div>
+      <div class="lp-seg"></div>
+    </div>
+    {% endif %}
+
+    <div class="stage">
+      <div class="badge-row">
+        <div class="check-circle">&#10003;</div>
+        <div class="tag">Mary's Profile Updated</div>
+      </div>
+
+      <h1 class="page-title">How Your Choices Updated Mary's Profile Map</h1>
+      <p class="sub">
+        On the left is Mary's profile map after Lesson 1. On the right is the
+        map
+        <strong>after your Explore &amp; Exploit choices</strong> — notice the
+        new <strong>green</strong> and <strong>red</strong> zones and tags the
+        algorithm just learned!
+      </p>
+
+      <div class="maps-row">
+        <div class="map-card before">
+          <div class="map-caption">
+            Lesson 1 <span class="pill before">Before</span>
+          </div>
+          <div class="map-wrap">
+            <svg
+              id="map-before"
+              class="summary-map"
+              viewBox="0 0 520 520"
+              xmlns="http://www.w3.org/2000/svg"
+            ></svg>
+          </div>
+        </div>
+
+        <div class="map-card after">
+          <div class="map-caption">
+            After Explore &amp; Exploit <span class="pill after">Now</span>
+          </div>
+          <div class="map-wrap">
+            <svg
+              id="map-after"
+              class="summary-map"
+              viewBox="0 0 520 520"
+              xmlns="http://www.w3.org/2000/svg"
+            ></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <span class="swatch green"></span>
+          <span class="text-green">Likes</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch red"></span>
+          <span class="text-red">Dislikes</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch white"></span>
+          <span class="text-gray">Unknown</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <a class="nav-back-btn" href="{{ prev_url }}">&#8592; Back</a>
+      <div class="btn-group-right">
+        <a href="{{ next_url }}" class="btn-next">Continue &#8594;</a>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script>
+      const DATA = {
+        before: {
+          zones: {{ zones_before | tojson }},
+          animals: {{ animals_before | tojson }},
+        },
+        after: {
+          zones: {{ zones_after | tojson }},
+          animals: {{ animals_after | tojson }},
+        },
+      };
+
+      const ZONE_FILL = {
+        like: "#dcfce7",
+        mixed: "#fef9c3",
+        dislike: "#fee2e2",
+        unknown: "#ffffff",
+      };
+      const FILL = {
+        like: "#bbf7d0",
+        mixed: "#fde68a",
+        dislike: "#fecaca",
+        unknown: "#ffffff",
+      };
+      const STROKE_BY = {
+        like: "#86efac",
+        mixed: "#facc15",
+        dislike: "#fca5a5",
+        unknown: "#cbd5e1",
+      };
+      const TEXT = {
+        like: "#15803d",
+        mixed: "#854d0e",
+        dislike: "#dc2626",
+        unknown: "#64748b",
+      };
+      const W = 520, H = 520, STROKE = "#cbd5e1";
+      // Label style shared with the Lesson 1 maps: 24-unit dark names, no pill.
+      const NAME_FS = 24, NAME_COLOR = "#1e293b", CHAR_W = 13.2;
+
+      const beforeStatusByName = {};
+      DATA.before.zones.forEach((z) => { beforeStatusByName[z.name] = z.status; });
+
+      function renderMap(svgId, zones, animals, isAfterMap) {
+        placedCircles = []; // collision state is per-map
+        const labelJobs = [];   // region names, painted last
+        const svg = d3.select("#" + svgId);
+        const points = zones.map((g) => [g.x, g.y]);
+        const delaunay = d3.Delaunay.from(points);
+        const voronoi = delaunay.voronoi([0, 0, W, H]);
+
+        // Pass 1 — fills
+        zones.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+          svg
+            .append("path")
+            .attr("class", "zone-fill")
+            .attr("d", "M" + cell.map((p) => p.join(",")).join("L") + "Z")
+            .attr("fill", ZONE_FILL[g.status] || ZONE_FILL.unknown)
+            .attr("stroke", "none");
+        });
+
+        // Cell Borders
+        svg
+          .append("path")
+          .attr("class", "zone-mesh")
+          .attr("d", voronoi.render())
+          .attr("fill", "none")
+          .attr("stroke", STROKE)
+          .attr("stroke-width", 2.2)
+          .attr("stroke-linejoin", "round");
+
+        // Outer frame
+        svg
+          .append("rect")
+          .attr("x", 1).attr("y", 1)
+          .attr("width", W - 2).attr("height", H - 2)
+          .attr("fill", "none")
+          .attr("stroke", STROKE)
+          .attr("stroke-width", 2.2);
+
+        // Pass 2 — Labels, ensuring they don't bleed out of bounds
+        zones.forEach((g, i) => {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) return;
+
+          // Use polygonCentroid instead of mean to get the true center of mass
+          const centroid = d3.polygonCentroid(cell);
+          const cx = centroid[0];
+          const cy = centroid[1];
+
+          const group = svg.append("g").style("opacity", 0).attr("class", "cg");
+
+          if (g.name === "Animals" || g.name === "Space") return;
+
+          // Trace an exact line down inside the polygon to guarantee the text is inside
+          const zTop = zoneLabelPos(cell, cx, cy);
+
+          const isNewZ = isAfterMap && g.status !== "unknown" &&
+                         beforeStatusByName[g.name] !== g.status;
+          const nameWpre = g.name.length * CHAR_W + 8 + (isNewZ ? 62 : 0);
+          const band = { x0: cx - nameWpre / 2 - 4, x1: cx + nameWpre / 2 + 4,
+                         y0: zTop - 16, y1: zTop + 16 };
+
+          // circles first (and they keep clear of the name band)
+          // Ocean / Volcano inside Nature appear only once rated, like
+          // Rockets / Nebula inside Space.
+          (g.circles || [])
+            .filter((c) => !(g.name === "Nature" && c.status === "unknown"))
+            .forEach((c, ci) => {
+            const r = circleRadius(c.tags.length);
+            const off = ci === 0 ? { x: -14, y: 2 } : { x: 18, y: 40 };
+            drawCircle(group, cx + off.x, cy + off.y, r,
+                       c.label, c.status, c.tags, cell, band);
+          });
+
+          const isNew = isNewZ;
+
+          // region name — queued into a top layer so it paints above the
+          // circles of EVERY zone (not just its own)
+          labelJobs.push((labelLayer) => {
+          const group = labelLayer;
+          const nameW = g.name.length * CHAR_W + 8;
+          const badgeW = isNew ? 56 : 0;
+          const gap = isNew ? 6 : 0;
+          const blockW = nameW + gap + badgeW;
+          const nameX = cx - blockW / 2 + nameW / 2;
+
+          group
+            .append("text")
+            .attr("x", nameX).attr("y", zTop)
+            .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", NAME_FS).attr("font-weight", "900")
+            .attr("fill", NAME_COLOR)
+            .text(g.name);
+
+          if (isNew) {
+            group
+              .append("path")
+              .attr("d", "M" + cell.map((p) => p.join(",")).join("L") + "Z")
+              .attr("fill", "none")
+              .attr("stroke", g.status === "dislike" ? "#dc2626" : "#16a34a")
+              .attr("stroke-width", 4.5);
+
+            // NEW badge sits BESIDE the name, not on top of it
+            const badgeX = nameX + nameW / 2 + gap + badgeW / 2;
+            group.append("rect")
+              .attr("x", badgeX - badgeW / 2).attr("y", zTop - 12)
+              .attr("width", badgeW).attr("height", 24).attr("rx", 8)
+              .attr("fill", "#e11d48");
+            group.append("text")
+              .attr("x", badgeX).attr("y", zTop + 1)
+              .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", "14").attr("font-weight", "900").attr("fill", "#fff")
+              .text("NEW");
+          }
+          });
+        });
+
+        // Animals cell
+        const ai = zones.findIndex((g) => g.name === "Animals");
+        const ac = voronoi.cellPolygon(ai);
+        if (!ac) return;
+        const acCentroid = d3.polygonCentroid(ac);
+        const acx = acCentroid[0];
+        const acy = acCentroid[1];
+        const aTop = zoneLabelPos(ac, acx, acy);
+
+        const animG = svg.append("g").style("opacity", 0).attr("class", "cg");
+        const aBand = { x0: acx - 56, x1: acx + 56, y0: aTop - 16, y1: aTop + 16 };
+        labelJobs.push((layer) => {
+          layer.append("text")
+            .attr("x", acx).attr("y", aTop)
+            .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+            .attr("font-family", "Nunito,sans-serif")
+            .attr("font-size", NAME_FS).attr("font-weight", "900")
+            .attr("fill", NAME_COLOR)
+            .text("Animals");
+        });
+
+        // Cats / Dogs / Marine Animals / Wildlife, sent by the server so the
+        // grouping lives in one place. fitCircle() finds each one a spot inside
+        // the cell that clears the others, so no hand-picked offsets are needed.
+        (zones[ai].circles || []).forEach((c) => {
+          drawCircle(animG, acx, acy, circleRadius(c.tags.length),
+                     c.label, c.status, c.tags, ac, aBand);
+        });
+
+        // Space cell
+        const spi = zones.findIndex((g) => g.name === "Space");
+        const spCell = spi >= 0 ? voronoi.cellPolygon(spi) : null;
+        if (spCell) {
+          const spZone = zones[spi];
+          const spCentroid = d3.polygonCentroid(spCell);
+          const spx = spCentroid[0];
+          const spy = spCentroid[1];
+          const spTop = zoneLabelPos(spCell, spx, spy);
+
+          const spaceG = svg.append("g").style("opacity", 0).attr("class", "cg");
+          const spBand = { x0: spx - 46, x1: spx + 46, y0: spTop - 16, y1: spTop + 16 };
+          labelJobs.push((layer) => {
+            layer.append("text")
+              .attr("x", spx).attr("y", spTop)
+              .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+              .attr("font-family", "Nunito,sans-serif")
+              .attr("font-size", NAME_FS).attr("font-weight", "900")
+              .attr("fill", NAME_COLOR)
+              .text("Space");
+          });
+
+          // Radii follow the tag count so every tag stays inside the circle.
+          const rk = animals.rockets, nb = animals.nebula;
+          if (rk && rk.status !== "unknown") {
+            drawCircle(spaceG, spx - 24, spy - 14, circleRadius(rk.tags.length),
+                       "Rockets", rk.status, rk.tags, spCell, spBand);
+          }
+          if (nb && nb.status !== "unknown") {
+            drawCircle(spaceG, spx + 26, spy + 48, circleRadius(nb.tags.length),
+                       "Nebula", nb.status, nb.tags, spCell, spBand);
+          }
+        }
+
+        // top layer: every region name/badge, above all circles of all zones
+        const labelLayer = svg.append("g").style("opacity", 0).attr("class", "cg");
+        labelJobs.forEach((job) => job(labelLayer));
+
+        svg.selectAll(".cg").each(function (_, i) {
+          d3.select(this).transition().delay(150 + i * 40).duration(300).style("opacity", 1);
+        });
+      }
+
+      // Point in Polygon Test
+      function pointInPolygon(pt, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1];
+          const xj = poly[j][0], yj = poly[j][1];
+          if (
+            yi > pt[1] !== yj > pt[1] &&
+            pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi
+          ) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      // Finds a safe vertical position strictly inside the boundaries of irregular polygons
+      function zoneLabelPos(cell, cx, cy) {
+        const minY = Math.min(...cell.map((p) => p[1]));
+        for (let y = minY; y <= cy; y += 1) {
+          // wait until the cell is wide enough for a name, so labels don't
+          // squeeze into a narrow pointed corner
+          if (pointInPolygon([cx - 40, y], cell) && pointInPolygon([cx + 40, y], cell)) {
+            return Math.min(y + 22, cy);
+          }
+        }
+        return cy;
+      }
+
+      // Big enough to hold a label + n tag lines at 10.5px spacing.
+      function circleRadius(n) {
+        return Math.max(30, Math.min(62, 24 + n * 4.2));
+      }
+
+      // Every circle drawn on the current map, so new ones can avoid them.
+      let placedCircles = [];
+
+      // Shortest distance from a point to any edge of the polygon. A circle of
+      // this radius is the largest that fits at that point.
+      function distToEdges(p, poly) {
+        let min = Infinity;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const [x1, y1] = poly[j], [x2, y2] = poly[i];
+          const dx = x2 - x1, dy = y2 - y1;
+          const len = dx * dx + dy * dy;
+          let t = len ? ((p[0] - x1) * dx + (p[1] - y1) * dy) / len : 0;
+          t = Math.max(0, Math.min(1, t));
+          min = Math.min(min, Math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy)));
+        }
+        return min;
+      }
+
+      // Find where inside `cell` this circle can sit fully within the zone and
+      // clear of every circle already placed. Returns the best spot and the
+      // radius that actually fits there (never larger than wanted).
+      function fitCircle(cell, wanted, reserved) {
+        const EDGE_PAD = 4, CIRCLE_PAD = 5, STEP = 3;
+        // a rectangle (the region-name pill) circles must stay clear of
+        const RES = reserved || null;
+        const xs = cell.map((p) => p[0]), ys = cell.map((p) => p[1]);
+        let best = { x: null, y: null, r: 0 };
+
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x += STEP) {
+          for (let y = Math.min(...ys); y <= Math.max(...ys); y += STEP) {
+            if (!pointInPolygon([x, y], cell)) continue;
+            let r = Math.min(wanted, distToEdges([x, y], cell) - EDGE_PAD);
+            if (r <= best.r) continue;
+            for (const p of placedCircles) {
+              r = Math.min(r, Math.hypot(x - p.x, y - p.y) - p.r - CIRCLE_PAD);
+              if (r <= best.r) break;
+            }
+            if (RES) {   // keep out of the label band
+              const dx = Math.max(RES.x0 - x, 0, x - RES.x1);
+              const dy = Math.max(RES.y0 - y, 0, y - RES.y1);
+              r = Math.min(r, Math.hypot(dx, dy) - 3);
+            }
+            if (r > best.r) best = { x, y, r };
+          }
+        }
+        if (best.x === null) {
+          const c = d3.polygonCentroid(cell);
+          best = { x: c[0], y: c[1], r: wanted };
+        }
+        placedCircles.push({ x: best.x, y: best.y, r: best.r });
+        return best;
+      }
+
+
+      // `cell` is required: the circle is placed so it sits entirely inside
+      // that zone and never touches another circle.
+      // Nearest spot to (px, py) where a w x h label fits inside `cell`.
+      function fitPill(cell, w, h, band, px, py) {
+        const PAD = 5, STEP = 3;
+        const xs = cell.map((p) => p[0]), ys = cell.map((p) => p[1]);
+        const c = d3.polygonCentroid(cell);
+        const tx = px == null ? c[0] : px, ty = py == null ? c[1] : py;
+        let best = null, bestD = Infinity;
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x += STEP) {
+          for (let y = Math.min(...ys); y <= Math.max(...ys); y += STEP) {
+            const d = Math.hypot(x - tx, y - ty);
+            if (d >= bestD) continue;
+            const x0 = x - w / 2 - PAD, x1 = x + w / 2 + PAD;
+            const y0 = y - h / 2 - PAD, y1 = y + h / 2 + PAD;
+            const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1],
+                         [x, y0], [x, y1], [x0, y], [x1, y]];
+            if (!pts.every((p) => pointInPolygon(p, cell))) continue;
+            if (band && x1 > band.x0 && x0 < band.x1 && y1 > band.y0 && y0 < band.y1) continue;
+            if (placedCircles.some((r) => r.x0 !== undefined &&
+                  x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1)) continue;
+            best = { x, y }; bestD = d;
+          }
+        }
+        return best;
+      }
+
+      // Sub-group label (Cats, Dogs, Rockets, Nebula, ...) drawn as a rounded
+      // badge like the Lesson 1 maps. fitCircle() still finds it a spot inside
+      // its zone, clear of the zone name and other badges; the badge shrinks a
+      // little only if the zone is tight. The tag list is in a tooltip, and the
+      // new tags are listed under the "Now" map.
+      function drawCircle(g, _x, _y, _wanted, label, status, tags, cell, reserved) {
+        const FS = 20, PH = 34;
+        const pw = label.length * 11 + 26;
+        // Find a spot for the actual rectangle: every corner and edge point
+        // inside the zone, clear of the zone name and of other labels. Try
+        // full size first, then a little smaller only if nothing fits.
+        let spot = null, sc = 1;
+        for (const k of [1, 0.9, 0.8, 0.7]) {
+          spot = cell ? fitPill(cell, pw * k, PH * k, reserved, _x, _y) : { x: _x, y: _y };
+          if (spot) { sc = k; break; }
+        }
+        if (!spot) { const c = d3.polygonCentroid(cell); spot = { x: c[0], y: c[1] }; sc = 0.7; }
+        const w = pw * sc, h = PH * sc;
+        placedCircles.push({ x0: spot.x - w / 2 - 4, x1: spot.x + w / 2 + 4,
+                             y0: spot.y - h / 2 - 4, y1: spot.y + h / 2 + 4 });
+        const b = g.append("g").style("cursor", "help");
+        b.append("title").text(label + " tags: " + tags.join(", "));
+        b.append("rect")
+          .attr("x", spot.x - w / 2).attr("y", spot.y - h / 2)
+          .attr("width", w).attr("height", h).attr("rx", 10 * sc)
+          .attr("fill", FILL[status]).attr("stroke", STROKE_BY[status])
+          .attr("stroke-width", 2);
+        b.append("text")
+          .attr("x", spot.x).attr("y", spot.y + 1)
+          .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+          .attr("font-family", "Nunito,sans-serif")
+          .attr("font-size", (FS * sc).toFixed(1)).attr("font-weight", "900")
+          .attr("fill", TEXT[status])
+          .text(label);
+      }
+
+      renderMap("map-before", DATA.before.zones, DATA.before.animals, false);
+      renderMap("map-after", DATA.after.zones, DATA.after.animals, true);
+
+      // Tags Mary learned in this lesson (in the "Now" map but not "Before").
+      (function showNewTags() {
+        function tagStatus(side) {
+          const m = {};
+          side.zones.forEach((z) => (z.circles || []).forEach((c) => {
+            if (c.status !== "unknown") (c.tags || []).forEach((t) => { m[t] = c.status; });
+          }));
+          Object.values(side.animals || {}).forEach((a) => {
+            if (a && a.status && a.status !== "unknown") (a.tags || []).forEach((t) => { m[t] = a.status; });
+          });
+          return m;
+        }
+        const before = tagStatus(DATA.before), after = tagStatus(DATA.after);
+        const fresh = Object.keys(after).filter((t) => !(t in before));
+        const card = document.querySelector(".map-card.after");
+        if (!card) return;
+        const box = document.createElement("div");
+        box.className = "new-tags";
+        if (!fresh.length) {
+          box.innerHTML = '<span class="nt-label">No new tags yet.</span>';
+        } else {
+          box.innerHTML = '<span class="nt-label">New tags:</span>' + fresh
+            .map((t) => '<span class="nt-chip ' + after[t] + '">' + t + "</span>").join("");
+        }
+        card.appendChild(box);
+      })();
+    </script>
+  </body>
+</html>
