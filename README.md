@@ -1,6 +1,6 @@
-# BanditExplorer
+# Recommender Lab 
 
-#### Bandit Explorer is an educational web application designed to teach middle school students how recommendation algorithms decide what content to show users. By interacting with a "bandit" algorithm in real-time, students explore the trade-off between exploration (trying new things) and exploitation (showing what the user already likes).
+#### Recommender Lab (previously Bandit Explorer) is an educational web application designed to teach middle school students how recommendation algorithms decide what content to show users. Students like and dislike videos and see how the recommender system uses those choices: matching the tags of videos they like (content-based filtering), balancing exploration (trying new things) and exploitation (showing what the user already likes), and using what similar people liked (collaborative filtering).
 
 ## [Live Demo](https://banditexplorer.pythonanywhere.com/)
 
