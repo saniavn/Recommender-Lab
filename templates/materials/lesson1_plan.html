@@ -19,7 +19,7 @@
 </tr>
 <tr class="odd">
 <td><strong>Depth of Knowledge</strong></td>
-<td>2</td>
+<td>2 (Skills and Concepts), on Webb's Depth of Knowledge scale from 1 (recall) to 4 (extended thinking). <a href="https://www.edutopia.org/blog/webbs-depth-knowledge-increase-rigor-gerald-aungst" target="_blank" rel="noopener">What the levels mean</a></td>
 </tr>
 </tbody>
 </table>
@@ -97,8 +97,8 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <h3 id="materials">Materials</h3>
 <ul>
 <li>Lesson 1 slides, 18 slides: <a href="{{ url_for('static', filename='lesson1_slides.pdf') }}" target="_blank" rel="noopener">PDF</a> or <a href="{{ url_for('static', filename='lesson1_slides.pptx') }}">editable PowerPoint</a>. The slides follow the order of the app's pages.</li>
-<li>Recommender Lab app: Table of Contents → Lesson 1 (8 pages)</li>
-<li>Student laptops or Chromebooks, one per student or pair; headphones optional</li>
+<li>Recommender Lab app: Table of Contents → Lesson 1 (9 pages)</li>
+<li>Student laptops or Chromebooks, one per student or pair</li>
 <li>Pre-Assessment and Post-Assessment: open their tabs in Lesson 1 Materials and print them separately.</li>
 <li>Student Worksheet and Rubric (with answer key): open their tabs and print them separately.</li>
 </ul>
@@ -118,15 +118,15 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <h3 id="teacher-notes">Teacher notes</h3>
 <ul>
 <li>Recommender Lab models a simplified content-based recommender. Videos have descriptive tags, and Mary's ratings set the tag values. Real systems use more features and signals. The topic map is a teaching representation, not a diagram of every platform's algorithm.</li>
-<li><strong>Chart and profile value.</strong> On App page 5 the chart shows likes and dislikes as separate bars: animal has a +4 bar and a −3 bar. The profile value is the two added together (+1). Point to both bars before students fill in Part A.</li>
-<li><strong>Zero, white and yellow.</strong> A tag Mary has never rated starts at 0. A net value of 0 can also come from likes and dislikes that cancel, so 0 alone does not prove there is no information. On the map, white means no ratings yet and yellow means mixed evidence (Animals: cats yes, dogs no).</li>
+<li><strong>Chart and profile value.</strong> The chart of Mary's likes and dislikes by tag shows them as separate bars: animal has a +4 bar and a −3 bar. The profile value is the two added together (+1). Point to both bars before students fill in Part A.</li>
+<li><strong>Zero, white and yellow.</strong> A tag Mary has never rated starts at 0. A net value of 0 can also come from likes and dislikes that cancel, so 0 alone does not prove there is no information. On the map, white means no ratings yet and yellow means mixed evidence (Animal: cats yes, dogs no).</li>
 <li><strong>Real-world examples.</strong> Slides 3–8 show six apps. Discuss one or two (for example YouTube and TikTok) and move quickly through or skip the others.</li>
 <li><strong>Amazon and Spotify.</strong> Amazon also uses what other shoppers bought, and Spotify adds songs you haven't heard yet. Lesson 1 does not teach these ideas and its assessments do not use them, so keep the discussion on what each app learns from you.</li>
-<li><strong>Build Mary's Profile (App page 6)</strong> replays Mary's own ratings: the app only accepts her answer, so students are re-entering her data, not collecting new data.</li>
+<li><strong>Build Mary's Profile (Tutorial page 6)</strong> replays Mary's own ratings: the app only accepts her answer, so students are re-entering her data, not collecting new data.</li>
 </ul>
 
 <h3 id="assessment-timing">Assessment timing</h3>
-<p>Give the <strong>Pre-Assessment</strong> (5 questions, about 5 minutes) before the lesson, at the end of the previous class or as a warm-up the day before, so it does not use lesson time. The <strong>Post-Assessment</strong> takes the last 5 minutes of the lesson. Compare each student's answers question by question (the answer key lists what each question checks and what a wrong answer shows), and revisit the ideas most students missed at the start of Lesson 2.</p>
+<p>Give the <strong>Pre-Assessment</strong> (5 short questions, about 5 minutes) before the lesson, at the end of the previous class or as a warm-up the day before, so it does not use lesson time. The Pre-Assessment asks only general questions about recommender systems, because students have not yet met tags, profiles or scores. The <strong>Post-Assessment</strong> takes the last 5 minutes of the lesson and checks the lesson's ideas. Use the Pre-Assessment to see what students already know about recommenders, and use the Post-Assessment answer key (what each question checks and what a wrong answer shows) to revisit the ideas most students missed at the start of Lesson 2.</p>
 
 <h2 id="during-the-learning">During the Learning</h2>
 <p>Present the slides while students follow along in the app: Table of Contents → <strong>Start</strong> on Lesson 1. "Tutorial page" is the page number shown in the app.</p>
@@ -202,7 +202,7 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <td>4 min</td>
 <td>16</td>
 <td>7</td>
-<td><p>Mary's profile map: green = likes, red = dislikes, yellow = mixed evidence (Animals: cats yes, dogs no), white = not known yet.</p></td>
+<td><p>Mary's profile map: green = likes, red = dislikes, yellow = mixed evidence (Animal: cats yes, dogs no), white = not known yet.</p></td>
 <td><p>Name one area of each color and say what it means.</p></td>
 <td><p><strong>Ask:</strong> Does white mean Mary dislikes food?</p><p><strong>Expect:</strong> No. There is no information yet; the recommender could show a food video to find out (Lesson 2).</p><p><strong>Watch for:</strong> white read as "disliked", or yellow read as "a little liked".</p></td>
 </tr>
@@ -218,7 +218,7 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <td>3 min</td>
 <td>18</td>
 <td>After</td>
-<td><p>Review the five words and discuss the exit question.</p></td>
+<td><p>Review the vocabulary terms and discuss the exit question.</p></td>
 <td><p>Answer worksheet Part C (finish as homework if needed).</p></td>
 <td><p><strong>Ask:</strong> If a recommender built a profile for you, what would it show you first?</p><p><strong>Expect:</strong> an answer built from their own likes and dislikes.</p></td>
 </tr>
@@ -228,7 +228,7 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <td>After</td>
 <td><p>Hand out the Post-Assessment.</p></td>
 <td><p>Answer the 5 questions alone.</p></td>
-<td><p>Compare with the Pre-Assessment question by question.</p></td>
+<td><p>Use the answer key to see which ideas to revisit in Lesson 2.</p></td>
 </tr>
 </tbody>
 </table>
@@ -255,7 +255,7 @@ table.std tr > :nth-child(4) { width: 20% !important; }
 <ul>
 <li>Pair students so a confident reader works with one who needs support; one drives the app, the other fills in the worksheet, then they switch.</li>
 <li>For students who need more support, fill in the first two rows of Part A together as a class.</li>
-<li>Students who finish early can score two more videos from App page 8 and explain which video the model would rank first and why that prediction could be wrong.</li>
+<li>Students who finish early can score two more videos from Tutorial page 8 and explain which video the model would rank first and why that prediction could be wrong.</li>
 </ul>
 
 <h2 id="extension">Extension Activities</h2>

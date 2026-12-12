@@ -32,3 +32,30 @@
     });
   })();
 </script>
+<script>
+  (function () {
+    function rename(root) {
+      (root.querySelectorAll ? root.querySelectorAll("svg text") : []).forEach(function (t) {
+        if (t.childElementCount === 0 && t.textContent.trim() === "Animals") t.textContent = "Animal";
+      });
+    }
+    function start() {
+      rename(document);
+      new MutationObserver(function (list) {
+        list.forEach(function (m) {
+          m.addedNodes.forEach(function (n) {
+            if (n.nodeType !== 1) return;
+            if (n.tagName && n.tagName.toLowerCase() === "text") {
+              if (n.textContent.trim() === "Animals") n.textContent = "Animal";
+            } else rename(n);
+          });
+          if (m.type === "characterData" || m.type === "childList") {
+            var t = m.target.nodeType === 3 ? m.target.parentNode : m.target;
+            if (t && t.tagName && t.tagName.toLowerCase() === "text" && t.textContent.trim() === "Animals") t.textContent = "Animal";
+          }
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  })();
+</script>

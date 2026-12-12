@@ -523,12 +523,12 @@ LESSON_TAKEAWAYS = {
 LESSON_PAGES = {
     1: ['guided_exploration', 'guided_intro_1', 'guided_intro_2', 'guided_intro_3',
         'guided_intro_4', 'guided_build', 'guided_exploration_complete',
-        'guided_intro_5_page'],
+        'guided_intro_5_page', 'guided_lesson1_end'],
     2: ['guided_intro_6', 'guided_control', 'guided_exploit', 'guided_balance',
         'guided_quiz2', 'guided_map', 'guided_lesson2_end'],
     3: ['guided_lesson3_intro', 'guided_lesson3_qz1', 'guided_content_filtering',
         'guided_intro_7', 'guided_collab_slider', 'guided_collab',
-        'guided_intro_8', 'guided_lesson3_end'],
+        'guided_intro_8', 'guided_lesson3_end', 'guided_lesson3_done'],
 }
 PAGE_LESSON = {ep: n for n, eps in LESSON_PAGES.items() for ep in eps}
 
@@ -2476,7 +2476,7 @@ def guided_lesson3_end():
     save_progress(user_id, 'guided_collab', mode)
     history = request.args.getlist('history')
     dislikes = request.args.getlist('dislikes')
-    next_link = url_for('guided_lesson_complete', lesson_num=3, user_id=user_id, mode=mode,
+    next_link = url_for('guided_lesson3_done', user_id=user_id, mode=mode,
                         history=history, dislikes=dislikes)
     prev_link = url_for('guided_intro_8', user_id=user_id, mode=mode,
                         history=history, dislikes=dislikes)
@@ -2533,6 +2533,11 @@ def guided_dashboard():
         lesson_materials=LESSON_MATERIALS,
     )
 
+@app.route('/guided_lesson3_done')
+def guided_lesson3_done():
+    return guided_lesson_complete(3)
+
+
 @app.route('/guided_lesson_complete/<int:lesson_num>')
 def guided_lesson_complete(lesson_num):
     user_id  = request.args.get('user_id')
@@ -2585,18 +2590,9 @@ def guided_lesson_complete(lesson_num):
             'continue_label': 'See Your Recap',
         }
 
-    # Lesson 3 ends on a "Lesson 3 Complete!" page in the same style as the
-    # Lesson 1 and Lesson 2 end pages, with every Lesson 3 page green in the
-    # page bar so a teacher can still jump back.
     if lesson_num == 3:
-        nav_pages = [{'num': i + 1, 'id': pg, 'state': 'link',
-                      'url': url_for(pg, mode=mode,
-                                     history=history, dislikes=dislikes)}
-                     for i, pg in enumerate(LESSON_PAGES[3])]
-        lesson_nav = {'lesson': 3, 'current': None, 'total': len(nav_pages),
-                      'pages': nav_pages, 'toc_url': dashboard_url}
         return render_template('guided_lesson3_complete.html',
-                               next_url=next_lesson_url, lesson_nav=lesson_nav)
+                               next_url=next_lesson_url)
 
     template = 'guided_lesson1_complete.html' if lesson_num == 1 else 'guided_lesson_complete.html'
     return render_template(template,
@@ -3261,12 +3257,53 @@ class ExploreProfile:
         return out
 
 
+def _title_key(v):
+    return ' '.join(v.get('title', '').lower().split())
+
+
 def _unrated(profile, shown=()):
     shown = set(shown)
+    rated_titles = {_title_key(_VID[i]) for i in profile.rated if i in _VID}
+    shown_titles = {_title_key(_VID[i]) for i in shown if i in _VID}
     return [v for v in VIDEOS
             if str(v['id']) not in profile.rated
             and str(v['id']) not in EXPLORE_HIDDEN_IDS
-            and str(v['id']) not in shown]
+            and str(v['id']) not in shown
+            and _title_key(v) not in rated_titles
+            and _title_key(v) not in shown_titles]
+
+
+def _map_levels(zones, animals, likes, dislikes):
+    fam_map = dict(ZONE_FAMILIES)
+    animal_tags = {t for _, ts in ANIMAL_GROUPS for t in ts}
+    generic = {'animal', 'animals'}
+
+    def belongs(v, name):
+        raw = set(v.get('tags', [])) - generic
+        if name == 'Dance':
+            return bool(raw & {'dancing', 'dance'})
+        if name == 'Animals':
+            return bool(raw & animal_tags)
+        fams = set(fam_map.get(name, []))
+        if name == 'Nature':
+            fams |= set(fam_map.get('Ocean', [])) | set(fam_map.get('Mountain', [])) \
+                | set(fam_map.get('Volcano', []))
+        return any(get_parent_tag(t) in fams or t in fams for t in raw)
+
+    def level(name, status):
+        if status not in ('like', 'dislike'):
+            return 0
+        ids = likes if status == 'like' else dislikes
+        n = sum(1 for i in ids if i in _VID and belongs(_VID[i], name))
+        return min(3, max(1, n))
+
+    for z in zones:
+        z['level'] = level(z['name'], z.get('status'))
+    for key, name in (('cats', 'Cats'), ('dogs', 'Dogs'),
+                      ('ocean', 'Ocean'), ('volcano', 'Volcano')):
+        if key in animals:
+            animals[key]['level'] = level(name, animals[key].get('status'))
+    return zones, animals
 
 
 def explore_people(likes, dislikes):
@@ -3331,7 +3368,7 @@ def explore_people(likes, dislikes):
             vids = sorted(by_topic[t], key=lambda v: v['id'])
             own_videos += [str(v['id']) for v in rng.sample(vids, min(len(vids), rng.choice([3, 4])))]
         liked = shared + own_videos
-        zones, animals = _mary_profile_zones(liked, [])
+        zones, animals = _map_levels(*_mary_profile_zones(liked, []), liked, [])
         shared_topics = []
         for vid in shared:
             t = explore_topic(_VID[vid])
@@ -3372,16 +3409,24 @@ def explore_recommend(page, prof, n_explore, n_collab, shown, people=None,
     fresh = _unrated(prof, shown)
     everything = _unrated(prof)
     used = set()
+    used_titles = set()
 
     def pick(cands, k, rank=None, band=None):
-        """k random cards from the best `band` candidates not yet used."""
-        cands = [v for v in cands if str(v['id']) not in used]
+        cands = [v for v in cands if str(v['id']) not in used
+                 and _title_key(v) not in used_titles]
+        uniq, seen = [], set()
+        for v in cands:
+            if _title_key(v) not in seen:
+                seen.add(_title_key(v))
+                uniq.append(v)
+        cands = uniq
         if rank:
             cands.sort(key=rank, reverse=True)
         if band:
             cands = cands[:max(band, k)]
         out = rng_pick(cands, k)
         used.update(str(v['id']) for v in out)
+        used_titles.update(_title_key(v) for v in out)
         return out
 
     def rng_pick(cands, k):
@@ -3410,7 +3455,7 @@ def explore_recommend(page, prof, n_explore, n_collab, shown, people=None,
         if target and target_count >= TOPIC_MIN_LIKES:
             # Page 4: the new topic is now an interest -> it is Exploited.
             exploit += with_fallback(
-                lambda pool, k: pick([v for v in pool if explore_topic(v) == target
+                lambda pool, k: pick([v for v in pool if topic_match(v, target)
                                       and score_of(v) > 0], k, rank=score_of), 1)
         def exploit_pool(pool, k):
             c = [v for v in pool if prof.has_real_green(v) and score_of(v) > 0]
@@ -3468,23 +3513,23 @@ def explore_recommend(page, prof, n_explore, n_collab, shown, people=None,
             # Page 4: the student has started on a new topic but liked fewer
             # than 3 of it, so the recommender is still exploring it.
             explore += with_fallback(
-                lambda pool, k: pick([v for v in pool if explore_topic(v) == target], k), 1)
+                lambda pool, k: pick([v for v in pool if topic_match(v, target)], k), 1)
         # Once the new topic is an interest it is not new any more, so it
         # never comes back as Explore (even a video of it with white tags).
         done_topic = target if (target and target_count >= TOPIC_MIN_LIKES) else None
         explore += with_fallback(
             lambda pool, k: pick([v for v in pool if prof.all_white(v)
-                                  and (not done_topic or explore_topic(v) != done_topic)], k),
+                                  and (not done_topic or not topic_match(v, done_topic))], k),
             n_more - len(explore))
         if len(explore) < n_more:
             explore += pick([v for v in everything if score_of(v) <= 0], n_more - len(explore))
 
     for v in exploit:
         cards.append(_explore_card(v, prof, 'exploit',
-                                   new_interest=bool(target and explore_topic(v) == target)))
+                                   new_interest=bool(target and topic_match(v, target))))
     for v in explore:
         cards.append(_explore_card(v, prof, 'content',
-                                   growing=bool(target and explore_topic(v) == target)))
+                                   growing=bool(target and topic_match(v, target))))
     for v, rows in collab:
         cards.append(_explore_card(v, prof, 'collab', people_rows=rows))
     # Always three cards. With no likes yet (a student who jumped here with
@@ -3517,6 +3562,20 @@ def _explore_card(v, prof, kind, people_rows=None, new_interest=False, growing=F
     }
 
 
+def topic_match(v, t):
+    if not t:
+        return False
+    if explore_topic(v) == t:
+        return True
+    raw = set(v.get('tags', [])) - {'animal', 'animals'}
+    if t == 'Dance':
+        return bool(raw & {'dancing', 'dance'})
+    if t == 'Wildlife':
+        return bool(raw & _WILDLIFE_TAGS)
+    fams = set(dict(ZONE_FAMILIES).get(t, []))
+    return any(get_parent_tag(x) in fams or x in fams for x in raw)
+
+
 def _explore_target(prof, entry_likes, entry_dislikes=()):
     """Page 4: the new topic the student is growing. A topic counts once the
     student likes a video of it that was new to them when they arrived on
@@ -3537,6 +3596,8 @@ def _explore_target(prof, entry_likes, entry_dislikes=()):
             new_topics.add(t)
     if not new_topics:
         return None, 0
+    page_likes = [_VID[i] for i in prof.likes if i not in entry]
+    counts = Counter({t: sum(1 for v in page_likes if topic_match(v, t)) for t in new_topics})
     t = sorted(new_topics, key=lambda x: (-counts[x], first_seen[x]))[0]
     return t, counts[t]
 
@@ -3617,11 +3678,20 @@ def explore_page(page):
         c0, collab_target, collab_locked = cfg['collab']
         n_explore = e0 if explore_locked else max(0, min(3, _int('explore', e0)))
         n_collab = c0 if collab_locked else max(0, min(n_explore, _int('collab', c0)))
+        if not explore_locked and n_explore == explore_target:
+            explore_locked = True
+        if not collab_locked:
+            if n_explore != explore_target:
+                n_collab, collab_locked = c0, True
+            elif n_collab == collab_target:
+                collab_locked = True
     at_target = page == 1 or (n_explore == explore_target and n_collab == collab_target)
+    rating_on = page in (1, 4)
+    gen_on = at_target
 
     # A Like or Dislike
     vote, picked = request.args.get('vote'), request.args.get('video_id')
-    if picked in _VID and vote in ('like', 'dislike'):
+    if picked in _VID and vote in ('like', 'dislike') and rating_on:
         if vote == 'like':
             if picked in dislikes:
                 dislikes.remove(picked)
@@ -3637,7 +3707,8 @@ def explore_page(page):
     # "Recommend New Videos" clicks, counted at the page's own setting
     recs = max(0, _int('recs', 0))
     if request.args.get('gen') == '1' and at_target:
-        recs += 1
+        if page != 1 or len(likes) >= EXPLORE_START_LIKES:
+            recs += 1
 
     prof = ExploreProfile(likes, dislikes)
 
@@ -3653,9 +3724,7 @@ def explore_page(page):
                               shown, people=people, target=target,
                               target_count=target_count,
                               arrival=ExploreProfile(entry_likes, entry_dislikes))
-    # Cards in the same order as the sliders: Exploit, then Content, then
-    # Collaborative.
-    order = {'start': 0, 'exploit': 0, 'content': 1, 'collab': 2}
+    order = {'start': 0, 'collab': 0, 'content': 1, 'exploit': 2}
     cards.sort(key=lambda c: order[c['kind']])
     shown_next = list(shown) + [str(c['video']['id']) for c in cards
                                 if str(c['video']['id']) not in shown]
@@ -3663,7 +3732,7 @@ def explore_page(page):
     # Progress, mission steps and Next
     n_likes = len(prof.likes)
     if page == 1:
-        unlocked = n_likes >= EXPLORE_START_LIKES
+        unlocked = n_likes >= EXPLORE_START_LIKES and recs >= 1
     elif page in (2, 3, 5):
         unlocked = recs >= EXPLORE_MIN_RECS
     else:
@@ -3672,7 +3741,8 @@ def explore_page(page):
                        sum(1 for c in cards if c['kind'] == 'collab'))
 
     # Profile map, tag chart and history: this session's ratings only.
-    zones, animals = _mary_profile_zones(prof.likes, prof.dislikes)
+    zones, animals = _map_levels(*_mary_profile_zones(prof.likes, prof.dislikes),
+                                 prof.likes, prof.dislikes)
     likes_tags = Counter(t for i in prof.likes for t in _VID[i].get('tags', []))
     dis_tags = Counter(t for i in prof.dislikes for t in _VID[i].get('tags', []))
     all_tags = sorted(set(likes_tags) | set(dis_tags),
@@ -3720,7 +3790,7 @@ def explore_page(page):
                               'url': _explore_url(p, user_id, mode, prof.likes,
                                                   prof.dislikes, ahead)})
     lesson_nav = {
-        'label': 'Exploration',
+        'label': 'Guided Practice',
         'current': page, 'current_id': f'explore-{page}',
         'total': EXPLORE_TOTAL, 'pages': nav_items,
         'toc_url': url_for('start'), 'toc_label': 'Home', 'toc_icon': '\u2302',
@@ -3738,7 +3808,7 @@ def explore_page(page):
         n_explore=n_explore, n_collab=n_collab,
         explore_target=explore_target, collab_target=collab_target,
         explore_locked=explore_locked, collab_locked=collab_locked,
-        at_target=at_target,
+        at_target=at_target, rating_on=rating_on, gen_on=gen_on,
         recs=recs, min_recs=EXPLORE_MIN_RECS,
         n_likes=n_likes, start_likes=EXPLORE_START_LIKES,
         target=target, target_name=EXPLORE_TOPIC_NAME.get(target, target) if target else None,

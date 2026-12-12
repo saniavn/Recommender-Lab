@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ title }} - Exploration - Recommender Lab</title>
+    <title>{{ title }} - Guided Practice - Recommender Lab</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap"
       rel="stylesheet"
@@ -2386,6 +2386,63 @@
           box-sizing: border-box;
         }
       }
+      html body.explore-lab .guide-panel .ms-list li .ms-check {
+        border-color: transparent;
+        background: transparent;
+      }
+      html body.explore-lab .guide-panel .ms-list li.done .ms-check {
+        background: #22a447;
+        border-color: #22a447;
+      }
+      html body.explore-lab .guide-panel .ms-list li.current .ms-check { border-color: transparent; }
+      html body.explore-lab .guide-panel .ms-dot::after { content: none; }
+
+      html body.explore-lab .lock-mid.lock-word {
+        top: -1.05em;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        line-height: 1.3;
+        padding: 0 6px;
+        border: 1.5px solid currentColor;
+        border-radius: 999px;
+      }
+      html body.explore-lab .lock-word.lw-exploit { color: #f59e0b; }
+      html body.explore-lab .lock-word.lw-explore { color: #38bdf8; }
+      html body.explore-lab .lock-word.lw-content { color: #4ade80; }
+      html body.explore-lab .lock-word.lw-collab { color: #c084fc; }
+
+      @keyframes genFlash {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); background: #fef08a; }
+        50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.75); background: #fde047; }
+      }
+      html body.explore-lab .gen-btn.flash { animation: genFlash 1.1s ease-in-out infinite; }
+      html body.explore-lab .gen-btn.off,
+      html body.explore-lab .gen-btn.off:hover {
+        background: #e2e8f0;
+        border-color: #cbd5e1;
+        color: #94a3b8;
+        opacity: 1;
+        cursor: not-allowed;
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html body.explore-lab .gen-btn.flash { animation: none; box-shadow: 0 0 0 5px #facc15; }
+      }
+
+      html body.explore-lab.lab-guided .video-grid { align-items: stretch; }
+      html body.explore-lab.lab-guided .m-card {
+        align-self: stretch;
+        height: auto;
+        display: flex;
+        flex-direction: column;
+      }
+      html body.explore-lab.lab-guided .m-card-tags {
+        flex: 1 0 auto;
+        margin-bottom: 10px;
+      }
+      html body.explore-lab.lab-guided .m-card .m-score-box { margin-top: 0; }
+      html body.explore-lab.lab-guided .m-btn-row { margin-top: auto; flex: 0 0 auto; }
     </style>
   </head>
   <body class="lab-page guided-collab explore-lab lab-guided lab-lesson explore-page-{{ page }}">
@@ -2420,7 +2477,7 @@
         {% elif page == 3 %}
         <p>In <strong class="ms-explore">Explore</strong> mode, the recommender tries videos with tags you haven't rated yet. That's how it learns whether you might like something new.</p>
         {% elif page == 4 %}
-        <p>Pick a topic that Explore showed you, one you haven't liked before. For example, if you saw ocean videos, choose ocean.</p>
+        <p>Pick a topic that Explore showed you, one you haven't liked before. For example, if you haven't liked ocean videos before, choose ocean.</p>
         {% else %}
         <p>The <strong>Who's Like You</strong> panel shows people whose likes overlap with yours. <strong class="ms-collab">Collaborative</strong> videos come from them. These people are simulated: they were made from your likes.</p>
         {% endif %}
@@ -2430,8 +2487,8 @@
         <div class="gp-h">What to do</div>
         <ol class="ms-list">
           {% if page == 1 %}
-          <li data-done="{{ '1' if n_likes >= start_likes else '0' }}"><span class="ms-check" aria-hidden="true"></span><span><strong>Like at least {{ start_likes }} videos</strong> you enjoy ({{ [n_likes, start_likes]|min }}/{{ start_likes }}).</span></li>
-          <li class="plain"><span class="ms-dot" aria-hidden="true"></span><span>Want different videos? Click <strong>Recommend New Videos</strong>.</span></li>
+          <li data-done="{{ '1' if n_likes >= start_likes else '0' }}"><span class="ms-check" aria-hidden="true"></span><span><strong>Like at least {{ start_likes }} videos</strong> you enjoy ({{ [n_likes, start_likes]|min }}/{{ start_likes }}). Want different videos? Click Recommend New Videos.</span></li>
+          <li data-done="{{ '1' if recs >= 1 else '0' }}"><span class="ms-check" aria-hidden="true"></span><span>Then click <strong>Recommend New Videos</strong> ({{ [recs, 1]|min }}/1).</span></li>
           {% elif page == 2 %}
           <li data-done="{{ '1' if recs >= min_recs else '0' }}"><span class="ms-check" aria-hidden="true"></span><span>Click <strong>Recommend New Videos</strong> a few times ({{ [recs, min_recs]|min }}/{{ min_recs }}).</span></li>
           {% elif page == 3 %}
@@ -2514,7 +2571,7 @@
             <div class="slider-column exp-column{{ ' locked' if explore_locked else '' }}">
               <div class="slider-track-width top-labels">
                 <span class="im-label-exploit">More Exploit &larr;</span>
-                {% if explore_locked %}<span class="lock-mid" title="This slider is set for this page">&#128274; set</span>{% endif %}
+                {% if explore_locked %}<span class="lock-mid lock-word {{ 'lw-exploit' if n_explore == 0 else 'lw-explore' }}" title="This slider is set for this step">Locked</span>{% endif %}
                 <span class="im-label-explore">&rarr; More Explore</span>
               </div>
               <input type="range" id="exp-slider" min="0" max="3" step="1" value="{{ n_explore }}"
@@ -2534,21 +2591,19 @@
             <div class="slider-column mix-column{{ ' locked' if collab_locked else '' }}{{ ' inactive' if n_explore == 0 else '' }}">
               <div class="slider-track-width top-labels">
                 <span class="im-label-collab">Content-Based &larr;</span>
-                {% if n_explore == 0 %}{# greyed out: it only splits the Explore videos #}
-                {% elif collab_locked %}<span class="lock-mid" title="Collaborative is used on Page 5">&#128274; set</span>{% endif %}
+                {% if collab_locked or n_explore == 0 %}<span class="lock-mid lock-word {{ 'lw-collab' if n_collab > 0 else 'lw-content' }}" title="This slider is set for this step">Locked</span>{% endif %}
                 <span class="im-label-content">&rarr; Collaborative</span>
               </div>
-              <input type="range" id="mix-slider" min="0" max="{{ [n_explore, 1]|max }}" step="1" value="{{ n_collab }}"
+              {% set mix_max = n_explore if n_explore > 0 else 3 %}
+              <input type="range" id="mix-slider" min="0" max="{{ mix_max }}" step="1" value="{{ n_collab }}"
                      aria-label="How many Explore videos come from people like you"{{ ' disabled' if collab_locked or n_explore == 0 else '' }} />
               <div class="slider-track-width slider-ticks mix-ticks" id="mix-ticks">
-                {% if n_explore > 0 %}
-                {% for i in range(n_explore + 1) %}
-                <span class="{{ 'active' if i == n_collab else '' }}" style="left: {{ (100.0 * i / n_explore)|round(3) }}%">
+                {% for i in range(mix_max + 1) %}
+                <span class="{{ 'active' if i == n_collab and n_explore > 0 else '' }}" style="left: {{ (100.0 * i / mix_max)|round(3) }}%">
                   <div class="tick-collab">{{ i }} Collab</div>
-                  <div class="tick-content">{{ n_explore - i }} Content</div>
+                  <div class="tick-content">{{ mix_max - i }} Content</div>
                 </span>
                 {% endfor %}
-                {% endif %}
               </div>
             </div>
             {% else %}
@@ -2579,7 +2634,10 @@
           {% else %}
           <div class="insight collab">{{ n_collab }} Collaborative{% if n_explore - n_collab %} + {{ n_explore - n_collab }} Content-Based{% endif %}{% if n_explore < 3 %} + {{ 3 - n_explore }} Exploit{% endif %} &rarr; Collaborative videos come from people like you.</div>
           {% endif %}
-          <button type="button" class="gen-btn" id="gen-btn">Recommend New Videos</button>
+          {% set gen_flash = (page == 1 and n_likes >= start_likes and recs < 1)
+                 or (page in (2, 3, 5) and gen_on and recs < min_recs)
+                 or (page == 4 and target_count >= topic_goal and not target_in_exploit) %}
+          <button type="button" class="gen-btn{{ ' flash' if gen_flash else '' }}{{ ' off' if not gen_on else '' }}" id="gen-btn"{% if not gen_on %} disabled title="Do the slider steps first"{% endif %}>Recommend New Videos</button>
           </div>
         </div>
 
@@ -2665,13 +2723,13 @@
                 {{ state_inputs() }}
                 <input type="hidden" name="vote" value="like" />
                 <input type="hidden" name="video_id" value="{{ item.video.id }}" />
-                <button type="submit" class="m-rate-btn{{ ' selected' if item.video.id|string in history else '' }}">&#128077; Like</button>
+                <button type="submit" class="m-rate-btn{{ ' selected' if item.video.id|string in history else '' }}"{% if not rating_on %} disabled title="On this page, just click Recommend New Videos"{% endif %}>&#128077; Like</button>
               </form>
               <form method="get" action="{{ page_url }}">
                 {{ state_inputs() }}
                 <input type="hidden" name="vote" value="dislike" />
                 <input type="hidden" name="video_id" value="{{ item.video.id }}" />
-                <button type="submit" class="m-rate-btn dislike"{% if page == 1 %} disabled title="Dislike is turned off on this page: like the videos you enjoy"{% endif %}>&#128078; Dislike</button>
+                <button type="submit" class="m-rate-btn dislike"{% if page == 1 %} disabled title="Dislike is turned off on this page: like the videos you enjoy"{% elif not rating_on %} disabled title="On this page, just click Recommend New Videos"{% endif %}>&#128078; Dislike</button>
               </form>
             </div>
           </div>
@@ -2690,7 +2748,7 @@
               <svg id="map-you" viewBox="0 0 520 520" xmlns="http://www.w3.org/2000/svg"></svg>
             </div>
           </div>
-          <div class="map-hint">{{ 'Blank: like videos to fill it in!' if not history and not dislikes else 'Your map updates when you Like or Dislike!' }}</div>
+          <div class="map-hint">{{ 'Blank: like videos to fill it in!' if not history and not dislikes else 'Darker green = more videos liked.' }}</div>
           <div class="nb-tastes">
             {% for t in tastes %}<div class="t {{ t.cls }}">{{ t.text }}</div>{% endfor %}
           </div>
@@ -2732,7 +2790,8 @@
       <a class="btn-next" href="{{ next_url }}">{{ 'Finish' if page == total else 'Next' }}</a>
       {% else %}
       <span class="lock-hint">
-        {% if page == 1 %}Like {{ start_likes }} videos to unlock Next &rarr; ({{ [n_likes, start_likes]|min }}/{{ start_likes }})
+        {% if page == 1 and n_likes < start_likes %}Like {{ start_likes }} videos to unlock Next &rarr; ({{ [n_likes, start_likes]|min }}/{{ start_likes }})
+        {% elif page == 1 %}Click Recommend New Videos to unlock Next &rarr;
         {% elif page == 4 %}Like {{ topic_goal }} videos of one new topic to unlock Next &rarr; ({{ [target_count, topic_goal]|min }}/{{ topic_goal }})
         {% elif page in (3, 5) and not at_target %}Set the sliders as the mission says to unlock Next &rarr;
         {% else %}Click Recommend New Videos {{ min_recs }} times to unlock {{ 'Finish' if page == total else 'Next' }} &rarr; ({{ [recs, min_recs]|min }}/{{ min_recs }}){% endif %}
@@ -3029,9 +3088,19 @@
 </script>
     <script>
       const MAP_ZONES = NatureGroup.MAP_ZONES;
-      const MFILL = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff" };
-      const MBORDER = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1" };
-      const MTEXT = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b" };
+      const MFILL = { like: "#bbf7d0", dislike: "#fecaca", mixed: "#fef9c3", unknown: "#ffffff",
+        like1: "#e3fbe9", like2: "#a7f0bd", like3: "#4ade80",
+        dislike1: "#fee8e8", dislike2: "#fdb4b4", dislike3: "#f87171" };
+      const MBORDER = { like: "#86efac", dislike: "#fca5a5", mixed: "#fde68a", unknown: "#cbd5e1",
+        like1: "#bbf7d0", like2: "#4ade80", like3: "#16a34a",
+        dislike1: "#fecaca", dislike2: "#f87171", dislike3: "#dc2626" };
+      const MTEXT = { like: "#15803d", dislike: "#dc2626", mixed: "#854d0e", unknown: "#64748b",
+        like1: "#15803d", like2: "#166534", like3: "#14532d",
+        dislike1: "#dc2626", dislike2: "#b91c1c", dislike3: "#7f1d1d" };
+      function shade(status, level) {
+        if ((status === "like" || status === "dislike") && level) return status + Math.min(3, level);
+        return status || "unknown";
+      }
 
       let currentState = readPageState();
       let tagChartInstance = null;
@@ -3044,15 +3113,20 @@
 
       // ── Profile maps: the same drawing as the side cards in Lesson 3 ──
       function personFrom(zones, animals) {
-        const status = {};
-        (zones || []).forEach((z) => { status[z.name] = z.status; });
+        const status = {}, level = {};
+        (zones || []).forEach((z) => { status[z.name] = z.status; level[z.name] = z.level || 0; });
         const a = animals || {};
         status.Ocean = (a.ocean || {}).status;
         status.Volcano = (a.volcano || {}).status;
+        level.Ocean = (a.ocean || {}).level || 0;
+        level.Volcano = (a.volcano || {}).level || 0;
         return {
           zones: status,
+          levels: level,
           cats: (a.cats || {}).status || "unknown",
           dogs: (a.dogs || {}).status || "unknown",
+          catsLevel: (a.cats || {}).level || 0,
+          dogsLevel: (a.dogs || {}).level || 0,
         };
       }
 
@@ -3071,25 +3145,26 @@
           const status = g.name === "Nature"
             ? NatureGroup.natureStatus(person.zones)
             : person.zones[g.name] || "unknown";
+          const key = shade(status, (person.levels || {})[g.name]);
           svg.append("path")
             .attr("d", "M" + cell.map((p) => p.join(",")).join("L") + "Z")
-            .attr("fill", MFILL[status])
+            .attr("fill", MFILL[key] || MFILL[status])
             .attr("stroke", "#cbd5e1")
             .attr("stroke-width", 3);
           if (g.name === "Nature") {
             NatureGroup.draw(svg, cell, {
-              subs: NatureGroup.SUBS.map((n) => ({ name: n, status: person.zones[n] || "unknown" })),
+              subs: NatureGroup.SUBS.map((n) => ({ name: n, status: shade(person.zones[n] || "unknown", (person.levels || {})[n]) })),
               nameSize: NAME_FS, subSize: SUB_FS, radius: CIRCLE_R, strokeWidth: 3,
-              nameColor: MTEXT[status], fill: MFILL, stroke: MBORDER, text: MTEXT,
+              nameColor: MTEXT[key] || MTEXT[status], fill: MFILL, stroke: MBORDER, text: MTEXT,
             });
             return;
           }
           if (g.name === "Animals") {
             const subs = [];
             if (person.cats && person.cats !== "unknown")
-              subs.push({ name: "Cats", status: person.cats, r: CIRCLE_R });
+              subs.push({ name: "Cats", status: shade(person.cats, person.catsLevel), r: CIRCLE_R });
             if (person.dogs && person.dogs !== "unknown")
-              subs.push({ name: "Dogs", status: person.dogs, r: CIRCLE_R * 0.85 });
+              subs.push({ name: "Dogs", status: shade(person.dogs, person.dogsLevel), r: CIRCLE_R * 0.85 });
             const L = NatureGroup.layout(cell, {
               radii: subs.map((x) => x.r),
               labelH: NAME_FS,
@@ -3111,7 +3186,7 @@
             .attr("x", cx).attr("y", cy)
             .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
             .attr("font-family", "Nunito,sans-serif").attr("font-size", NAME_FS)
-            .attr("font-weight", "900").attr("fill", MTEXT[status])
+            .attr("font-weight", "900").attr("fill", MTEXT[key] || MTEXT[status])
             .text(g.name);
         });
       }

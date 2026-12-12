@@ -241,7 +241,8 @@
     </style>
     {% include '_lab_styles.html' %}
   </head>
-  <body class="lab-page guided-lesson1-end lab-centered">
+  <body class="lab-page guided-lesson1-end lab-centered lab-guided">
+    {% if lesson_nav %}{% include '_lesson_nav.html' %}{% endif %}
     <canvas id="confetti-canvas"></canvas>
     <div class="card">
       <div class="badge">&#127942;</div>
