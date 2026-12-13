@@ -33,7 +33,7 @@
         box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
         text-align: center;
         width: 90%;
-        max-width: 500px;
+        max-width: 560px;
       }
 
       /*CIRCLE BOX CSS */
@@ -135,6 +135,25 @@
         border: 1px solid #cbd5e1;
       }
 
+      .privacy-note {
+        margin-top: 25px;
+        padding: 14px 16px;
+        background: #eff6ff;
+        border-radius: 10px;
+        text-align: left;
+        color: #1f2937;
+      }
+      .privacy-note h2 {
+        margin: 0 0 6px;
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
+      .privacy-note p {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.45;
+      }
+
       /* --- MOBILE RESPONSIVE TWEAKS --- */
       @media (max-width: 600px) {
         .container {
@@ -165,7 +184,7 @@
   <body class="lab-page start lab-centered">
     <div class="container">
       <h1>Recommender Lab</h1>
-      <p>How AI recommends videos, news stories, and products to you.</p>
+      <p>Learn how AI recommends videos, news stories, and products to you.</p>
 
       {# No login: this public version saves nothing about students. #}
       <a href="{{ url_for('guided_dashboard', mode='advanced') }}" class="mode-button guided-btn"
@@ -180,7 +199,15 @@
       >
         Challenge Mode
       </a>
-      <div class="citation-box"></div>
+      <div class="privacy-note">
+        <h2>Privacy Note</h2>
+        <p>
+          This educational web app does not collect, store, or share any data
+          from users. We do not require accounts, and we do not ask users to
+          provide personal data to use the app. The app is intended for
+          learning purposes only.
+        </p>
+      </div>
     </div>
   </body>
 </html>
