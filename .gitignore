@@ -1,0 +1,8 @@
+users/
+_backup*/
+static/_backup_lesson1/
+__pycache__/
+*.pyc
+.DS_Store
+*.pptx
+*.ppt
