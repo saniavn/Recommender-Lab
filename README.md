@@ -16,17 +16,16 @@ The app has no login and does not collect or save any student data. Which pages 
 
 This version is under active development with guidance from Prof. Dave Touretzky. Updates include:
 
-- Removed the login page; the app no longer collects or saves student data
-- Added the Guided Practice section, where students build their own profile and get recommendations
-- Added sliders that set how many recommendations come from exploring vs exploiting, and from content-based vs collaborative filtering
-- Each recommendation shows where its score comes from, including which similar person it came from
-- Replaced traditional bar graphs with stacked visualizations to better illustrate how the AI splits its 100% "decision-making budget"
-- Moved the exploration control from individual cards to a global dashboard, providing students with greater agency over the algorithm's strategy.
-- Added similarity score: Integrated real-time "match" scores for every recommendation to help students understand the mathematical logic behind tag-based suggestions.
-- Displayed tags on every video card, allowing students to see the specific features (tags) the AI is using to calculate matches.
-- Added a Dislike Button to introduce the concept of negative signals, showing how modern algorithms learn to actively avoid content, not just find favorites.
-- Added the history of user actions that uses actual video thumbnails and "Like/Dislike" status icons.
-- Updated the tag visualization chart that uses green (like) and red (dislike) bars to show the mathematical "tug-of-war" for each tag weight.
+* Removed the login page; the app no longer collects or saves student data
+* Added the Guided Practice section, where students build their own profile and get recommendations
+* Added sliders that set how many recommendations come from exploring vs exploiting, and from content-based vs collaborative filtering
+* Each recommendation shows its score and where the score comes from, including which similar person it came from
+* Moved the exploration control from individual cards to one slider for all recommendations, giving students more control over the algorithm's strategy
+* Added similarity scores for the simulated people in Guided Practice, showing how much each person's likes overlap with the student's
+* Displayed tags on every video card, allowing students to see the specific features (tags) the AI is using to calculate scores
+* Added a Dislike Button to introduce the concept of negative signals, showing how modern algorithms learn to actively avoid content, not just find favorites
+* Added the history of user actions that uses actual video thumbnails and "Like/Dislike" status icons
+* Updated the tag visualization chart that uses green (like) and red (dislike) bars to show the "tug-of-war" for each tag weight
 
 ## Running the app
 
