@@ -673,6 +673,10 @@ def mark_lesson_done(user_id, lesson_num, history=None, dislikes=None):
 def start():
     return render_template('start.html')
 
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
 @app.route('/challenge')
 def challenge_pick():
     return render_template('challenge_pick.html')
@@ -2919,7 +2923,7 @@ def recommend_batch(history, dislikes, current_user_id=None, k=3, epsilon=10, hy
 
     neighbor_likes = Counter()
     neighbor_names_by_vid = defaultdict(list)   # vid_id -> [neighbor names who liked it]
-    if current_user_id:
+    if current_user_id or demo_only:
         search_dir = DEMO_USERS_DIR if demo_only else USERS_DIR
         # A missing folder (e.g. demo_users/ not copied over) must not crash
         # the page: it just means no neighbours are found.

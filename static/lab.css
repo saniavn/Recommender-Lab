@@ -742,6 +742,8 @@ body.order-locked :is(a.btn-next, a.btn-start, a.btn-continue) {
 }
 body.order-locked :is(.lock-hint, .unlock-hint, #unlock-hint, .locked-hint) { display: none !important; }
 body.lab-page .order-hint {
+  flex: 1 1 0;
+  min-width: 0;
   font-weight: 800;
   font-size: 0.9375rem;
   color: #9a3412;

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About - Recommender Lab</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Comic Neue", cursive, sans-serif;
+        background: url('{{ url_for("static", filename="bg1.png") }}') no-repeat
+          center center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: 24px 14px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #1f2937;
+        line-height: 1.5;
+      }
+
+      .container {
+        background-color: hsla(0, 0%, 100%, 0.92);
+        padding: 36px 40px;
+        border-radius: 16px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        width: 100%;
+        max-width: 760px;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 2.2rem;
+        margin: 0 0 24px;
+      }
+
+      h2 {
+        font-size: 1.4rem;
+        margin: 28px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+
+      h2:first-of-type {
+        margin-top: 0;
+      }
+
+      p,
+      li {
+        font-size: 1.1rem;
+      }
+
+      p {
+        margin: 0 0 14px;
+      }
+
+      ul {
+        margin: 0 0 14px;
+        padding-left: 22px;
+      }
+
+      li {
+        margin-bottom: 8px;
+      }
+
+      .author-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+      }
+
+      .author-card {
+        background: #eff6ff;
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+
+      .author-card p {
+        margin: 0;
+      }
+
+      .author-name {
+        font-weight: 700;
+        font-size: 1.15rem;
+      }
+
+      .back-button {
+        display: inline-block;
+        margin: 0 0 16px;
+        padding: 10px 20px;
+        font-family: inherit;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #fff;
+        background-color: #8b5cf6;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: transform 0.2s;
+      }
+
+      .back-button:hover {
+        transform: scale(1.05);
+      }
+
+      .nav {
+        width: 100%;
+        max-width: 760px;
+      }
+
+      .nav.bottom {
+        margin-top: 16px;
+      }
+
+      @media (max-width: 600px) {
+        .container {
+          padding: 24px 18px;
+        }
+        h1 {
+          font-size: 1.8rem;
+        }
+      }
+    </style>
+    {% include '_lab_styles.html' %}
+  </head>
+  <body class="lab-page about">
+    <div class="nav">
+      <a class="back-button" href="{{ url_for('start') }}">&larr; Back</a>
+    </div>
+
+    <div class="container">
+      <h1>Recommender Lab</h1>
+
+      <h2>About This Project</h2>
+      <p>
+        <b>Recommender Lab</b> is an educational web application designed to
+        teach middle school students how recommendation algorithms decide what
+        content to show users. Students like and dislike videos and see how the
+        recommender system uses those choices: matching the tags of videos they
+        like (content-based filtering), balancing exploration (trying new
+        things) and exploitation (showing what the user already likes), and
+        using what similar people liked (collaborative filtering).
+      </p>
+      <p>The app has three parts:</p>
+      <ul>
+        <li>
+          <b>Tutorial:</b> three lessons that follow a character named Mary.
+          Lesson 1: Introduction to Recommender Systems. Lesson 2: Exploit vs
+          Explore. Lesson 3: Collaborative Filtering.
+        </li>
+        <li>
+          <b>Guided Practice:</b> five pages where students try the same ideas
+          with their own likes. The people on the last page are simulated from
+          the student's own likes; they are not real users.
+        </li>
+        <li>
+          <b>Challenge Mode:</b> students pick a character whose
+          recommendations are broken and fix them.
+        </li>
+      </ul>
+      <p>
+        Note: The software was previously called Bandit Explorer and was
+        renamed Recommender Lab.
+      </p>
+
+      <h2>Authors</h2>
+      <div class="author-grid">
+        <div class="author-card">
+          <p class="author-name">Saniya Vahedian Movahed</p>
+          <p><i>University of Texas at San Antonio</i></p>
+        </div>
+        <div class="author-card">
+          <p class="author-name">David S. Touretzky</p>
+          <p><i>Carnegie Mellon University</i></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav bottom">
+      <a class="back-button" href="{{ url_for('start') }}">&larr; Back to the App</a>
+    </div>
+  </body>
+</html>

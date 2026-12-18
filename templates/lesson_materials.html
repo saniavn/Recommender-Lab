@@ -135,8 +135,10 @@
     .section table.std td:first-child { white-space: normal; width: 24%; }
     .section table.std td:last-child { width: 17%; }
     .section table.flow { font-size: 0.9rem; }
-    .section table.flow th:nth-child(-n+3), .section table.flow td:nth-child(-n+3) { width: 1%; white-space: nowrap; }
-    .section table.flow td:nth-child(n+4) { min-width: 180px; }
+    .section table.flow th:nth-child(-n+2), .section table.flow td:nth-child(-n+2) { width: 1%; white-space: nowrap; }
+    .section table.flow th:nth-child(3), .section table.flow td:nth-child(3) { width: 17%; min-width: 120px; white-space: normal; }
+    .section table.flow td:nth-child(n+4) { min-width: 150px; }
+    .section table.flow td { overflow-wrap: break-word; }
     .section table.flow p { font-size: inherit; margin: 0 0 6px; line-height: 1.45; }
     .section table.flow p:last-child { margin-bottom: 0; }
     .section .note { background: #fff7ed; border: 1.5px solid #fed7aa; padding: 10px 14px; border-radius: 10px; }
@@ -210,6 +212,9 @@
     @media (max-width: 700px) {
       .mat-bar { justify-content: center; }
       .section td:first-child { white-space: normal; }
+    }
+    @media screen and (max-width: 700px) {
+      .section table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     }
 
     /* Print: only the open section, no buttons, no background */

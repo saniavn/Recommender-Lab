@@ -33,7 +33,7 @@
         box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
         text-align: center;
         width: 90%;
-        max-width: 560px;
+        max-width: 620px;
       }
 
       /*CIRCLE BOX CSS */
@@ -135,6 +135,30 @@
         border: 1px solid #cbd5e1;
       }
 
+      .about-btn {
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 1000;
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 16px;
+        border-radius: 10px;
+        background: #7c3aed;
+        color: #fff;
+        font-family: "Nunito", "Segoe UI", sans-serif;
+        font-size: 0.95rem;
+        font-weight: 800;
+        line-height: 1.2;
+        text-decoration: none;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+        transition: transform 0.15s, background 0.15s;
+      }
+      .about-btn:hover {
+        background: #6d28d9;
+        transform: translateY(-1px);
+      }
+
       .privacy-note {
         margin-top: 25px;
         padding: 14px 16px;
@@ -182,6 +206,7 @@
     {% include '_lab_styles.html' %}
   </head>
   <body class="lab-page start lab-centered">
+    <a class="about-btn" href="{{ url_for('about') }}">About</a>
     <div class="container">
       <h1>Recommender Lab</h1>
       <p>Learn how AI recommends videos, news stories, and products to you.</p>
